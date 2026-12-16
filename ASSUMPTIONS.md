@@ -6,7 +6,7 @@ All companies, channels, spend and customers in this repository are simulated; I
 
 The generator's true channel effects are calibrated to land in the bands below. Each band is checked against what its source actually reports. Bibliographic data for every DOI were checked in Crossref on 2026-12-16. Numbers were read in the text of the version named under each source.
 
-### 1. Channel short-term advertising elasticities in [0.02, 0.15]
+### 1. Short-term advertising elasticities in [0.02, 0.15] for the non-TV channels except brand search
 
 **Source.** Sethuraman, R.; Tellis, G. J.; Briesch, R. A. (2011). How well does advertising work? Generalizations from meta-analysis of brand advertising elasticities. *Journal of Marketing Research* 48(3), 457-471. doi:10.1509/jmkr.48.3.457. Read in the published text (Results and Implications sections).
 
@@ -21,7 +21,9 @@ The generator's true channel effects are calibrated to land in the bands below. 
 - The estimates come mostly from offline media, so using the band for search, social, display and affiliates extrapolates beyond the meta-analysis.
 - The simulated retailer sells durables (home goods and appliances), a category the paper finds more responsive than average.
 
-**Supported wording.** Short-term elasticities between 0.02 and 0.15 for each channel, a band we chose around the meta-analytic median (0.05) and mean (0.12) of Sethuraman et al. (2011). Applying it to digital channels goes beyond the media in that meta-analysis.
+**Two channels are outside the band.** TV's short-term part follows target 2, and brand search follows target 3. The reason is arithmetic: with media near 4% of sales, a channel's iROAS is about its elasticity times sales over its spend, so the 0.02 floor implies a high marginal ROAS for a channel with a small spend share. For brand search (R$ 9.6 mi of R$ 3.0 bi in 2024) the floor would mean about 0.02 x 3,000 / 9.6 = 6, which contradicts the near-zero iROAS of target 3.
+
+**Supported wording.** Short-term elasticities between 0.02 and 0.15 for each channel except TV and brand search, a band we chose around the meta-analytic median (0.05) and mean (0.12) of Sethuraman et al. (2011). TV's short-term part follows target 2 and brand search follows target 3. Applying the band to digital channels goes beyond the media in that meta-analysis.
 
 ### 2. TV elasticity below 0.05
 
@@ -37,7 +39,7 @@ The generator's true channel effects are calibrated to land in the bands below. 
 - These are long-run elasticities. TV's short-term part is smaller, so a short-term TV elasticity may fall below the 0.02 floor of target 1. Applying both targets forces TV into [0.02, 0.05), and that floor sits above the paper's median long-run value.
 - The brands are packaged goods, not durables. Sethuraman et al. (2011) report a higher mean TV elasticity (0.12) from older published studies, and Shapiro et al. argue that such published means are inflated (Sec. 2). This benchmark follows Shapiro et al. for TV.
 
-**Supported wording.** TV elasticity, including carryover and brand memory, below 0.05 and near the 0.01 to 0.03 range of the median and mean long-run TV elasticities in Shapiro et al. (2021). The 0.02 floor of the all-channel band does not apply to TV's short-term part.
+**Supported wording.** TV elasticity, including carryover and brand memory, below 0.05 and near the 0.01 to 0.03 range of the median and mean long-run TV elasticities in Shapiro et al. (2021). The 0.02 floor of the band in target 1 does not apply to TV's short-term part.
 
 ### 3. Brand search true iROAS among the two lowest channels
 
