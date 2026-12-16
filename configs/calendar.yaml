@@ -1,0 +1,61 @@
+# Calendar events 2022-2025 (public dates). `weight` is the relative size of the
+# demand effect; the world generator scales it. Easter-based dates follow Easter
+# 17-Apr-2022, 9-Apr-2023, 31-Mar-2024, 20-Apr-2025 (Good Friday, Carnival Tuesday,
+# Corpus Christi). 20 Nov is a national holiday from 2024 (Lei 14.759/2023).
+# Black Friday: Friday after the fourth Thursday of November. Mother's Day: second
+# Sunday of May.
+events:
+  - {date: 2022-11-25, event: black_friday, weight: 1.00}
+  - {date: 2023-11-24, event: black_friday, weight: 1.00}
+  - {date: 2024-11-29, event: black_friday, weight: 1.00}
+  - {date: 2025-11-28, event: black_friday, weight: 1.00}
+  - {date: 2022-12-25, event: christmas, weight: 0.60}
+  - {date: 2023-12-25, event: christmas, weight: 0.60}
+  - {date: 2024-12-25, event: christmas, weight: 0.60}
+  - {date: 2025-12-25, event: christmas, weight: 0.60}
+  - {date: 2022-05-08, event: mothers_day, weight: 0.35}
+  - {date: 2023-05-14, event: mothers_day, weight: 0.35}
+  - {date: 2024-05-12, event: mothers_day, weight: 0.35}
+  - {date: 2025-05-11, event: mothers_day, weight: 0.35}
+  - {date: 2022-03-01, event: carnival, weight: 0.15}
+  - {date: 2023-02-21, event: carnival, weight: 0.15}
+  - {date: 2024-02-13, event: carnival, weight: 0.15}
+  - {date: 2025-03-04, event: carnival, weight: 0.15}
+  - {date: 2022-01-01, event: holiday, weight: 0.10}
+  - {date: 2022-04-15, event: holiday, weight: 0.10}
+  - {date: 2022-04-21, event: holiday, weight: 0.10}
+  - {date: 2022-05-01, event: holiday, weight: 0.10}
+  - {date: 2022-06-16, event: holiday, weight: 0.10}
+  - {date: 2022-09-07, event: holiday, weight: 0.10}
+  - {date: 2022-10-12, event: holiday, weight: 0.10}
+  - {date: 2022-11-02, event: holiday, weight: 0.10}
+  - {date: 2022-11-15, event: holiday, weight: 0.10}
+  - {date: 2023-01-01, event: holiday, weight: 0.10}
+  - {date: 2023-04-07, event: holiday, weight: 0.10}
+  - {date: 2023-04-21, event: holiday, weight: 0.10}
+  - {date: 2023-05-01, event: holiday, weight: 0.10}
+  - {date: 2023-06-08, event: holiday, weight: 0.10}
+  - {date: 2023-09-07, event: holiday, weight: 0.10}
+  - {date: 2023-10-12, event: holiday, weight: 0.10}
+  - {date: 2023-11-02, event: holiday, weight: 0.10}
+  - {date: 2023-11-15, event: holiday, weight: 0.10}
+  - {date: 2024-01-01, event: holiday, weight: 0.10}
+  - {date: 2024-03-29, event: holiday, weight: 0.10}
+  - {date: 2024-04-21, event: holiday, weight: 0.10}
+  - {date: 2024-05-01, event: holiday, weight: 0.10}
+  - {date: 2024-05-30, event: holiday, weight: 0.10}
+  - {date: 2024-09-07, event: holiday, weight: 0.10}
+  - {date: 2024-10-12, event: holiday, weight: 0.10}
+  - {date: 2024-11-02, event: holiday, weight: 0.10}
+  - {date: 2024-11-15, event: holiday, weight: 0.10}
+  - {date: 2024-11-20, event: holiday, weight: 0.10}
+  - {date: 2025-01-01, event: holiday, weight: 0.10}
+  - {date: 2025-04-18, event: holiday, weight: 0.10}
+  - {date: 2025-04-21, event: holiday, weight: 0.10}
+  - {date: 2025-05-01, event: holiday, weight: 0.10}
+  - {date: 2025-06-19, event: holiday, weight: 0.10}
+  - {date: 2025-09-07, event: holiday, weight: 0.10}
+  - {date: 2025-10-12, event: holiday, weight: 0.10}
+  - {date: 2025-11-02, event: holiday, weight: 0.10}
+  - {date: 2025-11-15, event: holiday, weight: 0.10}
+  - {date: 2025-11-20, event: holiday, weight: 0.10}

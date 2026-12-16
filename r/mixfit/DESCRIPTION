@@ -1,0 +1,16 @@
+Package: mixfit
+Title: Estimators for the Marketing Measurement Benchmark
+Version: 0.1.0
+Authors@R: person("Rodrigo Hermont", "Ozon", role = c("aut", "cre"))
+Description: Attribution, geo experiment design and analysis, marketing mix
+    models in Stan, validation, forecasting and budget allocation, scored
+    against the known truth of the simulated world built by mixsim.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports:
+    jsonlite
+Suggests:
+    cmdstanr,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

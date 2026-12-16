@@ -1,0 +1,67 @@
+All companies, channels, spend and customers in this repository are simulated; IBGE anchors are real.
+
+# Assumptions
+
+## Effect-size targets
+
+The generator's true channel effects are calibrated to land in the bands below. Each band is checked against what its source actually reports. Bibliographic data for every DOI were checked in Crossref on 2026-12-16. Numbers were read in the text of the version named under each source.
+
+### 1. Channel short-term advertising elasticities in [0.02, 0.15]
+
+**Source.** Sethuraman, R.; Tellis, G. J.; Briesch, R. A. (2011). How well does advertising work? Generalizations from meta-analysis of brand advertising elasticities. *Journal of Marketing Research* 48(3), 457-471. doi:10.1509/jmkr.48.3.457. Read in the published text (Results and Implications sections).
+
+**What it reports.**
+- **Sample.** 751 short-term and 402 long-term brand advertising elasticities from 56 studies published between 1960 and 2008 (abstract).
+- **Short term.** Mean 0.12, median 0.05, range -0.35 to 1.80. More than 40% of the estimates lie between 0 and 0.05, and about 7% are negative (Univariate analysis, Figure 1). Of the 437 estimates with standard errors, 57% are significantly above zero.
+- **Long term.** Mean 0.24, median 0.10.
+- **What moves elasticities.** They decline over time, and they are higher for durable goods than for nondurables and higher in the early stage of the life cycle (abstract; Product type section). The mean short-term TV elasticity is 0.12 against 0.11 for print.
+- **What is not covered.** Online advertising is outside the sample. The authors list it as further research.
+
+**Verdict: consistent, but the band is our choice.** The band contains the median (0.05) and the mean (0.12), yet the paper does not propose it. Part of the published distribution lies below 0.02 and part above 0.15. Two caveats apply:
+- The estimates come mostly from offline media, so using the band for search, social, display and affiliates extrapolates beyond the meta-analysis.
+- The simulated retailer sells durables (home goods and appliances), a category the paper finds more responsive than average.
+
+**Supported wording.** Short-term elasticities between 0.02 and 0.15 for each channel, a band we chose around the meta-analytic median (0.05) and mean (0.12) of Sethuraman et al. (2011). Applying it to digital channels goes beyond the media in that meta-analysis.
+
+### 2. TV elasticity below 0.05
+
+**Source.** Shapiro, B. T.; Hitsch, G. J.; Tuchman, A. E. (2021). TV advertising effectiveness and profitability: generalizable results from 288 brands. *Econometrica* 89(4), 1855-1879. doi:10.3982/ECTA17674. Numbers read in the authors' revision of 29 January 2021 (University of Pennsylvania copy). Its abstract matches the published abstract except for the last sentence.
+
+**What it reports.**
+- **Headline (abstract).** TV elasticities are much smaller than in the earlier literature, with many estimates insignificant or negative. Marginal ROI is negative for more than 80% of brands, and the overall ROI of the observed schedule is positive for only one third.
+- **Sample and estimand.** 288 large national consumer packaged goods brands (Sec. 8). The estimates are long-run advertising stock elasticities, which include carryover (Sec. 1, 6).
+- **Size.** In the baseline specification the median is 0.0140, the mean is 0.0233, and two thirds of the estimates are not distinguishable from zero. The 75th percentile is 0.0426 and the 90th is 0.0919 (Sec. 6.1, Table 2). Across specifications the median ranges from 0.0085 to 0.0142 and the mean from 0.0098 to 0.0261 (Sec. 8).
+- **Comparison cited by the authors.** Split-cable experiments in Lodish et al. (1995) gave an average elasticity of 0.05 for established products (Sec. 2).
+
+**Verdict: supported, with two caveats.**
+- These are long-run elasticities. TV's short-term part is smaller, so a short-term TV elasticity may fall below the 0.02 floor of target 1. Applying both targets forces TV into [0.02, 0.05), and that floor sits above the paper's median long-run value.
+- The brands are packaged goods, not durables. Sethuraman et al. (2011) report a higher mean TV elasticity (0.12) from older published studies, and Shapiro et al. argue that such published means are inflated (Sec. 2). This benchmark follows Shapiro et al. for TV.
+
+**Supported wording.** TV elasticity, including carryover and brand memory, below 0.05 and near the 0.01 to 0.03 range of the median and mean long-run TV elasticities in Shapiro et al. (2021). The 0.02 floor of the all-channel band does not apply to TV's short-term part.
+
+### 3. Brand search true iROAS among the two lowest channels
+
+**Source.** Blake, T.; Nosko, C.; Tadelis, S. (2015). Consumer heterogeneity and paid search effectiveness: a large-scale field experiment. *Econometrica* 83(1), 155-174. doi:10.3982/ECTA12423. Read in the authors' version of 12 August 2014, marked forthcoming in *Econometrica* (Berkeley faculty page). Its abstract matches the published one.
+
+**What it reports.**
+- **Headline (abstract).** Experimental returns from paid search are a fraction of non-experimental estimates. Brand keyword ads have no measurable short-term benefit. Non-brand ads lose money on average, because frequent buyers who would have bought anyway absorb most of the spend.
+- **Brand keyword test.** eBay paused brand keyword ads on two search engines and kept them on a third as control. Organic search recovered 99.5% of the lost clicks, which is a lower bound on retention (Sec. 2).
+- **Non-brand test.** The experimental ROI is -63% (95% interval -124% to -3%), against more than 4,000% from a naive regression (Sec. 4, Table 1).
+- **Scope warning.** The authors expect the results to hold for other well-known brands, but possibly not for small or new firms without brand recognition (Sec. 5).
+
+**Verdict: partly supported.** The paper supports a near-zero short-term incremental effect of brand search for a well-known brand. It does not rank channels, since it studies one advertiser and two kinds of search only, and its non-brand search also returned less than its cost. Putting brand search among the two lowest channels is a design choice consistent with the paper, not a finding of it.
+
+**Supported wording.** Brand search true short-term iROAS near zero, placed among the two lowest channels by design. This follows Blake et al. (2015), who found no measurable short-term benefit of brand keyword ads at eBay because organic search took back 99.5% of the lost clicks. The paper warns that this may not hold for brands with little recognition.
+
+## Real anchors (Task 1)
+
+Real IBGE data anchor the simulated world; everything else about the company is simulated.
+Exact API URLs are in `public/SOURCES.md`.
+
+- **Population by UF:** SIDRA 6579, estimate for 2025, one value per UF (the table has no 2022 and 2023 estimates because of the Census). Used as fixed weights for demand and spend allocation.
+- **Internet access:** SIDRA 7307 (PNAD Contínua TIC), 2025, share of households with internet use. All 27 UFs are above 0.5. Used as a cap on the reachable and trackable population.
+- **Demand shape:** SIDRA 8882, activity 2759 (furniture and appliances), volume index without seasonal adjustment, 2022=100, monthly 2022-01 to 2025-12. The index gives the UF-month shape of category demand, not its level. Weekly values come from monotone cubic interpolation at mid-month, held flat before the first and after the last mid-month.
+- **Fallback for UFs without a 2759 series:** only 12 UFs have the 2759 series in the PMC. For the other 15 the UF's total retail volume index (SIDRA 8880) is rescaled to the national 2759 pattern: `idx = total_uf / total_BR * idx_2759_BR`. These rows are flagged `fallback_total` in `public/pmc_2759.csv`. The demand shape of those UFs is therefore a proxy, which the page must say.
+- **RS flood (April to May 2024):** the real RS series for 2759 rises by a factor above 1.3 from April to June 2024. The generator keeps it as a real shock and it is not removed from the data; estimators must not mistake it for media effect.
+- **Calendar:** public holiday dates (`configs/calendar.yaml`). Weights are the relative size of each event's demand effect and are scaled by the generator.
+- **Adjacency:** IBGE state borders typed by hand (`public/uf_adjacency.csv`) and checked for symmetry in `tests/test_anchors.py`. Used for the TV spillover.

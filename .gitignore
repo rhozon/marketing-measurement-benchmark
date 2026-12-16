@@ -1,0 +1,11 @@
+data/
+*.parquet
+*.duckdb
+.superpowers/
+r/_targets/
+mlruns/
+r/renv/library/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
