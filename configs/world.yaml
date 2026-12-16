@@ -1,0 +1,117 @@
+# World generator settings. The company, channels, spend, prices and customers
+# are simulated; only the IBGE anchors (population, internet access, PMC 2759
+# index, calendar, UF adjacency) are real. All R$ are of the simulated world.
+#
+# load_config(path, scenario) merges `world` with `scenarios.<scenario>`: nested
+# mappings are merged key by key, lists and scalars are replaced.
+
+margin_rate: 0.25          # simulated gross margin, for incremental margin
+
+world:
+  grid: {start: "2022-01-03", end: "2025-12-29"}   # every world runs on 27 UFs x 209 Mondays
+  start: "2022-01-03"      # observed weeks and UFs (scenario f narrows them)
+  end: "2025-12-29"
+  fit_end: "2024-12-30"    # last week of the fit window; 2025 is held out
+  ufs: all
+  active: [tv, video, social, retarget, search_generic, search_brand, affiliate]
+
+  demand:
+    base_sales_2024: 2780000000.0   # R$, 2024 base demand at list price (no media, promotion or memory)
+    aov: 650.0                      # R$ per order at list price
+    aov_noise_sd: 0.03
+    trend_per_year: 0.04
+    event_scale: 0.6                # demand lift per unit of calendar weight in the event week
+    pre_event_share: 0.5            # share of the lift and of the discount in the week before
+    noise: {phi: 0.7, sd: 0.04}     # AR(1) on log base demand, one series per UF
+    promo:
+      min_weight: 0.3               # events with a discount: Black Friday, Christmas, Mother's Day
+      depth: [0.10, 0.25]           # discount = event weight x U(depth)
+      orders_per_depth: 2.0         # orders x exp(2.0 x depth)
+    competitor:
+      promos_per_year: 4
+      max_per_year: 8
+      weeks: [1, 3]
+      intensity: [0.4, 1.0]
+      uf_share: 0.6
+      effect: 0.10                  # base demand x (1 - 0.10 x intensity)
+
+  media:
+    budget_2024:                    # R$ 120 mi in 2024; search_brand is nominal (its spend is CPC x clicks)
+      tv: 36000000.0
+      video: 14400000.0
+      social: 18000000.0
+      retarget: 9600000.0
+      search_generic: 14400000.0
+      search_brand: 9600000.0
+      affiliate: 18000000.0
+    growth: {2022: 0.86, 2023: 0.93, 2024: 1.0, 2025: 1.04}
+
+  channel_params:
+    tv:
+      buy: grp
+      audience: {base: population, share: 0.90}
+      price: {base: 27.0, event_premium: 0.30, noise_sd: 0.10}   # R$ per GRP per million inhabitants
+      flight: {peak: 1.5, noise_sd: 0.35, dark_prob: 0.15}
+      spillover: 0.15               # own GRP + 0.15 x mean GRP of adjacent UFs
+      kernel: {type: gamma, shape: 2, scale_weeks: 1.5, max_lag: 13}
+      response: {a: 0.000036, b: 0.8, k: 0.6}
+    social:
+      buy: impressions
+      audience: {base: internet, share: 0.30}
+      price: {base: 12.0, event_premium: 0.30, noise_sd: 0.10}   # CPM, R$
+      flight: {peak: 0.8, noise_sd: 0.20, dark_prob: 0.0}
+      ctr: 0.006
+      kernel: {type: exponential, tau_weeks: 0.7, max_lag: 4}
+      response: {a: 0.00025, b: 1.0, k: 0.8}
+      untracked_mult: 1.15
+    search_brand:
+      buy: brand_clicks
+      coverage: 0.80                # share of brand queries that show the paid ad
+      searches_per_searcher: 1.4
+      price: {base: 0.377, event_premium: 0.30, noise_sd: 0.08}   # CPC, R$
+      ctr_paid: 0.45                # paid clicks per covered query
+      ctr_organic_no_ad: 0.79       # organic clicks per query; the paid ad mostly takes these
+      conv_per_visit: 0.05          # orders per extra visit the paid ad brings
+      conv_per_click: 0.05          # conversions the platform reports per paid click
+      kernel: {type: exponential, tau_weeks: 0.3, max_lag: 2}
+      response: {a: 0.00022, b: 1.0, k: 1.5}
+      untracked_mult: 0.80
+
+  brand_queries:
+    per_base_order: 12.0            # in-market searches per base order
+    memory_lift: 0.3
+    noise_sd: 0.05
+    driven_by: {tv: 0.0020}         # searches per person reached, x audience x response share
+  brand_memory:
+    half_life_weeks: 13
+    driven_by: {tv: 1.0}
+    sales_lift: 0.05                # base x (1 + 0.05 x memory)
+  visits:
+    per_base_order: 40.0            # direct and organic non-brand visits
+    noise_sd: 0.04
+  tracking:
+    untracked: {2022: 0.25, 2023: 0.40, 2024: 0.55, 2025: 0.55}   # x channel untracked_mult
+
+scenarios:
+  pilot:
+    description: "pilot: tv, social and brand search on 27 UFs, 209 weeks"
+    active: [tv, social, search_brand]
+  a:
+    description: "base"
+  b:
+    description: "spend glued to demand, planned from the sales forecast"
+    media: {plan: sales_forecast, min_corr_spend_base_demand: 0.9}
+  c:
+    description: "high collinearity: every channel on together in campaign weeks"
+    media: {bursts: all_channels_together, min_pairwise_spend_corr: 0.8}
+  d:
+    description: "strong signal loss and privacy noise"
+    tracking: {untracked: {2024: 0.80, 2025: 0.80}, export_epsilon: 0.1}
+  e:
+    description: "response outside the models' form: reach threshold and strong tv x brand search synergy"
+    response_form: {reach_threshold: [tv, video], synergy: {channels: [tv, search_brand], strength: strong}}
+  f:
+    description: "small advertiser: 5 UFs and 2 years (104 weeks)"
+    ufs: [SP, MG, PR, PE, PA]
+    start: "2023-01-02"
+    end: "2024-12-23"
