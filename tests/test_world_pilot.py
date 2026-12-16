@@ -1,10 +1,15 @@
 """Pilot world: 27 UFs, 209 weeks, tv, social and brand search."""
+import copy
+
+import numpy as np
 import pandas as pd
 import pytest
+from scipy.optimize import least_squares
+from scipy.signal import lfilter
 
 from mixsim.anchors import ROOT
 from mixsim.interventions import Interventions
-from mixsim.world import load_config, simulate
+from mixsim.world import expected_orders, load_config, simulate, untracked_share
 
 CFG = load_config(ROOT / "configs" / "world.yaml", "pilot")
 SEED = 7
@@ -87,3 +92,58 @@ def test_observed_drops_hidden(world, tmp_path):
     written = pd.read_parquet(tmp_path / "panel.parquet")
     assert set(written.columns) == OBSERVED
     assert "channel_true" not in pd.read_parquet(tmp_path / "campaigns.parquet").columns
+
+
+def _adstock_hill_misfit(x: np.ndarray, y: np.ndarray, burn: int = 13) -> float:
+    """Relative RMSE (RMSE / mean of y) of the best least-squares fit
+    y ~ beta x Hill(geometric adstock of x; decay, half-saturation, slope)."""
+    xs = x / x.mean()
+
+    def fit(theta):
+        decay, log_half, slope, log_beta = theta
+        stock = lfilter([1 - decay], [1, -decay], xs)
+        hill = stock**slope / (stock**slope + np.exp(log_half) ** slope)
+        return (np.exp(log_beta) * hill - y)[burn:]
+
+    best = np.inf
+    for decay in (0.1, 0.5, 0.85):
+        r = least_squares(fit, x0=[decay, 0.0, 1.0, np.log(2 * y.max())],
+                          bounds=([0.0, -6.0, 0.2, -np.inf], [0.99, 6.0, 6.0, np.inf]))
+        best = min(best, np.sqrt(np.mean(r.fun**2)))
+    return best / y[burn:].mean()
+
+
+def _contribution(cfg: dict, channel: str, on: pd.DataFrame) -> pd.DataFrame:
+    """Noiseless expected weekly orders the channel adds, by UF (uf x week)."""
+    off = expected_orders(cfg, SEED, Interventions(channel_off={channel: ALL_WEEKS}))
+    return (on.orders - off.orders).to_numpy().reshape(27, 209)
+
+
+def test_aggregate_form_is_not_adstock_hill(world):
+    """Spec 3.4: the true aggregate response is not geometric adstock with Hill
+    saturation. Each channel's contribution is fitted by adstock + Hill on its own
+    bought units, one UF at a time, and must fit at least 3 times worse than an
+    in-form control (exponential kernel, no spillover, no memory)."""
+    ufs = ["SP", "MG", "BA", "RS", "PA"]
+    rows = [list(world.panel.uf.unique()).index(u) for u in ufs]
+    on = expected_orders(CFG, SEED)
+    control = copy.deepcopy(CFG)
+    control["channel_params"]["tv"].update(spillover=0.0, kernel={"type": "exponential", "tau_weeks": 2.0, "max_lag": 13})
+    control["channel_params"]["social"]["kernel"] = {"type": "exponential", "tau_weeks": 0.7, "max_lag": 4}
+    control["brand_memory"]["driven_by"] = {}
+    on_control = expected_orders(control, SEED)
+    for channel, units in [("tv", "grp_tv"), ("social", "impr_social")]:
+        x = world.panel[units].to_numpy(float).reshape(27, 209)
+        y_true = _contribution(CFG, channel, on)
+        y_ctrl = _contribution(control, channel, on_control)
+        true_misfit = np.mean([_adstock_hill_misfit(x[r], y_true[r]) for r in rows])
+        ctrl_misfit = np.mean([_adstock_hill_misfit(x[r], y_ctrl[r]) for r in rows])
+        assert true_misfit > 3 * ctrl_misfit, (channel, true_misfit, ctrl_misfit)
+
+
+def test_untracked_share_rises_by_week():
+    weeks = pd.date_range(*ALL_WEEKS, freq="7D")
+    share = untracked_share(weeks, CFG["tracking"]["untracked"])
+    assert share[0] == pytest.approx(0.25) and share[156] == pytest.approx(0.55)
+    assert np.allclose(share[weeks.year == 2025], 0.55)
+    assert np.abs(np.diff(share)).max() <= (0.55 - 0.25) / 156 + 1e-12

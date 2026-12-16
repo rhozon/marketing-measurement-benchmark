@@ -135,6 +135,39 @@ def simulate(cfg: dict, seed: int, iv: Interventions = Interventions()) -> World
     """Simulate one world for scenario `cfg` under interventions `iv`."""
     if iv.journeys:
         raise NotImplementedError("person-level journeys come with the full world")
+    run = _run(cfg, seed, iv)
+    panel = _long(run["ufs"], run["weeks"], run["cols"], _panel_order(run["channels"]))
+    hidden = _long(run["ufs"], run["weeks"], run["hidden"], HIDDEN)
+    keep = _window(panel, cfg)
+    return World(
+        panel=panel[keep].reset_index(drop=True),
+        hidden=hidden[keep].reset_index(drop=True),
+        journeys=None,
+        campaigns=_campaigns(run["channels"], cfg),
+        cfg=copy.deepcopy(cfg),
+    )
+
+
+def expected_orders(cfg: dict, seed: int, iv: Interventions = Interventions()) -> pd.DataFrame:
+    """Noiseless expected orders (uf, week, orders): the Poisson mean of each
+    UF-week given the world's hidden state, before the count is drawn. Hidden,
+    for truth and tests; never for an estimator."""
+    run = _run(cfg, seed, iv)
+    out = _long(run["ufs"], run["weeks"], {"orders": run["expected_orders"]}, ["orders"])
+    return out[_window(out, cfg)].reset_index(drop=True)
+
+
+def untracked_share(weeks: pd.DatetimeIndex, p: dict) -> np.ndarray:
+    """Untracked share of conversions by week (T,): rises linearly from `start`
+    at week `rise_from` to `end` at week `rise_to`, flat before and after.
+    Each channel multiplies it by its `untracked_mult`."""
+    t0, t1 = pd.Timestamp(p["rise_from"]), pd.Timestamp(p["rise_to"])
+    frac = np.clip(np.asarray((weeks - t0) / (t1 - t0), float), 0.0, 1.0)
+    return p["start"] + (p["end"] - p["start"]) * frac
+
+
+def _run(cfg: dict, seed: int, iv: Interventions) -> dict:
+    """Everything `simulate` computes, as (U, T) arrays on the full grid."""
     channels = _channels(cfg)
     ufs = load_ufs()
     uf_codes = list(ufs.uf)
@@ -167,7 +200,7 @@ def simulate(cfg: dict, seed: int, iv: Interventions = Interventions()) -> World
     neighbors = response.neighbor_matrix(ufs)
     budget = cfg["media"]["budget_2024"]
     growth = cfg["media"]["growth"]
-    untracked = np.array([cfg["tracking"]["untracked"][int(y)] for y in years])
+    untracked = untracked_share(weeks, cfg["tracking"]["untracked"])
 
     cols: dict[str, np.ndarray] = {}
     effect: dict[str, np.ndarray] = {}      # extra orders by channel
@@ -246,7 +279,8 @@ def simulate(cfg: dict, seed: int, iv: Interventions = Interventions()) -> World
 
     # outcomes
     in_market = base_orders * promo_mult * lift
-    orders = _counts(in_market + sum(effect.values(), np.zeros(shape)), rng("orders"))
+    mean_orders = in_market + sum(effect.values(), np.zeros(shape))
+    orders = _counts(mean_orders, rng("orders"))
     aov = d["aov"] * (1 - depth) * _lognormal(rng("aov"), shape, d["aov_noise_sd"])
     v = cfg["visits"]
     other_visits = v["per_base_order"] * in_market * _lognormal(rng("visits_noise"), shape, v["noise_sd"])
@@ -262,16 +296,14 @@ def simulate(cfg: dict, seed: int, iv: Interventions = Interventions()) -> World
     for c in channels:
         cols[f"spend_{c}"] = np.round(cols[f"spend_{c}"], 2)
 
-    panel = _long(uf_codes, weeks, cols, _panel_order(channels))
-    hidden = _long(uf_codes, weeks, {"base_demand": base, "competitor_promo": competitor, "brand_memory": memory}, HIDDEN)
-    keep = _window(panel, cfg)
-    return World(
-        panel=panel[keep].reset_index(drop=True),
-        hidden=hidden[keep].reset_index(drop=True),
-        journeys=None,
-        campaigns=_campaigns(channels, cfg),
-        cfg=copy.deepcopy(cfg),
-    )
+    return {
+        "ufs": uf_codes,
+        "weeks": weeks,
+        "channels": channels,
+        "cols": cols,
+        "hidden": {"base_demand": base, "competitor_promo": competitor, "brand_memory": memory},
+        "expected_orders": mean_orders,
+    }
 
 
 def _tracked(untracked: np.ndarray, p: dict) -> np.ndarray:

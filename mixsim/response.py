@@ -4,7 +4,8 @@ A person in a channel's audience has a lasting exposure rate lambda ~ Gamma(k, k
 (mean 1) and sees n_t ~ Poisson(lambda m_t) ads in week t, where m_t is the mean
 exposure per audience member (Poisson-gamma exposures). Past exposures count
 through a memory kernel w_l: gamma-shaped with shape 2 for tv (the effect peaks
-after a delay and fades over weeks), a short exponential for search and social.
+after a delay and fades over weeks) and for social (short scale, most of the
+effect in the first two weeks), a short exponential for search.
 The person's extra purchase probability in week t is
 
     a (1 - exp(-b N_t)),   N_t = sum_l w_l n_{t-l},

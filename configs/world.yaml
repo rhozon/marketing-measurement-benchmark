@@ -61,8 +61,8 @@ world:
       price: {base: 12.0, event_premium: 0.30, noise_sd: 0.10}   # CPM, R$
       flight: {peak: 0.8, noise_sd: 0.20, dark_prob: 0.0}
       ctr: 0.006
-      kernel: {type: exponential, tau_weeks: 0.7, max_lag: 4}
-      response: {a: 0.00025, b: 1.0, k: 0.8}
+      kernel: {type: gamma, shape: 2, scale_weeks: 0.8, max_lag: 6}   # 74% of the weight in the first two weeks
+      response: {a: 0.000234, b: 1.0, k: 0.8}
       untracked_mult: 1.15
     search_brand:
       buy: brand_clicks
@@ -90,7 +90,8 @@ world:
     per_base_order: 40.0            # direct and organic non-brand visits
     noise_sd: 0.04
   tracking:
-    untracked: {2022: 0.25, 2023: 0.40, 2024: 0.55, 2025: 0.55}   # x channel untracked_mult
+    # untracked share rises linearly by week, flat at `end` after rise_to; x channel untracked_mult
+    untracked: {start: 0.25, end: 0.55, rise_from: "2022-01-03", rise_to: "2024-12-30"}
 
 scenarios:
   pilot:
@@ -106,7 +107,7 @@ scenarios:
     media: {bursts: all_channels_together, min_pairwise_spend_corr: 0.8}
   d:
     description: "strong signal loss and privacy noise"
-    tracking: {untracked: {2024: 0.80, 2025: 0.80}, export_epsilon: 0.1}
+    tracking: {untracked: {end: 0.80}, export_epsilon: 0.1}
   e:
     description: "response outside the models' form: reach threshold and strong tv x brand search synergy"
     response_form: {reach_threshold: [tv, video], synergy: {channels: [tv, search_brand], strength: strong}}
