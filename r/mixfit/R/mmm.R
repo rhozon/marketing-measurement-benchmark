@@ -4,6 +4,7 @@
 FIT_END <- "2024-12-30"   # last week of the fit window; 2025 is held out
 FOURIER_PAIRS <- 3L
 STUDENT_NU <- 5
+FIT_TIME_LIMIT <- 30 * 60 # seconds; a CmdStan fit still running is killed (stop rule)
 
 #' Specification of a Stan MMM.
 #'
@@ -118,28 +119,157 @@ mmm_model <- function() {
   cmdstanr::cmdstan_model(dst, cpp_options = list(stan_threads = TRUE), quiet = TRUE)
 }
 
-#' Fit a Stan MMM (M3 to M6). iter counts warmup and sampling (half each).
-fit_mmm <- function(panel, spec, chains = 4, iter = 1000, threads = 2, seed, fit_end = FIT_END) {
+#' Fit a Stan MMM (M3 to M6).
+#'
+#' Sampling settings (none changes the model):
+#' - chains start from Pathfinder draws (central values if Pathfinder fails);
+#' - warmup runs in two stages. Stage 1 (`pre_warmup` iterations, diagonal
+#'   metric, tree depth at most 6) only learns the scale of every parameter:
+#'   with the unit metric Stan starts from, the precisely known UF levels force
+#'   tiny steps and 1023 leapfrog steps per iteration for the first hundred
+#'   iterations. Stage 2 starts from stage 1's draws, metric and step size,
+#'   adapts a dense metric (base levels, media levels and shape parameters are
+#'   correlated) for `warmup` iterations and then samples;
+#' - `max_treedepth` bounds the leapfrog steps per iteration (2^depth - 1). A
+#'   hierarchical fit (27 UF levels per channel) needs 127 to 1023 steps per
+#'   iteration at about 10 ms a gradient, so it caps the depth at 7 and keeps
+#'   400 draws per chain, which bounds one fit at about 20 minutes on this
+#'   machine; a capped trajectory is still a valid NUTS draw, it only mixes
+#'   more slowly, which rhat and the ESS report;
+#' - adapt_delta is 0.9.
+#' A fit still running after `time_limit` seconds is killed by a watchdog
+#' process and fit_mmm() signals an error of class "mmm_timeout".
+fit_mmm <- function(panel, spec, chains = 4, warmup = 350, sampling = if (spec$hier) 400 else 1000,
+                    threads = 2, seed, fit_end = FIT_END, time_limit = FIT_TIME_LIMIT, pre_warmup = 150,
+                    max_treedepth = if (spec$hier) 7 else 10, adapt_delta = 0.9) {
   dat <- mmm_data(panel, spec, fit_end)
   mod <- mmm_model()
   t0 <- proc.time()[["elapsed"]]
-  fit <- mod$sample(data = dat$stan, chains = chains, parallel_chains = chains,
-                    threads_per_chain = threads, iter_warmup = iter %/% 2,
-                    iter_sampling = iter %/% 2, seed = seed, refresh = 0,
-                    show_messages = FALSE, show_exceptions = FALSE)
+  dog <- start_watchdog(basename(mod$exe_file()), time_limit)
+  on.exit(stop_watchdog(dog), add = TRUE)
+  timeout <- function() {
+    stop(structure(class = c("mmm_timeout", "error", "condition"), list(
+      message = sprintf("Stan fit (%s) killed by the watchdog after %.0f s", method_label(spec),
+                        proc.time()[["elapsed"]] - t0),
+      call = NULL)))
+  }
+  run <- function(...) {
+    out <- tryCatch(mod$sample(data = dat$stan, chains = chains, parallel_chains = chains,
+                               threads_per_chain = threads, seed = seed, refresh = 0,
+                               show_messages = FALSE, show_exceptions = FALSE, ...),
+                    error = function(e) e)
+    if (file.exists(dog$flag)) timeout()
+    if (inherits(out, "error")) stop(out)
+    out
+  }
+  init <- mmm_inits(mod, dat, chains, threads, seed)
+  if (file.exists(dog$flag)) timeout()
+  stage1 <- run(iter_warmup = pre_warmup, iter_sampling = 10, init = init$init, metric = "diag_e",
+                max_treedepth = 6, adapt_delta = 0.8)
+  # A chain that failed in stage 1 (CmdStan rejected its initial value) is
+  # replaced by a finished one, so stage 2 always runs `chains` chains.
+  done <- which(stage1$return_codes() == 0)
+  if (length(done) == 0) stop("no chain finished the first warmup stage")
+  from <- done[(seq_len(chains) - 1) %% length(done) + 1]
+  last <- draws_to_inits(stage1, mod, match(from, done), last = TRUE)
+  fit <- run(iter_warmup = warmup, iter_sampling = sampling, init = last, metric = "dense_e",
+             inv_metric = stage1$inv_metric(matrix = TRUE)[match(from, done)],
+             step_size = stage1$metadata()$step_size_adaptation[match(from, done)], init_buffer = 25,
+             max_treedepth = max_treedepth, adapt_delta = adapt_delta)
   seconds <- proc.time()[["elapsed"]] - t0
   summ <- fit$summary(variables = NULL, "rhat", "ess_bulk")
+  sampler <- fit$diagnostic_summary(c("divergences", "treedepth"), quiet = TRUE)
   diag <- tibble::tibble(
     rhat_max = max(summ$rhat, na.rm = TRUE),
     ess_bulk_min = min(summ$ess_bulk, na.rm = TRUE),
-    n_divergent = sum(fit$diagnostic_summary("divergences", quiet = TRUE)$num_divergent),
-    seconds = seconds
+    n_divergent = sum(sampler$num_divergent),
+    seconds = seconds,
+    n_draws = posterior::ndraws(fit$draws("lp__")),
+    n_max_treedepth = sum(sampler$num_max_treedepth),
+    init = init$source
   )
   draws <- posterior::as_draws_df(fit$draws(c("iroas", "beta", "decay", "kappa", "slope", "beta_u", "sigma")))
   structure(list(draws = draws, spec = spec, diag = diag, method = method_label(spec),
                  channels = dat$meta$channels, meta = dat$meta, type = "stan",
                  cache = new.env(parent = emptyenv())),
             class = "mmm_fit")
+}
+
+# Watchdog: an R process that, after `limit` seconds, writes a flag file and
+# kills the CmdStan processes of this R session (inst/watchdog.R).
+start_watchdog <- function(exe, limit) {
+  flag <- tempfile("watchdog-", fileext = ".flag")
+  script <- system.file("watchdog.R", package = "mixfit")
+  if (!nzchar(script)) stop("watchdog.R not found in the mixfit package")
+  proc <- processx::process$new(
+    file.path(R.home("bin"), "Rscript"),
+    c("--vanilla", script, Sys.getpid(), limit, exe, flag),
+    env = c("current", R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)),
+    stdout = NULL, stderr = NULL, cleanup = TRUE)
+  list(proc = proc, flag = flag)
+}
+
+stop_watchdog <- function(dog) {
+  if (dog$proc$is_alive()) dog$proc$kill()
+  invisible(NULL)
+}
+
+# Initial values, one list per chain, from a fit's draws. `which` names
+# Pathfinder paths (equal blocks of the draws) or chains of an MCMC fit (in
+# the order of the chains that finished). Each takes the draw with the highest
+# log density among the finite ones, or the last one (last = TRUE, for a chain
+# that carries on). The draws are read back from CSV with 6 significant
+# digits, so the shares are renormalised to sum to 1 and decay is kept off its
+# bounds: otherwise CmdStan rejects the initial value and the chain fails.
+draws_to_inits <- function(fit, mod, which, last = FALSE) {
+  pars <- mod$variables()$parameters
+  d <- posterior::as_draws_df(fit$draws())
+  group <- if (inherits(fit, "CmdStanPathfinder")) {
+    rep(seq_along(which), each = nrow(d) %/% length(which), length.out = nrow(d))
+  } else {
+    d$.chain
+  }
+  lapply(which, function(g) {
+    rows <- which(group == g & is.finite(d$lp__))
+    if (length(rows) == 0) stop("no finite draw in path or chain ", g)
+    row <- if (last) max(rows) else rows[which.max(d$lp__[rows])]
+    rv <- posterior::as_draws_rvars(d[row, ])
+    keep <- names(pars)[names(pars) %in% names(rv)]
+    stats::setNames(lapply(keep, function(v) {
+      x <- as.vector(posterior::draws_of(rv[[v]]))
+      if (v == "media_share") x <- x / sum(x)
+      if (v == "decay") x <- pmin(pmax(x, 1e-6), 1 - 1e-6)
+      dims <- pars[[v]]$dimensions
+      if (length(dims) == 1 && dims[1] == 0) x[1] else array(x, dim = dim(rv[[v]]))
+    }), keep)
+  })
+}
+
+# Initial values: the best draw of each Pathfinder path; if Pathfinder fails,
+# central values (base at the UF's mean sales, iROAS 1, mid shapes) with a
+# small jitter.
+mmm_inits <- function(mod, dat, chains, threads, seed) {
+  pf <- tryCatch(
+    suppressWarnings(mod$pathfinder(data = dat$stan, seed = seed, num_paths = chains,
+                                    psis_resample = FALSE, num_threads = threads, refresh = 0,
+                                    show_messages = FALSE, show_exceptions = FALSE)),
+    error = function(e) NULL)
+  if (!is.null(pf) && all(pf$return_codes() == 0)) {
+    init <- tryCatch(draws_to_inits(pf, mod, seq_len(chains)), error = function(e) NULL)
+    if (!is.null(init)) return(list(init = init, source = "pathfinder"))
+  }
+  s <- dat$stan
+  set.seed(seed)
+  init <- lapply(seq_len(chains), function(i) {
+    j <- function(n, sd = 0.05) stats::rnorm(n, 0, sd)
+    list(alpha = log(s$size) - 0.1 + j(s$U), trend_coef = j(1), fourier_coef = j(s$K),
+         holiday_coef = j(s$H), promo_coef = j(1), ctrl_coef = j(s$P),
+         media_total = sum(s$spend), media_share = s$spend / sum(s$spend),
+         decay = rep(0.5, s$C) + j(s$C), kappa = exp(j(s$C, 0.2)), slope = exp(j(s$C, 0.2)), tau = rep(0.1, if (s$hier == 1) s$C else 0),
+         z = lapply(seq_len(if (s$hier == 1) s$C else 0), function(c) j(s$U)),
+         sigma = 0.05)
+  })
+  list(init = init, source = "central")
 }
 
 #' M1: log-log regression of national weekly sales on log(1 + spend) with

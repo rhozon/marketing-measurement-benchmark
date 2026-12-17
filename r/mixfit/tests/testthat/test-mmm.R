@@ -58,7 +58,7 @@ own_form <- local({
   function() {
     if (is.null(cache)) {
       sim <- sim_own_form()
-      fit <- fit_mmm(sim$panel, mmm_spec(), chains = 4, iter = 1000, threads = 1, seed = 1,
+      fit <- fit_mmm(sim$panel, mmm_spec(), chains = 4, threads = 1, seed = 1,
                      fit_end = max(sim$panel$week))
       cache <<- list(sim = sim, fit = fit)
     }
@@ -89,7 +89,19 @@ test_that("test_roi_prior_moves_posterior", {
   free <- mean(draw_of(of$fit, "iroas", "social"))
   expect_gt(abs(free - 2.0), 1.0)  # the data alone put social far from 2
   spec <- mmm_spec(roi_prior = tibble::tibble(channel = "social", mean = 2.0, sd = 0.05))
-  fit <- fit_mmm(of$sim$panel, spec, chains = 4, iter = 1000, threads = 1, seed = 2,
+  fit <- fit_mmm(of$sim$panel, spec, chains = 4, threads = 1, seed = 2,
                  fit_end = max(of$sim$panel$week))
   expect_lt(abs(mean(draw_of(fit, "iroas", "social")) - 2.0), 0.2)
+})
+
+test_that("test_watchdog_stops_long_fit", {
+  skip_if_no_cmdstan()
+  sim <- sim_own_form()
+  t0 <- proc.time()[["elapsed"]]
+  expect_error(fit_mmm(sim$panel, mmm_spec(), chains = 2, sampling = 4000, threads = 1, seed = 3,
+                       fit_end = max(sim$panel$week), time_limit = 5),
+               class = "mmm_timeout")
+  expect_lt(proc.time()[["elapsed"]] - t0, 60)
+  expect_length(ps::ps_children(ps::ps_handle(), recursive = TRUE) |>
+                  Filter(f = function(k) isTRUE(tryCatch(grepl("^mmm", ps::ps_name(k)), error = function(e) FALSE))), 0)
 })

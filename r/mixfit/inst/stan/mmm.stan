@@ -16,6 +16,13 @@
 // enters as a prior directly (normal, truncated at 0); beta follows from it.
 // Default prior: lognormal(log 1, 1).
 //
+// Sampling coordinates: the data pin down the sales all media bring together
+// far better than its split across channels (spend of every channel follows
+// demand), so the sampler moves on the media total (sum of iroas x spend) and
+// its split across channels (a simplex). iroas = total x share / spend; the
+// log Jacobian of that map, (C - 1) log(total), is added to the target, so
+// the priors on iroas and the posterior are unchanged.
+//
 // Within-chain parallelism: reduce_sum over UFs for the likelihood. The
 // media terms are computed once per gradient for every UF, because beta needs
 // the saturation summed over all UFs.
@@ -70,16 +77,18 @@ data {
 transformed data {
   int N = U * T;
   array[N] int uf_of;
+  array[N] int t_of;
   array[C] matrix[N, L + 1] xlag;        // xlag[c][i, l + 1] = x at lag l
-  array[P] vector[N] ctrl_long;
+  matrix[N, P] ctrl_long;
   for (u in 1:U) {
     for (t in 1:T) {
       int i = (u - 1) * T + t;
       uf_of[i] = u;
+      t_of[i] = t;
       for (c in 1:C) {
         for (l in 0:L) xlag[c][i, l + 1] = x[c][u, L + t - l];
       }
-      for (p in 1:P) ctrl_long[p][i] = ctrl[p][u, t];
+      for (p in 1:P) ctrl_long[i, p] = ctrl[p][u, t];
     }
   }
   vector[U] log_size = log(size);
@@ -91,7 +100,8 @@ parameters {
   vector[H] holiday_coef;
   real promo_coef;
   vector[P] ctrl_coef;
-  vector<lower=0>[C] iroas;
+  real<lower=0> media_total;             // sum over channels of iroas x spend, sales units
+  simplex[C] media_share;                // split of media_total across channels
   vector<lower=0, upper=1>[C] decay;
   vector<lower=0>[C] kappa;
   vector<lower=0>[C] slope;
@@ -99,13 +109,13 @@ parameters {
   array[hier ? C : 0] vector[hier ? U : 0] z;
   real<lower=0> sigma;
 }
+transformed parameters {
+  vector<lower=0>[C] iroas = media_total * media_share ./ spend;
+}
 model {
   vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
                      + promo * promo_coef;
-  vector[N] log_base;
-  for (u in 1:U) log_base[((u - 1) * T + 1):(u * T)] = alpha[u] + season;
-  for (p in 1:P) log_base += ctrl_coef[p] * ctrl_long[p];
-  vector[N] mu = exp(log_base);
+  vector[N] mu = exp(alpha[uf_of] + season[t_of] + ctrl_long * ctrl_coef);
   for (c in 1:C) {
     vector[N] h = hill(xlag[c] * adstock_weights(decay[c], L), kappa[c], slope[c]);
     vector[U] w = xbar[c]';
@@ -123,9 +133,10 @@ model {
   holiday_coef ~ normal(0, 0.5);
   promo_coef ~ normal(0, 2);
   ctrl_coef ~ normal(0, 1);
+  target += (C - 1) * log(media_total);   // Jacobian of (total, share) to iroas
   for (c in 1:C) {
-    if (has_prior[c]) iroas[c] ~ normal(prior_mean[c], prior_sd[c]);
-    else iroas[c] ~ lognormal(0, 1);
+    if (has_prior[c]) target += normal_lpdf(iroas[c] | prior_mean[c], prior_sd[c]);
+    else target += lognormal_lpdf(iroas[c] | 0, 1);
   }
   decay ~ beta(2, 2);
   kappa ~ lognormal(0, 0.5);
