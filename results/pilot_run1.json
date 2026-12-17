@@ -1,0 +1,2777 @@
+{
+  "gate": "pilot, spec 9 step 1 as read by ruling R13",
+  "reps": 20,
+  "bayes_reps": 4,
+  "design": {
+    "scenario": "pilot",
+    "seeds": [31000, 31001, 31002, 31003, 31004, 31005, 31006, 31007, 31008, 31009, 31010, 31011, 31012, 31013, 31014, 31015, 31016, 31017, 31018, 31019],
+    "tests": [
+      {
+        "test_id": "T1_search_brand_off",
+        "channel": "search_brand",
+        "ufs": ["CE", "PB", "PA", "GO", "ES", "SC"],
+        "start": "2024-07-15",
+        "end": "2024-08-19",
+        "scale": 0
+      },
+      {
+        "test_id": "T2_social_off",
+        "channel": "social",
+        "ufs": ["CE", "PB", "PA", "GO", "ES", "SC"],
+        "start": "2024-07-15",
+        "end": "2024-08-19",
+        "scale": 0
+      }
+    ],
+    "iroas_window": ["2024-01-01", "2024-12-30"],
+    "current_year": 2024,
+    "fit_end": "2024-12-30"
+  },
+  "truth": {
+    "iroas": {
+      "tv": {
+        "value": 4.09622590174453,
+        "mcse": 0.005592016160942
+      },
+      "social": {
+        "value": 7.20798506112676,
+        "mcse": 0.00576430594407354
+      },
+      "search_brand": {
+        "value": 0.31865351861677,
+        "mcse": 0.000414320209016836
+      }
+    },
+    "geo_lift": {
+      "T1_search_brand_off": {
+        "value": 60112.1270636317,
+        "mcse": 242.388461612091
+      },
+      "T2_social_off": {
+        "value": 2132867.9463779,
+        "mcse": 13635.5671012106
+      }
+    }
+  },
+  "criteria": {
+    "naive_methods_miss_brand_search": {
+      "pass": true,
+      "M1": {
+        "method": "M1",
+        "n_reps": 20,
+        "truth": 0.31865351861677,
+        "truth_mcse": 0.000414320209016836,
+        "mean_estimate": {
+          "mean": 191.340020466718,
+          "mcse": 2.77861061517151,
+          "n": 20
+        },
+        "ratio_to_truth": 600.464169663961,
+        "reps_missing_2x": 20,
+        "miss_2x": true
+      },
+      "M3": {
+        "method": "M3",
+        "n_reps": 4,
+        "truth": 0.31865351861677,
+        "truth_mcse": 0.000414320209016836,
+        "mean_estimate": {
+          "mean": 240.074143056783,
+          "mcse": 24.5421188719298,
+          "n": 4
+        },
+        "ratio_to_truth": 753.401826846008,
+        "reps_missing_2x": 4,
+        "miss_2x": true
+      },
+      "last_click": {
+        "mean_roas": {
+          "tv": 0,
+          "social": 6.59831178680235,
+          "search_brand": 48.4656973146464
+        },
+        "top": "search_brand",
+        "truth_last": "search_brand",
+        "reps_search_brand_on_top": 20,
+        "flip": true
+      }
+    },
+    "social_off_test": {
+      "pass": false,
+      "G3": {
+        "method": "G3",
+        "n_reps": 20,
+        "true_lift": {
+          "mean": 2132867.9463779,
+          "mcse": 13635.5671012106,
+          "n": 20
+        },
+        "covered": 19,
+        "mean_bias": {
+          "mean": 1164240.55304095,
+          "mcse": 253669.702330664,
+          "n": 20
+        },
+        "bias_over_lift": 0.545856837981037,
+        "mean_half_width": 3189953.96267511,
+        "bias_over_half_width": 0.364970957782919,
+        "pass": false
+      },
+      "G4": {
+        "method": "G4",
+        "n_reps": 20,
+        "true_lift": {
+          "mean": 2132867.9463779,
+          "mcse": 13635.5671012106,
+          "n": 20
+        },
+        "covered": 20,
+        "mean_bias": {
+          "mean": 1018047.87021512,
+          "mcse": 224310.723051591,
+          "n": 20
+        },
+        "bias_over_lift": 0.47731406529129,
+        "mean_half_width": 4079333.40919485,
+        "bias_over_half_width": 0.249562310332476,
+        "pass": false
+      },
+      "M6_social_iroas": {
+        "truth": 7.20798506112676,
+        "truth_mcse": 0.00576430594407354,
+        "n_reps": 4,
+        "reps": [0, 1, 2, 3],
+        "M6_mean": {
+          "mean": 10.4462391282442,
+          "mcse": 1.27536564973379,
+          "n": 4
+        },
+        "M3_mean": {
+          "mean": 24.0051538568884,
+          "mcse": 14.4177933782784,
+          "n": 4
+        },
+        "M6_mean_abs_error": {
+          "mean": 3.35852454835047,
+          "mcse": 1.16708681237981,
+          "n": 4
+        },
+        "M3_mean_abs_error": {
+          "mean": 20.330746815824,
+          "mcse": 12.811764270393,
+          "n": 4
+        },
+        "M6_over_M3_abs_error": 0.165194352119738,
+        "M6_mean_abs_rel_error": 0.465944992930585,
+        "M6_rel_error_of_mean": 0.449259264503974,
+        "M6_covered": 4,
+        "M6_by_rep": [12.5265419202028, 6.9674440986607, 10.1180793747704, 12.172891119343],
+        "M3_by_rep": [64.8300640239328, 23.8417373214921, 2.93458831489329, 4.41422576723551]
+      }
+    },
+    "brand_search_off_test": {
+      "pass": false,
+      "G3": {
+        "method": "G3",
+        "n_reps": 20,
+        "true_lift": {
+          "mean": 60112.1270636317,
+          "mcse": 242.388461612091,
+          "n": 20
+        },
+        "covered": 19,
+        "mean_bias": {
+          "mean": 1164732.18935522,
+          "mcse": 254008.508495766,
+          "n": 20
+        },
+        "bias_over_lift": 19.3759936014624,
+        "mean_half_width": 3189953.96267511,
+        "bias_over_half_width": 0.365125077974001,
+        "m3_implied_lift": 42314067.0260766,
+        "excludes_m3_implied": 4,
+        "n_reps_m3": 4,
+        "pass": false
+      },
+      "G4": {
+        "method": "G4",
+        "n_reps": 20,
+        "true_lift": {
+          "mean": 60112.1270636317,
+          "mcse": 242.388461612091,
+          "n": 20
+        },
+        "covered": 20,
+        "mean_bias": {
+          "mean": 1018539.50652939,
+          "mcse": 224098.099943531,
+          "n": 20
+        },
+        "bias_over_lift": 16.9439937710276,
+        "mean_half_width": 4055397.94475084,
+        "bias_over_half_width": 0.251156488316456,
+        "m3_implied_lift": 42314067.0260766,
+        "excludes_m3_implied": 4,
+        "n_reps_m3": 4,
+        "pass": false
+      },
+      "M6_vs_M3_search_brand_iroas": {
+        "truth": 0.31865351861677,
+        "truth_mcse": 0.000414320209016836,
+        "n_reps": 4,
+        "reps": [0, 1, 2, 3],
+        "M6_mean": {
+          "mean": 19.57547419519,
+          "mcse": 1.42628956203056,
+          "n": 4
+        },
+        "M3_mean": {
+          "mean": 240.074143056783,
+          "mcse": 24.5421188719298,
+          "n": 4
+        },
+        "M6_mean_abs_error": {
+          "mean": 19.2568206765732,
+          "mcse": 1.42628956203056,
+          "n": 4
+        },
+        "M3_mean_abs_error": {
+          "mean": 239.755489538166,
+          "mcse": 24.5421188719298,
+          "n": 4
+        },
+        "M6_over_M3_abs_error": 0.0803185808744862,
+        "M6_mean_abs_rel_error": 60.4318469796423,
+        "M6_rel_error_of_mean": 60.4318469796423,
+        "M6_covered": 0,
+        "M6_by_rep": [22.319182592231, 16.1918235637287, 21.5125155925068, 18.2783750322934],
+        "M3_by_rep": [170.239823587011, 242.618736543956, 280.064336672232, 267.373675423931]
+      }
+    },
+    "regret_M6_below_M3": {
+      "pass": false,
+      "plans": {
+        "current": {
+          "regret": {
+            "mean": 18910059.4393539,
+            "mcse": 56415.2390650507,
+            "n": 4
+          },
+          "regret_pct": 6.70463168925027,
+          "spend_total": 63948139.0725,
+          "incr_sales": 263135685.179086
+        },
+        "M3": {
+          "regret": {
+            "mean": 10993152.0523963,
+            "mcse": 75809.9526387155,
+            "n": 4
+          },
+          "regret_pct": 3.89762323241672,
+          "spend_total": 63679580.2175,
+          "incr_sales": 271052592.566043
+        },
+        "M6": {
+          "regret": {
+            "mean": 10993153.5774217,
+            "mcse": 75811.3798605805,
+            "n": 4
+          },
+          "regret_pct": 3.89762377188374,
+          "spend_total": 63679579.58,
+          "incr_sales": 271052591.041018
+        },
+        "oracle": {
+          "regret": {
+            "mean": 0,
+            "mcse": 0,
+            "n": 4
+          },
+          "regret_pct": 0,
+          "spend_total": 63812545.025,
+          "incr_sales": 282045744.61844
+        }
+      },
+      "M6_minus_M3": {
+        "mean": 1.52502536773682,
+        "mcse": 1.57175572948317,
+        "n": 4,
+        "reps_M6_lower": 0,
+        "reps_M3_lower": 1,
+        "reps_equal_within_1_real": 3
+      }
+    }
+  },
+  "gate_pass": false,
+  "stop_rule": {
+    "fit": "M6",
+    "rep": 4,
+    "seed": 2005,
+    "seconds": 1970,
+    "started": "2026-12-17 00:10:53",
+    "stopped": "2026-12-17 00:43:45",
+    "sampling_draws_done_per_chain": [
+      114,
+      50,
+      178,
+      160
+    ],
+    "sampling_draws_planned_per_chain": 500,
+    "note": "M6 of rep 4 was still sampling after 30 minutes (all 4 chains past warmup); the run was stopped by hand under the stop rule of the brief. Partial draws kept in rep_04/m6_killed_partial. Bayesian part scored on reps 0 to 3; M1, G3 and G4 on all 20 reps."
+  },
+  "convergence": {
+    "M3": {
+      "n_fits": 4,
+      "n_rhat_over_1.01": 4,
+      "n_with_divergences": 2,
+      "reps": [0, 1, 2, 3]
+    },
+    "M6": {
+      "n_fits": 4,
+      "n_rhat_over_1.01": 4,
+      "n_with_divergences": 3,
+      "reps": [0, 1, 2, 3]
+    },
+    "M4_timing": {
+      "rhat_max": 1.04977806883244,
+      "n_divergent": 0
+    }
+  },
+  "m4_timing": {
+    "seconds": 1527.63,
+    "chains": 4,
+    "iter": 1000,
+    "threads_per_chain": 2,
+    "rhat_max": 1.04977806883244,
+    "ess_bulk_min": 87.1263386297338,
+    "n_divergent": 0,
+    "over_10_minutes": true
+  },
+  "stan_diagnostics": {
+    "M3": {
+      "rhat_max": 1.09463758614599,
+      "ess_bulk_min": 93.3805453463195,
+      "n_divergent": 4.75,
+      "seconds": 90.3675
+    },
+    "M6": {
+      "rhat_max": 1.05938236819861,
+      "ess_bulk_min": 198.250821508353,
+      "n_divergent": 2,
+      "seconds": 1523.4525
+    },
+    "worst": {
+      "rhat_max": 1.25057805710696,
+      "ess_bulk_min": 12.6686284820945,
+      "n_divergent": 27
+    },
+    "by_rep": [
+      {
+        "rep": 0,
+        "method": "M3",
+        "rhat_max": 1.03741718138594,
+        "ess_bulk_min": 89.9511254665946,
+        "n_divergent": 0,
+        "seconds": 138.95
+      },
+      {
+        "rep": 0,
+        "method": "M6",
+        "rhat_max": 1.01769163763446,
+        "ess_bulk_min": 197.748787842578,
+        "n_divergent": 0,
+        "seconds": 1403.05
+      },
+      {
+        "rep": 1,
+        "method": "M3",
+        "rhat_max": 1.25057805710696,
+        "ess_bulk_min": 12.6686284820945,
+        "n_divergent": 1,
+        "seconds": 137.15
+      },
+      {
+        "rep": 1,
+        "method": "M6",
+        "rhat_max": 1.01111657865506,
+        "ess_bulk_min": 385.333387920484,
+        "n_divergent": 3,
+        "seconds": 1581.26
+      },
+      {
+        "rep": 2,
+        "method": "M3",
+        "rhat_max": 1.01870824502771,
+        "ess_bulk_min": 227.0284617783,
+        "n_divergent": 0,
+        "seconds": 39.8999999999996
+      },
+      {
+        "rep": 2,
+        "method": "M6",
+        "rhat_max": 1.01689109350803,
+        "ess_bulk_min": 194.760922121404,
+        "n_divergent": 2,
+        "seconds": 1474.64
+      },
+      {
+        "rep": 3,
+        "method": "M3",
+        "rhat_max": 1.07184686106337,
+        "ess_bulk_min": 43.8739656582887,
+        "n_divergent": 18,
+        "seconds": 45.4700000000003
+      },
+      {
+        "rep": 3,
+        "method": "M6",
+        "rhat_max": 1.19183016299689,
+        "ess_bulk_min": 15.1601881489473,
+        "n_divergent": 3,
+        "seconds": 1634.86
+      }
+    ]
+  },
+  "per_rep": [
+    {
+      "rep": 0,
+      "seed": 31000,
+      "spend_removed": {
+        "T1_search_brand_off": 180956.3,
+        "T2_social_off": 366991.15
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.250048822679029,
+          "lo": -1.84066051492989,
+          "hi": 2.34075816028795,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 16.4133471713,
+          "lo": 6.66114931799606,
+          "hi": 26.165545024604,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 198.985190379322,
+          "lo": 170.372428102422,
+          "hi": 227.597952656221,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2163425.03564999,
+          "lo": -464044.336847043,
+          "hi": 4995175.88448684,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0314",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1240572.85465791,
+          "lo": -2483712.15209828,
+          "hi": 5211587.57538003,
+          "note": "augsynth ridge; conformal block CI; lambda 3.31",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4327440.32564999,
+          "lo": 1699970.95315295,
+          "hi": 7159191.17448684,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0314",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3404588.1446579,
+          "lo": -266349.896916454,
+          "hi": 7445620.75718118,
+          "note": "augsynth ridge; conformal block CI; lambda 3.31",
+          "_row": "T2_social_off.2"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 1.34330075196041,
+          "lo": 0.110508194633707,
+          "hi": 5.07549625800168,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "11"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 64.8300640239328,
+          "lo": 0.663608501682985,
+          "hi": 102.520691433941,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "21"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 170.239823587011,
+          "lo": 102.041951385302,
+          "hi": 287.166943496673,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "31"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.210993200946665,
+          "lo": 0.0452407750714934,
+          "hi": 0.62635779558206,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "12"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 12.5265419202028,
+          "lo": 5.8539999914494,
+          "hi": 19.9169271793639,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "22"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 22.319182592231,
+          "lo": 12.8352657343384,
+          "hi": 34.3283579222913,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "32"
+        }
+      ],
+      "prior": [
+        {
+          "channel": "search_brand",
+          "mean": 6.85564887576673,
+          "sd": 10.8486012258983
+        },
+        {
+          "channel": "social",
+          "mean": 9.27703064408475,
+          "sd": 5.36082574079598
+        }
+      ],
+      "plans": [
+        {
+          "name": "current",
+          "spend": {
+            "tv": 35999999.96,
+            "social": 18000000.31,
+            "search_brand": 9785054.13
+          }
+        },
+        {
+          "name": "M3",
+          "spend": {
+            "tv": 27664486.910249,
+            "social": 23399999.9747022,
+            "search_brand": 12720567.5150657
+          }
+        },
+        {
+          "name": "M6",
+          "spend": {
+            "tv": 27664483.6280001,
+            "social": 23400000.403,
+            "search_brand": 12720570.3689996
+          }
+        },
+        {
+          "name": "oracle",
+          "spend": {
+            "tv": 33535516.106,
+            "social": 23400000.403,
+            "search_brand": 6849537.891
+          }
+        }
+      ],
+      "plan_truth": [
+        {
+          "plan": "current",
+          "incr_sales": 263639564.288748,
+          "mcse": 0,
+          "spend_total": 64095576.7
+        },
+        {
+          "plan": "M3",
+          "incr_sales": 271467180.292315,
+          "mcse": 0,
+          "spend_total": 63657511.63
+        },
+        {
+          "plan": "M6",
+          "incr_sales": 271467174.053022,
+          "mcse": 0,
+          "spend_total": 63657508.94
+        },
+        {
+          "plan": "oracle",
+          "incr_sales": 282668680.428697,
+          "mcse": 0,
+          "spend_total": 63960386.73
+        }
+      ]
+    },
+    {
+      "rep": 1,
+      "seed": 31001,
+      "spend_removed": {
+        "T1_search_brand_off": 168694.68,
+        "T2_social_off": 347230.2
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.405770619584485,
+          "lo": -1.87056034669616,
+          "hi": 2.68210158586513,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 12.9938445489975,
+          "lo": 2.53802559643222,
+          "hi": 23.4496635015628,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 195.997439862409,
+          "lo": 168.217574701105,
+          "hi": 223.777305023714,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 835793.63261613,
+          "lo": -1816854.21362468,
+          "hi": 3604996.28202208,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0298",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1277058.2777168,
+          "lo": -1843363.41248227,
+          "hi": 4499788.87579125,
+          "note": "augsynth ridge; conformal block CI; lambda 3.24",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2946901.83261613,
+          "lo": 294253.986375315,
+          "hi": 5716104.48202208,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0298",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3388166.4777168,
+          "lo": 347318.382531909,
+          "hi": 6593845.59114535,
+          "note": "augsynth ridge; conformal block CI; lambda 3.24",
+          "_row": "T2_social_off.2"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 1.5151268122759,
+          "lo": 0.151398881386816,
+          "hi": 5.94288860822232,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "11"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 23.8417373214921,
+          "lo": 0.221882898002832,
+          "hi": 94.2349047714124,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "21"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 242.618736543956,
+          "lo": 111.460226823018,
+          "hi": 294.203517549067,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "31"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.177550476693868,
+          "lo": 0.03699964577784,
+          "hi": 0.484151275806445,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "12"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 6.9674440986607,
+          "lo": 2.89927200445283,
+          "hi": 12.4278685190875,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "22"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 16.1918235637287,
+          "lo": 7.51851317950902,
+          "hi": 26.27303043808,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "32"
+        }
+      ],
+      "prior": [
+        {
+          "channel": "search_brand",
+          "mean": 7.57023444791975,
+          "sd": 9.59236431403635
+        },
+        {
+          "channel": "social",
+          "mean": 9.75769526301801,
+          "sd": 4.58926418393414
+        }
+      ],
+      "plans": [
+        {
+          "name": "current",
+          "spend": {
+            "tv": 35999999.89,
+            "social": 17999999.81,
+            "search_brand": 9658756.68
+          }
+        },
+        {
+          "name": "M3",
+          "spend": {
+            "tv": 27702372.8823807,
+            "social": 23399999.753,
+            "search_brand": 12556383.678249
+          }
+        },
+        {
+          "name": "M6",
+          "spend": {
+            "tv": 27702372.9430301,
+            "social": 23399999.7529642,
+            "search_brand": 12556383.684
+          }
+        },
+        {
+          "name": "oracle",
+          "spend": {
+            "tv": 33497626.9514608,
+            "social": 23399999.7524175,
+            "search_brand": 6761129.67612521
+          }
+        }
+      ],
+      "plan_truth": [
+        {
+          "plan": "current",
+          "incr_sales": 262739038.209186,
+          "mcse": 0,
+          "spend_total": 63798213.5
+        },
+        {
+          "plan": "M3",
+          "incr_sales": 270712487.32188,
+          "mcse": 0,
+          "spend_total": 63484979
+        },
+        {
+          "plan": "M6",
+          "incr_sales": 270712487.459823,
+          "mcse": 0,
+          "spend_total": 63484979.14
+        },
+        {
+          "plan": "oracle",
+          "incr_sales": 281718637.834134,
+          "mcse": 0,
+          "spend_total": 63714648.76
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "seed": 31002,
+      "spend_removed": {
+        "T1_search_brand_off": 177767.83,
+        "T2_social_off": 341095.4
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 2.14493557607613,
+          "lo": -0.119099322902419,
+          "hi": 4.40897047505467,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 13.0470511967689,
+          "lo": 2.79821779683353,
+          "hi": 23.2958845967043,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 178.558126596232,
+          "lo": 147.853100637107,
+          "hi": 209.263152555357,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 472650.757016648,
+          "lo": -2503733.80529854,
+          "hi": 3249040.65728996,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0373",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1454757.40927292,
+          "lo": -1925206.603768,
+          "hi": 4576759.39392129,
+          "note": "augsynth ridge; conformal block CI; lambda 4.34",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2519262.55701665,
+          "lo": -457122.005298542,
+          "hi": 5295652.45728996,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0373",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3501369.20927293,
+          "lo": 38725.0589266939,
+          "hi": 6739123.38614873,
+          "note": "augsynth ridge; conformal block CI; lambda 4.34",
+          "_row": "T2_social_off.2"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 2.05407208436864,
+          "lo": 0.172369498854812,
+          "hi": 8.644309879867,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "11"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 2.93458831489329,
+          "lo": 0.149887503373695,
+          "hi": 14.9421223005414,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "21"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 280.064336672232,
+          "lo": 254.856088478012,
+          "hi": 297.766231652935,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "31"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.270218692752924,
+          "lo": 0.0483655699408118,
+          "hi": 0.774453882507868,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "12"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 10.1180793747704,
+          "lo": 4.20606715443794,
+          "hi": 16.2563539049911,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "22"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 21.5125155925068,
+          "lo": 9.16764567041452,
+          "hi": 34.9158056950787,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "32"
+        }
+      ],
+      "prior": [
+        {
+          "channel": "search_brand",
+          "mean": 8.18346834336068,
+          "sd": 9.33068302765358
+        },
+        {
+          "channel": "social",
+          "mean": 10.2650730829936,
+          "sd": 5.01125695817669
+        }
+      ],
+      "plans": [
+        {
+          "name": "current",
+          "spend": {
+            "tv": 35999999.97,
+            "social": 18000000.05,
+            "search_brand": 9549996.76
+          }
+        },
+        {
+          "name": "M3",
+          "spend": {
+            "tv": 27735000.927503,
+            "social": 23400000.0644827,
+            "search_brand": 12414995.788
+          }
+        },
+        {
+          "name": "M6",
+          "spend": {
+            "tv": 27735000.9269555,
+            "social": 23400000.065,
+            "search_brand": 12414995.7879944
+          }
+        },
+        {
+          "name": "oracle",
+          "spend": {
+            "tv": 33464998.9837251,
+            "social": 23400000.0640746,
+            "search_brand": 6684997.73220221
+          }
+        }
+      ],
+      "plan_truth": [
+        {
+          "plan": "current",
+          "incr_sales": 264224924.180391,
+          "mcse": 0,
+          "spend_total": 63922336.68
+        },
+        {
+          "plan": "M3",
+          "incr_sales": 272163535.5515,
+          "mcse": 0,
+          "spend_total": 63753964.6
+        },
+        {
+          "plan": "M6",
+          "incr_sales": 272163535.550248,
+          "mcse": 0,
+          "spend_total": 63753964.6
+        },
+        {
+          "plan": "oracle",
+          "incr_sales": 283067118.321336,
+          "mcse": 0,
+          "spend_total": 63767816.88
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "seed": 31003,
+      "spend_removed": {
+        "T1_search_brand_off": 178534.33,
+        "T2_social_off": 323982.27
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.975551637856057,
+          "lo": -1.11978308094891,
+          "hi": 3.07088635666103,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 10.2240382647878,
+          "lo": -0.373892562367542,
+          "hi": 20.8219690919431,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 183.295287390648,
+          "lo": 156.755563595935,
+          "hi": 209.83501118536,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2209065.74040456,
+          "lo": -1562430.99749346,
+          "hi": 6929555.56046505,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0409",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 876036.288674973,
+          "lo": -4245794.02004431,
+          "hi": 6580485.6647698,
+          "note": "augsynth ridge; conformal block CI; lambda 4.18",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4255692.79040456,
+          "lo": 484196.052506547,
+          "hi": 8976182.61046506,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0409",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2922663.33867498,
+          "lo": -2142644.22470191,
+          "hi": 8561894.16245164,
+          "note": "augsynth ridge; conformal block CI; lambda 4.18",
+          "_row": "T2_social_off.2"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 1.91531360077965,
+          "lo": 0.162151715506877,
+          "hi": 7.80219805990093,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "11"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 4.41422576723551,
+          "lo": 0.153885734714166,
+          "hi": 23.904639139482,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "21"
+        },
+        {
+          "method": "M3",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 267.373675423931,
+          "lo": 239.606283871075,
+          "hi": 286.81820488681,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "31"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.308909330901986,
+          "lo": 0.0612730679785018,
+          "hi": 0.86675268147988,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "12"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 12.172891119343,
+          "lo": 3.74867352366171,
+          "hi": 20.7911702707065,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "22"
+        },
+        {
+          "method": "M6",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 18.2783750322934,
+          "lo": 4.63157802658018,
+          "hi": 39.1216195806989,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "32"
+        }
+      ],
+      "prior": [
+        {
+          "channel": "search_brand",
+          "mean": 4.90682261879255,
+          "sd": 15.4696118769487
+        },
+        {
+          "channel": "social",
+          "mean": 9.02105951253128,
+          "sd": 8.42885559029553
+        }
+      ],
+      "plans": [
+        {
+          "name": "current",
+          "spend": {
+            "tv": 35999999.9,
+            "social": 17999999.99,
+            "search_brand": 9554966.14
+          }
+        },
+        {
+          "name": "M3",
+          "spend": {
+            "tv": 27733510.0599086,
+            "social": 23399999.987,
+            "search_brand": 12421455.981963
+          }
+        },
+        {
+          "name": "M6",
+          "spend": {
+            "tv": 27733510.0610056,
+            "social": 23399999.9869928,
+            "search_brand": 12421455.982
+          }
+        },
+        {
+          "name": "oracle",
+          "spend": {
+            "tv": 33466489.745,
+            "social": 23399999.987,
+            "search_brand": 6688476.298
+          }
+        }
+      ],
+      "plan_truth": [
+        {
+          "plan": "current",
+          "incr_sales": 261939214.038018,
+          "mcse": 0,
+          "spend_total": 63976429.41
+        },
+        {
+          "plan": "M3",
+          "incr_sales": 269867167.098479,
+          "mcse": 0,
+          "spend_total": 63821865.64
+        },
+        {
+          "plan": "M6",
+          "incr_sales": 269867167.100979,
+          "mcse": 0,
+          "spend_total": 63821865.64
+        },
+        {
+          "plan": "oracle",
+          "incr_sales": 280728541.889592,
+          "mcse": 0,
+          "spend_total": 63807327.73
+        }
+      ]
+    },
+    {
+      "rep": 4,
+      "seed": 31004,
+      "spend_removed": {
+        "T1_search_brand_off": 170900.41,
+        "T2_social_off": 336544.32
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.365271526436205,
+          "lo": -1.56615563207528,
+          "hi": 2.29669868494769,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 11.462285825121,
+          "lo": 0.986236927482212,
+          "hi": 21.9383347227598,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 198.196109547696,
+          "lo": 167.524991176002,
+          "hi": 228.86722791939,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1239699.6126277,
+          "lo": -1597131.30946928,
+          "hi": 5918533.08930661,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0341",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1223514.51585625,
+          "lo": -2341576.43608752,
+          "hi": 5489564.15391159,
+          "note": "augsynth ridge; conformal block CI; lambda 4.19",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3324692.68262771,
+          "lo": 487861.760530726,
+          "hi": 8003526.15930661,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0341",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3308507.58585625,
+          "lo": -252814.7710009,
+          "hi": 7514259.70252565,
+          "note": "augsynth ridge; conformal block CI; lambda 4.19",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 5,
+      "seed": 31005,
+      "spend_removed": {
+        "T1_search_brand_off": 185449.53,
+        "T2_social_off": 357594.04
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -0.394123978203195,
+          "lo": -2.3415202682773,
+          "hi": 1.55327231187091,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 15.2407189248291,
+          "lo": 6.31936856572694,
+          "hi": 24.1620692839312,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 167.173279490644,
+          "lo": 138.381596374134,
+          "hi": 195.964962607154,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2688163.89510112,
+          "lo": -863369.514456149,
+          "hi": 6445103.88106555,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0337",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1418742.52144478,
+          "lo": -2833050.31538128,
+          "hi": 6741542.98945113,
+          "note": "augsynth ridge; conformal block CI; lambda 4.12",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4815022.37510112,
+          "lo": 1263488.96554385,
+          "hi": 8571962.36106555,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0337",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3545601.00144479,
+          "lo": -795740.968423106,
+          "hi": 8517368.86792716,
+          "note": "augsynth ridge; conformal block CI; lambda 4.12",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 6,
+      "seed": 31006,
+      "spend_removed": {
+        "T1_search_brand_off": 184952.15,
+        "T2_social_off": 343955.63
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.0886273981633004,
+          "lo": -2.00497850898282,
+          "hi": 2.18223330530942,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 6.47641988537613,
+          "lo": -4.0809088249601,
+          "hi": 17.0337485957123,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 193.94476612642,
+          "lo": 163.59030873531,
+          "hi": 224.29922351753,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2002925.92440537,
+          "lo": -1907420.18954639,
+          "hi": 5911170.87947342,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0319",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 417041.166700271,
+          "lo": -3478468.1166493,
+          "hi": 5350888.34489615,
+          "note": "augsynth ridge; conformal block CI; lambda 4.59",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4085394.55440537,
+          "lo": 175048.440453606,
+          "hi": 7993639.50947341,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0319",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2499509.79670027,
+          "lo": -1591123.38635197,
+          "hi": 7945557.21161564,
+          "note": "augsynth ridge; conformal block CI; lambda 4.59",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 7,
+      "seed": 31007,
+      "spend_removed": {
+        "T1_search_brand_off": 183126.81,
+        "T2_social_off": 339529.86
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -0.0261224462779348,
+          "lo": -2.04075997130094,
+          "hi": 1.98851507874507,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 18.2856768345731,
+          "lo": 8.13205279194877,
+          "hi": 28.4393008771974,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 200.370249658699,
+          "lo": 170.930084146171,
+          "hi": 229.810415171226,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": -243162.70611134,
+          "lo": -4500440.7745513,
+          "hi": 3871975.8508088,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0426",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 370876.718670979,
+          "lo": -4782968.22979975,
+          "hi": 5555984.15816363,
+          "note": "augsynth ridge; conformal block CI; lambda 4",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 1807001.77388866,
+          "lo": -2450276.2945513,
+          "hi": 5922140.3308088,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0426",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2421041.19867098,
+          "lo": -2884650.13476336,
+          "hi": 7579352.2172877,
+          "note": "augsynth ridge; conformal block CI; lambda 4",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 8,
+      "seed": 31008,
+      "spend_removed": {
+        "T1_search_brand_off": 181861.71,
+        "T2_social_off": 334541.44
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.386295545477545,
+          "lo": -1.49363085633129,
+          "hi": 2.26622194728638,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 12.9651622041061,
+          "lo": 2.34623573782532,
+          "hi": 23.5840886703868,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 192.021162497393,
+          "lo": 164.312585818994,
+          "hi": 219.729739175793,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": -1133871.58387036,
+          "lo": -3152502.1234802,
+          "hi": 1705402.55482647,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0333",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": -345411.1806588,
+          "lo": -3888439.54175553,
+          "hi": 3448169.98286608,
+          "note": "augsynth ridge; conformal block CI; lambda 3.93",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 892015.766129642,
+          "lo": -1126614.77348019,
+          "hi": 3731289.90482647,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0333",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 1680476.1693412,
+          "lo": -1996650.87474524,
+          "hi": 5184686.49062512,
+          "note": "augsynth ridge; conformal block CI; lambda 3.93",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 9,
+      "seed": 31009,
+      "spend_removed": {
+        "T1_search_brand_off": 182064.89,
+        "T2_social_off": 323520.55
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.280010526345762,
+          "lo": -1.97151085293241,
+          "hi": 2.53153190562393,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 32.5662903495081,
+          "lo": 20.8397882461764,
+          "hi": 44.2927924528399,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 192.853684882709,
+          "lo": 160.662952053827,
+          "hi": 225.04441771159,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 340637.927407801,
+          "lo": -2518970.47146395,
+          "hi": 4365351.56345477,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0404",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 357781.985204279,
+          "lo": -4325281.12933418,
+          "hi": 4969165.56227532,
+          "note": "augsynth ridge; conformal block CI; lambda 3.14",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2276775.3474078,
+          "lo": -582833.051463951,
+          "hi": 6301488.98345478,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0404",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2293919.40520428,
+          "lo": -2504627.40858725,
+          "hi": 6805748.06912612,
+          "note": "augsynth ridge; conformal block CI; lambda 3.14",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 10,
+      "seed": 31010,
+      "spend_removed": {
+        "T1_search_brand_off": 175673.5,
+        "T2_social_off": 326807.11
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -0.440142109521974,
+          "lo": -2.35854999246323,
+          "hi": 1.47826577341928,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 21.4700689649569,
+          "lo": 11.1943753408595,
+          "hi": 31.7457625890544,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 189.262301557011,
+          "lo": 158.644311401334,
+          "hi": 219.880291712688,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1825786.24387894,
+          "lo": -992655.365113923,
+          "hi": 4800035.08880816,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0325",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1838478.61336425,
+          "lo": -1539378.62749842,
+          "hi": 4939246.0024374,
+          "note": "augsynth ridge; conformal block CI; lambda 4.4",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3798144.81387894,
+          "lo": 979703.204886077,
+          "hi": 6772393.65880816,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0325",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3810837.18336425,
+          "lo": 264746.818200807,
+          "hi": 6885215.06274316,
+          "note": "augsynth ridge; conformal block CI; lambda 4.4",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 11,
+      "seed": 31011,
+      "spend_removed": {
+        "T1_search_brand_off": 182678.81,
+        "T2_social_off": 349277.45
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 1.50675002625188,
+          "lo": -0.782327414401129,
+          "hi": 3.7958274669049,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 14.0478219839557,
+          "lo": 2.1241678211081,
+          "hi": 25.9714761468033,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 187.77934299089,
+          "lo": 156.05979199704,
+          "hi": 219.498893984739,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2247504.55747332,
+          "lo": 1806.46760538441,
+          "hi": 4190776.5412354,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0317",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2478626.24400234,
+          "lo": -768770.259136174,
+          "hi": 3905894.8513751,
+          "note": "augsynth ridge; conformal block CI; lambda 3.32",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4391243.25747332,
+          "lo": 2145545.16760538,
+          "hi": 6334515.2412354,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0317",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4622364.94400234,
+          "lo": 1364155.79989888,
+          "hi": 6053237.76503008,
+          "note": "augsynth ridge; conformal block CI; lambda 3.32",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 12,
+      "seed": 31012,
+      "spend_removed": {
+        "T1_search_brand_off": 182517.65,
+        "T2_social_off": 342992.67
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -1.94214178219403,
+          "lo": -3.99129780702162,
+          "hi": 0.107014242633564,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 16.2894978355434,
+          "lo": 5.12125085484688,
+          "hi": 27.45774481624,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 179.743829470846,
+          "lo": 152.728347197687,
+          "hi": 206.759311744005,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 368220.784880739,
+          "lo": -2930437.43025423,
+          "hi": 3780205.72982463,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0416",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 563112.135132365,
+          "lo": -5049922.96843791,
+          "hi": 5850007.58436675,
+          "note": "augsynth ridge; conformal block CI; lambda 3.58",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2462363.96488073,
+          "lo": -836294.250254233,
+          "hi": 5874348.90982463,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0416",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2657255.31513236,
+          "lo": -3148888.79429469,
+          "hi": 8523477.78193708,
+          "note": "augsynth ridge; conformal block CI; lambda 3.58",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 13,
+      "seed": 31013,
+      "spend_removed": {
+        "T1_search_brand_off": 178124.67,
+        "T2_social_off": 349834.96
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -0.690888322325279,
+          "lo": -2.84017649718677,
+          "hi": 1.45839985253621,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 8.88797529173891,
+          "lo": -0.56324172534166,
+          "hi": 18.3391923088195,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 211.080996901935,
+          "lo": 183.77685220071,
+          "hi": 238.385141603159,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2024880.39344711,
+          "lo": -1319300.19432442,
+          "hi": 5234585.90861537,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0334",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1397035.91405634,
+          "lo": -1893620.01401124,
+          "hi": 5755846.7598409,
+          "note": "augsynth ridge; conformal block CI; lambda 3.76",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4132082.07344712,
+          "lo": 787901.485675577,
+          "hi": 7341787.58861537,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0334",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3504237.59405635,
+          "lo": 389042.272069075,
+          "hi": 7555222.81513861,
+          "note": "augsynth ridge; conformal block CI; lambda 3.76",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 14,
+      "seed": 31014,
+      "spend_removed": {
+        "T1_search_brand_off": 183057.58,
+        "T2_social_off": 342064.83
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.173635358647432,
+          "lo": -2.0104955664433,
+          "hi": 2.35776628373816,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 7.93345402654946,
+          "lo": -2.55471316112913,
+          "hi": 18.421621214228,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 199.221830408014,
+          "lo": 167.658852178685,
+          "hi": 230.784808637344,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 669705.132955665,
+          "lo": -3706774.24873906,
+          "hi": 3778756.29209507,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0350",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 373347.851088491,
+          "lo": -4722482.41134128,
+          "hi": 4772784.82385866,
+          "note": "augsynth ridge; conformal block CI; lambda 4.3",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2710581.80295566,
+          "lo": -1665897.57873906,
+          "hi": 5819632.96209507,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0350",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2414224.52108849,
+          "lo": -2703713.46482254,
+          "hi": 6846823.07908055,
+          "note": "augsynth ridge; conformal block CI; lambda 4.3",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 15,
+      "seed": 31015,
+      "spend_removed": {
+        "T1_search_brand_off": 178813.72,
+        "T2_social_off": 346282.76
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -0.744059182763417,
+          "lo": -2.78295820748603,
+          "hi": 1.2948398419592,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 13.5224328987338,
+          "lo": 2.19679855791444,
+          "hi": 24.8480672395532,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 172.455067768001,
+          "lo": 140.939937889829,
+          "hi": 203.970197646172,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1901686.05488706,
+          "lo": -334610.932683867,
+          "hi": 4253257.90976396,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0311",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2087538.51485477,
+          "lo": -736452.015079036,
+          "hi": 5833969.65267109,
+          "note": "augsynth ridge; conformal block CI; lambda 3.94",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3980749.60488707,
+          "lo": 1744452.61731614,
+          "hi": 6332321.45976397,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0311",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4166602.06485478,
+          "lo": 1355204.58076237,
+          "hi": 7935071.03289354,
+          "note": "augsynth ridge; conformal block CI; lambda 3.94",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 16,
+      "seed": 31016,
+      "spend_removed": {
+        "T1_search_brand_off": 174813.59,
+        "T2_social_off": 352422.36
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -1.51925414618777,
+          "lo": -3.77000541473859,
+          "hi": 0.731497122363056,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 3.25462893948679,
+          "lo": -9.19197662339074,
+          "hi": 15.7012345023643,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 205.328489241194,
+          "lo": 172.084606505156,
+          "hi": 238.572371977231,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": -253197.275127487,
+          "lo": -3607640.53504149,
+          "hi": 3351451.54166299,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0361",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": -932700.942012105,
+          "lo": -5503699.98456614,
+          "hi": 3246603.76059793,
+          "note": "augsynth ridge; conformal block CI; lambda 3.96",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 1932344.57487251,
+          "lo": -1422098.68504149,
+          "hi": 5536993.39166299,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0361",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 1252840.90798789,
+          "lo": -3247948.77174599,
+          "hi": 5443231.29946427,
+          "note": "augsynth ridge; conformal block CI; lambda 3.96",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 17,
+      "seed": 31017,
+      "spend_removed": {
+        "T1_search_brand_off": 182104.21,
+        "T2_social_off": 340025.05
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": -0.647614928722762,
+          "lo": -2.59771110288722,
+          "hi": 1.30248124544169,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 11.1961602387961,
+          "lo": 2.12874356043806,
+          "hi": 20.2635769171541,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 172.813190552534,
+          "lo": 145.774633687592,
+          "hi": 199.851747417476,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 206731.366884569,
+          "lo": -2977194.00941473,
+          "hi": 3445313.66950245,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0316",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 142415.296764106,
+          "lo": -3182694.79478261,
+          "hi": 4011754.98413284,
+          "note": "augsynth ridge; conformal block CI; lambda 3.99",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2257127.96688457,
+          "lo": -926797.409414733,
+          "hi": 5495710.26950244,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0316",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 2192811.8967641,
+          "lo": -1152209.03365415,
+          "hi": 5912820.29259631,
+          "note": "augsynth ridge; conformal block CI; lambda 3.99",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 18,
+      "seed": 31018,
+      "spend_removed": {
+        "T1_search_brand_off": 177308.29,
+        "T2_social_off": 334724.25
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.581503099927152,
+          "lo": -1.25503583685205,
+          "hi": 2.41804203670636,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 6.2788586333747,
+          "lo": -2.77571065569636,
+          "hi": 15.3334279224458,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 210.610615513129,
+          "lo": 181.628817961371,
+          "hi": 239.592413064887,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 3116969.19127335,
+          "lo": 756915.253014068,
+          "hi": 6128952.68448101,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0382",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 3304364.98838392,
+          "lo": -1157946.70745656,
+          "hi": 9035415.74477495,
+          "note": "augsynth ridge; conformal block CI; lambda 4.67",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 5190718.58127335,
+          "lo": 2830664.64301406,
+          "hi": 8202702.074481,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0382",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 5378114.37838392,
+          "lo": 1089602.55385174,
+          "hi": 11174340.0865156,
+          "note": "augsynth ridge; conformal block CI; lambda 4.67",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    },
+    {
+      "rep": 19,
+      "seed": 31019,
+      "spend_removed": {
+        "T1_search_brand_off": 179859.24,
+        "T2_social_off": 338896.31
+      },
+      "estimates": [
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "tv",
+          "test_id": null,
+          "value": 0.179680485945475,
+          "lo": -1.89603678906357,
+          "hi": 2.25539776095452,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "1"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "social",
+          "test_id": null,
+          "value": 12.3511827534578,
+          "lo": 1.55029567273913,
+          "hi": 23.1520698341764,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "2"
+        },
+        {
+          "method": "M1",
+          "estimand": "E1",
+          "channel": "search_brand",
+          "test_id": null,
+          "value": 197.109448498641,
+          "lo": 164.310963973032,
+          "hi": 229.907933024251,
+          "note": "iROAS 2024-01-01 to 2024-12-30",
+          "_row": "3"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 1813271.64257618,
+          "lo": -1400513.69411478,
+          "hi": 4241214.5125176,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0330",
+          "_row": "T1_search_brand_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "search_brand",
+          "test_id": "T1_search_brand_off",
+          "value": 2029843.49868566,
+          "lo": -940822.499383279,
+          "hi": 4796806.68545845,
+          "note": "augsynth ridge; conformal block CI; lambda 4.14",
+          "_row": "T1_search_brand_off.2"
+        },
+        {
+          "method": "G3",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 3836613.34257618,
+          "lo": 622828.005885224,
+          "hi": 6264556.21251761,
+          "note": "tidysynth; 21 placebo donors; pre RMSPE 0.0330",
+          "_row": "T2_social_off.1"
+        },
+        {
+          "method": "G4",
+          "estimand": "E4",
+          "channel": "social",
+          "test_id": "T2_social_off",
+          "value": 4053185.19868567,
+          "lo": 1062148.91948711,
+          "hi": 7180023.35208166,
+          "note": "augsynth ridge; conformal block CI; lambda 4.14",
+          "_row": "T2_social_off.2"
+        }
+      ],
+      "prior": {},
+      "plans": {},
+      "plan_truth": {}
+    }
+  ]
+}

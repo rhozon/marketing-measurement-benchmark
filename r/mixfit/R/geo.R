@@ -8,12 +8,16 @@
 # the higher-spend arm minus sales of the lower-spend arm in the test UFs and
 # weeks, so a channel switched off has a positive lift (the sales it brings).
 
-# test: list or one-row data frame with test_id, channel, ufs, start, end, scale
+# test: list or one-row data frame with test_id, channel, ufs, start, end,
+# scale and, optionally, exclude_donors (UFs that are neither treated nor
+# donors, such as RS in a test overlapping the 2024 floods)
 geo_series <- function(panel, test) {
   start <- as.Date(test$start)
   end <- as.Date(test$end)
   ufs <- unlist(test$ufs)
-  d <- panel[panel$week <= end, c("uf", "week", "sales")]
+  exclude <- unlist(test$exclude_donors)
+  if (length(intersect(ufs, exclude)) > 0) stop("a test UF is also excluded from the donors")
+  d <- panel[panel$week <= end & !panel$uf %in% exclude, c("uf", "week", "sales")]
   weeks <- sort(unique(d$week))
   pre <- weeks < start
   if (sum(pre) < 10 || !any(weeks >= start)) stop("geo test needs 10 pre-test weeks and a post-test week")

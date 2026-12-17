@@ -1,14 +1,17 @@
 # Pilot gate (spec 9 step 1, criteria as read by ruling R13).
 #
-# Usage, after `python -X utf8 -m scripts.pilot_world --reps 20` in the repo root:
-#   cd r && Rscript pilot.R [--bayes-reps N]
+# Usage, after `python -X utf8 -m scripts.pilot_world --reps 20` in the repo root
+# and `Rscript placebo_check.R`:
+#   cd r && Rscript pilot.R [--bayes-reps N] [--root DIR]
 #
-# Reads the worlds and truth in $MIX_DATA/pilot. The two geo tests (brand
-# search off and social off, the same 6 UFs and 6 weeks) and the reason for
-# their UFs and weeks are in scripts/pilot_world.py; this script reads them
-# from design.json. Per rep it fits, on the base world (no test): M1 (log-log),
-# M3 (national Stan) and M6 (hierarchical Stan with brand queries and PMC demand
-# as controls and the iROAS priors of both tests); on each test world: G3
+# Reads the worlds and truth in DIR, by default $MIX_DATA/pilot/run2 (second
+# run, ruling R17). The two geo tests (brand search off and social off, the
+# same 6 UFs and 6 weeks) and the rule that draws their UFs for each rep are in
+# scripts/pilot_world.py; this script reads each rep's tests from
+# pilot_truth.json (the first run had one fixed set, in design.json). Per rep
+# it fits, on the base world (no test): M1 (log-log), M3 (national Stan) and
+# M6 (hierarchical Stan with brand queries and PMC demand as controls and the
+# iROAS priors of both tests); on each test world: G3
 # (synthetic control) and G4 (augmented synthetic control). It then splits the
 # 2024 total across channels with the M3 and M6 posteriors and has
 # scripts/eval_plans.py score both plans, the current split and the true
@@ -17,9 +20,11 @@
 # no controls, 4 chains) is timed for the time rule of spec 5.
 #
 # Each finished rep is saved to rep_NN/estimates.rds, so a crash loses no rep.
-# A Stan fit over 30 minutes stops the run (stop rule of the brief) and is
-# recorded in stop_rule.json, which pilot.json carries; a rerun with a smaller
-# --bayes-reps scores what was finished. Writes ../results/pilot.json.
+# A Stan fit still running at 30 minutes is killed by fit_mmm's watchdog; that
+# stops the run (stop rule of the brief) and is recorded in stop_rule.json,
+# which pilot.json carries; a rerun with a smaller --bayes-reps scores what was
+# finished. Writes ../results/pilot.json; the first run's numbers stay in
+# ../results/pilot_run1.json and the placebo check in ../results/pilot_placebo.json.
 
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
 
@@ -27,7 +32,7 @@ args <- commandArgs(trailingOnly = TRUE)
 bayes_reps <- if ("--bayes-reps" %in% args) as.integer(args[match("--bayes-reps", args) + 1]) else NA_integer_
 
 mix_data <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE"), "data", "marketing-measurement"))
-root <- file.path(mix_data, "pilot")
+root <- if ("--root" %in% args) args[match("--root", args) + 1] else file.path(mix_data, "pilot", "run2")
 repo <- normalizePath("..", winslash = "/")
 python <- Sys.getenv("MIX_PYTHON", "C:/Users/rodri/venvs/mix312/Scripts/python.exe")
 design <- jsonlite::read_json(file.path(root, "design.json"), simplifyVector = TRUE)
@@ -37,6 +42,12 @@ if (is.na(bayes_reps)) bayes_reps <- n_reps
 window <- design$iroas_window
 tests <- lapply(seq_len(nrow(design$tests)), function(i) as.list(design$tests[i, ]))
 names(tests) <- vapply(tests, `[[`, "", "test_id")
+# the tests of rep r (1-based): drawn UFs in the second run, the fixed design before
+tests_of <- function(r) {
+  ts <- truth$reps[[r]]$tests
+  if (is.null(ts)) return(tests)
+  stats::setNames(ts, vapply(ts, `[[`, "", "test_id"))
+}
 COVER_SHARE <- 0.9   # 18 of 20
 
 say <- function(...) cat(format(Sys.time(), "%H:%M:%S"), ..., "\n")
@@ -75,18 +86,16 @@ eval_plans <- function(dir, plans) {
 plan_of <- function(name, spend) list(name = name, spend = as.list(spend))
 
 # Stop rule of the brief: a single Stan fit over 30 minutes stops the pilot.
-# The check runs when the fit returns; a fit still running past the limit is
-# stopped by hand and recorded in stop_rule.json the same way.
+# fit_mmm's watchdog kills a fit at the limit (error class mmm_timeout); the
+# stop is recorded in stop_rule.json and the run ends.
 FIT_LIMIT <- 30 * 60
 stop_file <- file.path(root, "stop_rule.json")
-checked <- function(fit, what, rep = NA) {
-  if (fit$diag$seconds > FIT_LIMIT) {
-    jsonlite::write_json(list(fit = what, rep = rep, seconds = fit$diag$seconds,
-                              note = "fit finished over the 30 minute limit; pilot stopped"),
+fit_or_stop <- function(expr, what, rep = NA) {
+  tryCatch(expr, mmm_timeout = function(e) {
+    jsonlite::write_json(list(fit = what, rep = rep, limit_seconds = FIT_LIMIT, note = conditionMessage(e)),
                          stop_file, auto_unbox = TRUE, pretty = TRUE)
-    stop(sprintf("%s took %.0f s, over the 30 minute limit: pilot stopped", what, fit$diag$seconds))
-  }
-  invisible(fit)
+    stop(sprintf("%s of rep %s killed at the 30 minute limit: pilot stopped", what, rep), call. = FALSE)
+  })
 }
 
 run_rep <- function(r) {
@@ -97,6 +106,7 @@ run_rep <- function(r) {
     out <- readRDS(done)
     if (!bayes || isTRUE(out$bayes)) return(out)
   }
+  tests <- tests_of(r)
   base <- read_panel(file.path(dir, "base"))
   channels <- panel_channels(base)
   est <- list(mmm_iroas(fit_loglog(base), base, window))
@@ -107,17 +117,16 @@ run_rep <- function(r) {
     geo[[t$test_id]] <- rbind(geo_sc(tp, t), geo_asc(tp, t))
   }
   est <- c(est, geo)
-  out <- list(rep = r - 1, bayes = bayes, spend_removed = spend_removed,
+  out <- list(rep = r - 1, bayes = bayes, spend_removed = spend_removed, test_ufs = unlist(tests[[1]]$ufs),
               last_click = last_click_roas(base, 2024, channels))
   if (bayes) {
-    m3 <- checked(fit_mmm(base, mmm_spec(), seed = 1000 + r), "M3", r - 1)
+    m3 <- fit_or_stop(fit_mmm(base, mmm_spec(), seed = 1000 + r), "M3", r - 1)
     g4 <- do.call(rbind, lapply(tests, function(t) geo[[t$test_id]][geo[[t$test_id]]$method == "G4", ]))
     removed <- spend_removed[g4$test_id]
     prior <- tibble::tibble(channel = g4$channel, mean = g4$value / removed,
                             sd = (g4$hi - g4$lo) / (2 * stats::qnorm(0.975)) / removed)
-    m6 <- fit_mmm(base, mmm_spec(hier = TRUE, controls = c("brand_queries", "pmc_demand"),
-                                 roi_prior = prior), seed = 2000 + r)
-    m6 <- checked(m6, "M6", r - 1)
+    m6 <- fit_or_stop(fit_mmm(base, mmm_spec(hier = TRUE, controls = c("brand_queries", "pmc_demand"),
+                                             roi_prior = prior), seed = 2000 + r), "M6", r - 1)
     est <- c(est, list(mmm_iroas(m3, base, window), mmm_iroas(m6, base, window)))
     current <- year_spend(base, design$current_year, channels)
     plan3 <- optimize_budget(m3, current, sum(current))
@@ -141,9 +150,9 @@ say("pilot gate:", n_reps, "reps,", bayes_reps, "with the Bayesian part")
 timing_file <- file.path(root, "m4_timing.rds")
 if (!file.exists(timing_file)) {
   say("timing one M4 fit, 4 chains")
-  m4 <- fit_mmm(read_panel(file.path(root, "rep_00", "base")), mmm_spec(hier = TRUE), seed = 1)
+  m4 <- fit_or_stop(fit_mmm(read_panel(file.path(root, "rep_00", "base")), mmm_spec(hier = TRUE), seed = 1),
+                    "M4", 0)
   saveRDS(m4$diag, timing_file)
-  checked(m4, "M4")
 }
 m4 <- readRDS(timing_file)
 say(sprintf("M4: %.0f s, rhat max %.3f, ess min %.0f, divergences %d",
@@ -170,13 +179,18 @@ iroas_of <- function(method, channel) {
 
 mean_mcse <- function(x) list(mean = mean(x), mcse = stats::sd(x) / sqrt(length(x)), n = length(x))
 
-# Fits with rhat above 1.01 or any divergence. They stay in every metric here
-# (the pilot has too few reps to drop any); the count is reported next to them.
+# Task 12 failure rule: rhat_max > 1.01, ESS bulk < 400 or divergences above
+# 1% of the draws. Failed fits stay in every metric here (the pilot has too few
+# reps to drop any); the count is reported next to them.
 diag_all <- do.call(rbind, lapply(Filter(function(x) x$bayes, reps), function(x) cbind(rep = x$rep, x$diag)))
+n_draws_of <- function(d) if ("n_draws" %in% names(d)) d$n_draws else rep(2000, nrow(d))
+diag_all$failed <- diag_all$rhat_max > 1.01 | diag_all$ess_bulk_min < 400 |
+  diag_all$n_divergent > 0.01 * n_draws_of(diag_all)
 not_converged <- function(method) {
   d <- diag_all[diag_all$method == method, ]
-  list(n_fits = nrow(d), n_rhat_over_1.01 = sum(d$rhat_max > 1.01), n_with_divergences = sum(d$n_divergent > 0),
-       reps = d$rep[d$rhat_max > 1.01 | d$n_divergent > 0])
+  list(n_fits = nrow(d), n_failed_task12_rule = sum(d$failed), n_rhat_over_1.01 = sum(d$rhat_max > 1.01),
+       n_ess_below_400 = sum(d$ess_bulk_min < 400), n_with_divergences = sum(d$n_divergent > 0),
+       reps_failed = d$rep[d$failed])
 }
 
 # 1. naive methods miss brand search
@@ -281,12 +295,14 @@ crit4 <- regrets$M6$regret$mean < regrets$M3$regret$mean
 
 drop_rows <- function(s) s[setdiff(names(s), c("est", "lift"))]
 per_rep <- lapply(reps, function(x) {
-  list(rep = x$rep, seed = design$seeds[x$rep + 1], spend_removed = as.list(x$spend_removed),
+  list(rep = x$rep, seed = design$seeds[x$rep + 1], test_ufs = x$test_ufs,
+       spend_removed = as.list(x$spend_removed),
        estimates = x$est, prior = x$prior, plans = x$plans, plan_truth = x$plan_truth)
 })
 
 result <- list(
   gate = "pilot, spec 9 step 1 as read by ruling R13",
+  run = if (is.null(truth$reps[[1]]$tests)) "first run, fixed UFs" else "second run, UFs drawn per rep (ruling R17)",
   reps = n_reps, bayes_reps = bayes_reps,
   design = design,
   truth = list(iroas = truth$iroas, geo_lift = truth$geo_lift),
@@ -301,8 +317,16 @@ result <- list(
   gate_pass = crit1 && crit2 && crit3 && crit4 && !file.exists(stop_file),
   stop_rule = if (file.exists(stop_file)) jsonlite::read_json(stop_file) else NULL,
   convergence = list(M3 = not_converged("M3"), M6 = not_converged("M6"),
-                     M4_timing = list(rhat_max = m4$rhat_max, n_divergent = m4$n_divergent)),
-  m4_timing = list(seconds = m4$seconds, chains = 4, iter = 1000, threads_per_chain = 2,
+                     M4_timing = list(rhat_max = m4$rhat_max, ess_bulk_min = m4$ess_bulk_min,
+                                      n_divergent = m4$n_divergent)),
+  other_files = list(run_1 = "results/pilot_run1.json", placebo_check = "results/pilot_placebo.json"),
+  sampler = list(chains = 4, threads_per_chain = 2, pathfinder_inits = TRUE,
+                 stage_1 = list(warmup = formals(fit_mmm)$pre_warmup, metric = "diag_e", max_treedepth = 6),
+                 stage_2 = list(warmup = formals(fit_mmm)$warmup, sampling = "400 per chain for M4 and M6, 1000 for M3",
+                                metric = "dense_e", adapt_delta = formals(fit_mmm)$adapt_delta,
+                                max_treedepth = "7 for M4 and M6, 10 for M3"),
+                 watchdog_seconds = FIT_TIME_LIMIT),
+  m4_timing = list(seconds = m4$seconds, chains = 4, threads_per_chain = 2,
                    rhat_max = m4$rhat_max, ess_bulk_min = m4$ess_bulk_min, n_divergent = m4$n_divergent,
                    over_10_minutes = m4$seconds > 600),
   stan_diagnostics = list(

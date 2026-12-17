@@ -12,16 +12,23 @@ calendar event weeks) and world.json (scenario, seed, geo tests) for
 scripts/eval_plans.py. A rep is finished when its truth_rep.json exists, so a
 crash loses no finished rep. pilot_truth.json gathers the truth over reps.
 
-Test design, chosen before any estimate was seen. Both tests switch a channel
-off (scale 0) in the same 6 UFs and the same 6 weeks:
-- UFs CE and PB (Northeast), PA (North), GO (Center-West), ES (Southeast) and
-  SC (South): one or two per region, mid-size (ranks 8 to 15 of 27 by online
-  population, together 20% of it), none of the six largest (SP, MG, RJ, BA, PR,
-  RS), so 21 UFs of every size remain as donors.
+Test design. Both tests of a rep switch a channel off (scale 0) in the same
+6 UFs and the same 6 weeks.
 - Weeks 2024-07-15 to 2024-08-19 (six Mondays): inside the 2024 fit window, far
   from Black Friday and Christmas, after the Mother's Day and RS flood months,
   with no calendar event in the six weeks or the week after, and 132 weeks of
   history before the test.
+- UFs, drawn per rep (ruling R17, written before any estimate of the second
+  run): the pool is the UFs ranked 7 to 21 of 27 by online population
+  (population x internet share), RS removed whatever its rank; each rep draws 6
+  of them without replacement from its own stream ("geo_draw", keyed by the
+  rep seed as every draw of the world), drawing again until the 6 cover at
+  least 4 of the 5 regions.
+- RS is neither treated nor a donor: the Task 5 rule keeps RS out of any test
+  that overlaps May to August 2024 (the floods). Donors are every UF that is
+  not drawn, RS excepted.
+- The first run used one fixed set for every rep, CE, PB, PA, GO, ES and SC
+  (RUN1_UFS), with RS among the donors; scripts/placebo_check.R still scores it.
 """
 from __future__ import annotations
 
@@ -39,19 +46,51 @@ from mixsim.anchors import ROOT, load_calendar, load_pmc, load_ufs
 from mixsim.demand import anchor_demand
 from mixsim.interventions import GeoTest, Interventions
 from mixsim.truth import geo_lift_one, iroas_one, oracle_plan, rep_seeds, summarise
-from mixsim.world import load_config, simulate
+from mixsim.world import load_config, simulate, stream
 
 CONFIG = ROOT / "configs" / "world.yaml"
 SCENARIO = "pilot"
-TEST_UFS = ["CE", "PB", "PA", "GO", "ES", "SC"]
+RUN1_UFS = ["CE", "PB", "PA", "GO", "ES", "SC"]   # first run, fixed for every rep
 TEST_WEEKS = ("2024-07-15", "2024-08-19")
-TESTS = [
-    GeoTest("T1_search_brand_off", "search_brand", TEST_UFS, *TEST_WEEKS, scale=0.0),
-    GeoTest("T2_social_off", "social", TEST_UFS, *TEST_WEEKS, scale=0.0),
-]
+TEST_CHANNELS = (("T1_search_brand_off", "search_brand"), ("T2_social_off", "social"))
+POOL_RANKS = (7, 21)       # by online population, 1 = largest
+EXCLUDED_UFS = ("RS",)     # out of treated and donors (Task 5 rule, floods)
+N_TEST_UFS = 6
+MIN_REGIONS = 4
 IROAS_WINDOW = ("2024-01-01", "2024-12-30")
 CURRENT_YEAR = 2024       # the optimizers start from this year's spend
 EVENTS_WITH_PRE_WEEK = ("black_friday", "christmas")
+
+
+def draw_pool() -> list[str]:
+    """UFs ranked 7 to 21 by online population, without the excluded UFs."""
+    u = load_ufs()
+    u = u.assign(online=u["pop"] * u.internet_share).sort_values("online", ascending=False)
+    ranked = u.uf.tolist()[POOL_RANKS[0] - 1:POOL_RANKS[1]]
+    return [uf for uf in ranked if uf not in EXCLUDED_UFS]
+
+
+def draw_test_ufs(seed: int) -> list[str]:
+    """The rep's 6 test UFs: drawn without replacement from the pool, again
+    until they cover at least 4 regions."""
+    region = load_ufs().set_index("uf").region
+    pool = draw_pool()
+    rng = stream(seed, "geo_draw")
+    while True:
+        drawn = [str(x) for x in rng.choice(pool, size=N_TEST_UFS, replace=False)]
+        if region[drawn].nunique() >= MIN_REGIONS:
+            return drawn
+
+
+def tests_for(seed: int) -> list[GeoTest]:
+    """Both geo tests of the rep with this seed, on the same drawn UFs."""
+    ufs = draw_test_ufs(seed)
+    return [GeoTest(tid, ch, ufs, *TEST_WEEKS, scale=0.0) for tid, ch in TEST_CHANNELS]
+
+
+def test_record(t: GeoTest) -> dict:
+    """A test as the R side reads it: the GeoTest plus the UFs kept out of the donors."""
+    return {**asdict(t), "exclude_donors": list(EXCLUDED_UFS)}
 
 
 def controls(cfg: dict) -> pd.DataFrame:
@@ -98,8 +137,9 @@ def run_rep(root: Path, r: int, seed: int) -> dict:
         return json.loads(done.read_text(encoding="utf-8"))
     cfg = load_config(CONFIG, SCENARIO)
     ctrl = controls(cfg)
+    tests = tests_for(seed)
     panel = write_world(rep_dir / "base", cfg, seed, [], ctrl)
-    for test in TESTS:
+    for test in tests:
         write_world(rep_dir / test.test_id, cfg, seed, [test], ctrl)
     year = panel.week.dt.year == CURRENT_YEAR
     current = {c: float(panel.loc[year, f"spend_{c}"].sum()) for c in cfg["active"]}
@@ -108,7 +148,8 @@ def run_rep(root: Path, r: int, seed: int) -> dict:
         "rep": r,
         "seed": seed,
         "iroas": {c: iroas_one(cfg, seed, c, IROAS_WINDOW) for c in cfg["active"]},
-        "geo_lift": {t.test_id: geo_lift_one(cfg, seed, t) for t in TESTS},
+        "tests": [test_record(t) for t in tests],
+        "geo_lift": {t.test_id: geo_lift_one(cfg, seed, t) for t in tests},
         "current": current,
         "oracle": oracle,
     }
@@ -123,7 +164,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--reps", type=int, default=20)
     ap.add_argument("--seed", type=int, default=31000)
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--out", type=Path, default=MIX_DATA / "pilot")
+    ap.add_argument("--out", type=Path, default=MIX_DATA / "pilot" / "run2")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     cfg = load_config(CONFIG, SCENARIO)
@@ -131,7 +172,11 @@ def main(argv: list[str] | None = None) -> None:
     design = {
         "scenario": SCENARIO,
         "seeds": seeds,
-        "tests": [asdict(t) for t in TESTS],
+        "tests": [{"test_id": tid, "channel": ch, "ufs": "drawn per rep (see reps[].tests)",
+                   "start": TEST_WEEKS[0], "end": TEST_WEEKS[1], "scale": 0.0,
+                   "exclude_donors": list(EXCLUDED_UFS)} for tid, ch in TEST_CHANNELS],
+        "draw": {"pool": draw_pool(), "pool_ranks": list(POOL_RANKS), "n_ufs": N_TEST_UFS,
+                 "min_regions": MIN_REGIONS, "excluded": list(EXCLUDED_UFS), "stream": "geo_draw"},
         "iroas_window": list(IROAS_WINDOW),
         "current_year": CURRENT_YEAR,
         "fit_end": cfg["fit_end"],
@@ -141,7 +186,7 @@ def main(argv: list[str] | None = None) -> None:
     truth = {
         "design": design,
         "iroas": {c: asdict(summarise([x["iroas"][c] for x in reps])) for c in cfg["active"]},
-        "geo_lift": {t.test_id: asdict(summarise([x["geo_lift"][t.test_id] for x in reps])) for t in TESTS},
+        "geo_lift": {tid: asdict(summarise([x["geo_lift"][tid] for x in reps])) for tid, _ in TEST_CHANNELS},
         "reps": reps,
     }
     (a.out / "pilot_truth.json").write_text(json.dumps(truth, indent=2), encoding="utf-8")
