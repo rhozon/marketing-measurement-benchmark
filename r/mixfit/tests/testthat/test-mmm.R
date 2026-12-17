@@ -1,0 +1,95 @@
+# The Stan MMM against data drawn from its own generative form, written out
+# here independently of R/mmm.R: geometric adstock with weights normalised to
+# sum 1, Hill saturation on spend over its mean, Fourier seasonality and trend
+# in a log base, Student-t noise.
+
+skip_if_no_cmdstan <- function() {
+  skip_if_not_installed("cmdstanr")
+  skip_if(is.na(cmdstanr::cmdstan_version(error_on_NA = FALSE)), "CmdStan not installed")
+}
+
+own_form_truth <- list(
+  channel = c("tv", "social", "search_brand"),
+  beta = c(6, 10, 3),
+  decay = c(0.6, 0.3, 0.1),
+  kappa = c(1.0, 0.7, 1.3),
+  slope = c(1.2, 1.0, 1.8)
+)
+
+sim_own_form <- function(seed = 31, n_weeks = 156, max_lag = 8L) {
+  set.seed(seed)
+  tr <- own_form_truth
+  week <- seq(as.Date("2022-01-03"), by = 7, length.out = n_weeks)
+  years <- as.numeric(week - week[1]) / 365.25
+  trend <- as.numeric(week - mean(week)) / 365.25
+  base <- 5e7 * exp(0.04 * trend + 0.10 * sin(2 * pi * years) + 0.05 * cos(2 * pi * years) +
+                      0.03 * sin(4 * pi * years))
+  # Every channel has dark weeks: without weeks near zero spend the level of a
+  # channel's contribution trades off against the base intercept, and its
+  # beta is not identified by the data (an always-on channel was not
+  # recovered in a first version of this test).
+  level <- c(7e5, 3.5e5, 1.8e5)
+  sd_log <- c(0.5, 0.4, 0.3)
+  spend <- lapply(1:3, function(c) level[c] * exp(sd_log[c] * rnorm(n_weeks)) * (runif(n_weeks) > 0.2))
+  contrib <- vector("list", 3)
+  for (c in 1:3) {
+    xbar <- mean(spend[[c]])
+    xt <- spend[[c]] / xbar
+    padded <- c(rep(mean(xt[1:13]), max_lag), xt)
+    w <- tr$decay[c]^(0:max_lag)
+    w <- w / sum(w)
+    a <- vapply(seq_len(n_weeks), function(t) sum(w * padded[max_lag + t - 0:max_lag]), 0)
+    h <- plogis(tr$slope[c] * (log(a + 1e-9) - log(tr$kappa[c])))
+    contrib[[c]] <- tr$beta[c] * xbar * h
+  }
+  mu <- base + Reduce(`+`, contrib)
+  sales <- mu + 0.01 * mean(base) * rt(n_weeks, df = 5)
+  panel <- tibble::tibble(
+    uf = "XX", week = week,
+    spend_tv = spend[[1]], spend_social = spend[[2]], spend_search_brand = spend[[3]],
+    sales = sales, promo_depth = 0
+  )
+  iroas <- vapply(1:3, function(c) sum(contrib[[c]]) / sum(spend[[c]]), 0)
+  list(panel = panel, iroas = stats::setNames(iroas, tr$channel))
+}
+
+own_form <- local({
+  cache <- NULL
+  function() {
+    if (is.null(cache)) {
+      sim <- sim_own_form()
+      fit <- fit_mmm(sim$panel, mmm_spec(), chains = 4, iter = 1000, threads = 1, seed = 1,
+                     fit_end = max(sim$panel$week))
+      cache <<- list(sim = sim, fit = fit)
+    }
+    cache
+  }
+})
+
+draw_of <- function(fit, name, channel) {
+  fit$draws[[sprintf("%s[%d]", name, match(channel, fit$channels))]]
+}
+
+test_that("test_stan_recovers_own_form", {
+  skip_if_no_cmdstan()
+  of <- own_form()
+  fit <- of$fit
+  expect_lt(fit$diag$rhat_max, 1.01)
+  expect_equal(fit$diag$n_divergent, 0)
+  inside <- vapply(seq_along(own_form_truth$channel), function(i) {
+    q <- stats::quantile(draw_of(fit, "beta", own_form_truth$channel[i]), c(0.05, 0.95))
+    own_form_truth$beta[i] >= q[[1]] && own_form_truth$beta[i] <= q[[2]]
+  }, logical(1))
+  expect_equal(sum(inside), 3L, info = paste(own_form_truth$channel, inside, collapse = ", "))
+})
+
+test_that("test_roi_prior_moves_posterior", {
+  skip_if_no_cmdstan()
+  of <- own_form()
+  free <- mean(draw_of(of$fit, "iroas", "social"))
+  expect_gt(abs(free - 2.0), 1.0)  # the data alone put social far from 2
+  spec <- mmm_spec(roi_prior = tibble::tibble(channel = "social", mean = 2.0, sd = 0.05))
+  fit <- fit_mmm(of$sim$panel, spec, chains = 4, iter = 1000, threads = 1, seed = 2,
+                 fit_end = max(of$sim$panel$week))
+  expect_lt(abs(mean(draw_of(fit, "iroas", "social")) - 2.0), 0.2)
+})
