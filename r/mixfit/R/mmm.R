@@ -4,7 +4,9 @@
 FIT_END <- "2024-12-30"   # last week of the fit window; 2025 is held out
 FOURIER_PAIRS <- 3L
 STUDENT_NU <- 5
-FIT_TIME_LIMIT <- 30 * 60 # seconds; a CmdStan fit still running is killed (stop rule)
+FIT_TIME_LIMIT <- 60 * 60 # seconds; a CmdStan fit still running is killed (stop rule). 60
+                          # minutes since ruling R20 doubled the draws: an M6 fit with 1000
+                          # draws per chain took up to 920 s in pilot run 3
 
 # Shapes of the Stan MMMs (ruling R19), fixed here before any fit. Each
 # channel's adstock decay and Hill half saturation and slope take values on
@@ -29,7 +31,11 @@ TRUTH_PATTERN <- "^(true|truth)_|_(true|truth)$"
 #' hier = FALSE fits the panel summed over UFs (M3); hier = TRUE fits UFs with
 #' partial pooling of each channel's effect (M4). `controls` are panel columns
 #' entering the log base as logs, centred by UF (M5: brand_queries, pmc_demand).
-#' `roi_prior` is a tibble (channel, mean, sd) of iROAS priors (M6).
+#' `roi_prior` is a tibble (channel, mean, sd) of iROAS priors (M6). With the
+#' columns `ufs` (list of UF codes), `start` and `end`, a row's prior applies to
+#' the model's iROAS over that experiment's cells and weeks (ruling R20): sales
+#' lost in those UFs and weeks when the channel is switched off there, over
+#' the spend removed. Without them it applies to the fit-window iROAS.
 mmm_spec <- function(hier = FALSE, controls = character(), roi_prior = NULL, max_lag = 8L) {
   if (!is.null(roi_prior)) stopifnot(all(c("channel", "mean", "sd") %in% names(roi_prior)))
   structure(list(hier = isTRUE(hier), controls = as.character(controls),
@@ -109,6 +115,14 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
   pm <- if (is.null(pr)) rep(0, length(channels)) else pr$mean[match(channels, pr$channel)]
   ps <- if (is.null(pr)) rep(1, length(channels)) else pr$sd[match(channels, pr$channel)]
   if (!is.null(pr) && !all(pr$channel %in% channels)) stop("roi_prior names channels not in the panel")
+  cells <- prior_cells(pr, channels, panel_ufs = sort(unique(panel$uf)), ufs = ufs, weeks = weeks,
+                       hier = spec$hier)
+  cell_spend <- vapply(seq_along(channels), function(c) {
+    if (is.null(cells[[c]])) return(spend[c])
+    s <- wide(d, paste0("spend_", channels[c]), ufs, weeks)
+    sum(s[cells[[c]]$rows, cells[[c]]$cols])
+  }, numeric(1))
+  if (any(cell_spend <= 0)) stop("an experiment in roi_prior has no spend in its cells")
   stan <- list(
     U = U, T = T, C = length(channels), hier = as.integer(spec$hier),
     xbar = xbar / y_scale, spend = spend / y_scale,
@@ -117,10 +131,37 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
     H = ncol(b$holidays), holidays = b$holidays, promo = b$promo,
     P = length(ctrl), ctrl = ctrl,
     has_prior = hp, prior_mean = ifelse(hp == 1, pm, 0), prior_sd = ifelse(hp == 1, ps, 1),
+    cell_spend = cell_spend / y_scale,
     nu = STUDENT_NU, grainsize = 1L
   )
   list(stan = stan, meta = list(channels = channels, ufs = ufs, weeks = weeks, L = L,
-                                hier = spec$hier, xbar = xbar, pad = pad, x = x))
+                                hier = spec$hier, xbar = xbar, pad = pad, x = x, cells = cells))
+}
+
+# Cells of each channel's experiment in roi_prior (ruling R20): row indices
+# (UFs) and week indices of the fit window, or NULL for a channel whose prior
+# has no cells (or no prior). The national model (one row) takes only an
+# experiment on every UF of the panel.
+prior_cells <- function(pr, channels, panel_ufs, ufs, weeks, hier) {
+  cells <- vector("list", length(channels))
+  if (is.null(pr) || !all(c("ufs", "start", "end") %in% names(pr))) return(cells)
+  for (i in seq_len(nrow(pr))) {
+    c <- match(pr$channel[i], channels)
+    test_ufs <- unlist(pr$ufs[[i]])
+    cols <- which(weeks >= as.Date(pr$start[i]) & weeks <= as.Date(pr$end[i]))
+    if (length(cols) == 0) stop("the experiment on ", pr$channel[i], " has no week in the fit window")
+    if (hier) {
+      rows <- match(test_ufs, ufs)
+      if (anyNA(rows)) stop("the experiment on ", pr$channel[i], " names UFs not in the panel")
+    } else {
+      if (!setequal(test_ufs, panel_ufs)) {
+        stop("an experiment on part of the UFs needs the hierarchical model (hier = TRUE)")
+      }
+      rows <- 1L
+    }
+    cells[[c]] <- list(rows = rows, cols = cols)
+  }
+  cells
 }
 
 # Media curve of channel c at one shape (decay, kappa, slope): Hill saturation
@@ -128,14 +169,35 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
 # mean, for every UF and week of the fit window, UF-major. mmm_iroas and
 # mmm_response compute the same curve from the shape columns of the draws.
 media_curve <- function(dat, c, decay, kappa, slope) {
-  L <- dat$meta$L
-  x <- dat$meta$x[[c]]
+  as.vector(t(hill_adstock(dat$meta$x[[c]], dat$meta$L, decay, kappa, slope)))
+}
+
+# U x T media curve of x (U x (L + T): L padding columns, then spend over its
+# mean by week).
+hill_adstock <- function(x, L, decay, kappa, slope) {
   T <- ncol(x) - L
   w <- decay^(0:L)
   w <- w / sum(w)
   a <- Reduce(`+`, lapply(0:L, function(l) w[l + 1] * x[, L + seq_len(T) - l, drop = FALSE]))
-  h <- stats::plogis(slope * (log(a + 1e-9) - log(kappa)))
-  as.vector(t(h))
+  stats::plogis(slope * (log(a + 1e-9) - log(kappa)))
+}
+
+# Per UF, the lift of one unit of channel c's coefficient over its
+# experiment's cells (ruling R20): the media curve with the channel on minus
+# off in the test weeks of the test UFs, summed over those weeks and zero in
+# other UFs. Without an experiment, the curve summed over the fit window.
+cell_gain <- function(dat, c, decay, kappa, slope) {
+  L <- dat$meta$L
+  x <- dat$meta$x[[c]]
+  on <- hill_adstock(x, L, decay, kappa, slope)
+  cell <- dat$meta$cells[[c]]
+  if (is.null(cell)) return(rowSums(on))
+  off_x <- x
+  off_x[cell$rows, cell$cols + L] <- 0
+  off <- hill_adstock(off_x, L, decay, kappa, slope)
+  gain <- numeric(nrow(x))
+  gain[cell$rows] <- rowSums((on - off)[cell$rows, cell$cols, drop = FALSE])
+  pmax(gain, 0)
 }
 
 # A shape set as a tibble (channel, decay, kappa, slope) in the panel's channel order.
@@ -355,10 +417,11 @@ mmm_model <- function() {
 #' metric `metric` (by default dense when the model has at most
 #' DENSE_MAX_PARS unconstrained parameters, diagonal otherwise: a dense
 #' metric estimated from a few hundred warmup draws of a model with more
-#' parameters than that is rank deficient and makes the steps tiny).
+#' parameters than that is rank deficient and makes the steps tiny); then
+#' `sampling` draws per chain (2000 since ruling R20).
 #' A fit still running after `time_limit` seconds is killed by a watchdog
 #' process and fit_mmm() signals an error of class "mmm_timeout".
-fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 1000, threads = 1, seed,
+fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, threads = 1, seed,
                     fit_end = FIT_END, time_limit = FIT_TIME_LIMIT, pre_warmup = 150,
                     max_treedepth = 10, adapt_delta = 0.95, shapes = NULL, n_sets = N_SETS,
                     parallel_chains = chains, metric = NULL) {
@@ -430,6 +493,9 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
   sdat$h <- lapply(seq_along(dat$meta$channels), function(c) {
     media_curve(dat, c, shapes$decay[c], shapes$kappa[c], shapes$slope[c])
   })
+  sdat$cell_h <- do.call(rbind, lapply(seq_along(dat$meta$channels), function(c) {
+    cell_gain(dat, c, shapes$decay[c], shapes$kappa[c], shapes$slope[c])
+  }))
   t0 <- proc.time()[["elapsed"]]
   dog <- start_watchdog(basename(mod$exe_file()), time_limit)
   on.exit(stop_watchdog(dog), add = TRUE)
@@ -489,7 +555,7 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     elpd_loo = lo$estimates["elpd_loo", "Estimate"],
     pareto_k_over_0.7 = sum(loo::pareto_k_values(lo) > 0.7)
   )
-  d <- posterior::as_draws_matrix(fit$draws(c("iroas", "beta", "beta_u", "sigma")))
+  d <- posterior::as_draws_matrix(fit$draws(c("iroas", "iroas_cell", "beta", "beta_u", "sigma")))
   d <- as.data.frame(unclass(d))
   for (c in seq_along(dat$meta$channels)) {
     d[[sprintf("decay[%d]", c)]] <- shapes$decay[c]

@@ -15,9 +15,20 @@
 // channel; hier = 1: beta[c,u] = beta_c * exp(z[c,u] * tau_c).
 //
 // Each channel is parameterised by its iROAS over the fit window (incremental
-// sales over spend, both summed over UFs and weeks), so an experiment's ROI
-// enters as a prior directly (normal, truncated at 0); beta follows from it.
+// sales over spend, both summed over UFs and weeks); beta follows from it.
 // Default prior: lognormal(log 1, 1).
+//
+// An experiment's ROI enters as a prior on the model's iROAS over the
+// experiment's own cells and weeks (ruling R20): sales lost in the test UFs and
+// weeks when the channel is switched off there, over the spend removed. With
+// the shapes fixed that lift is linear in the channel's coefficients:
+// sum_u coef[c,u] * cell_h[c,u], where cell_h (data) is the media curve with
+// the channel on minus off, summed over the test weeks, in each test UF. So
+// iroas_cell[c] = iroas[c] * g[c], g depending on the UF weights only, and the
+// prior is normal(iroas_cell | mean, sd) (truncated at 0) with log g added: the
+// Jacobian of iroas to iroas_cell given the UF weights, so that the prior on
+// iroas_cell is the normal itself. A prior without cells uses the whole fit
+// window (cell_h = sum over weeks of h, cell_spend = spend, g = 1).
 //
 // Sampling coordinates: the data pin down the sales all media bring together
 // far better than its split across channels (spend of every channel follows
@@ -33,20 +44,33 @@
 // log_lik[t] is the log density of week t summed over UFs, for leave one week
 // out cross validation (stacking weights).
 functions {
+  // UF weights of each channel: w = xbar (times exp(z * tau) when hier).
+  matrix media_weights(matrix xbar, int hier, vector tau, array[] vector z) {
+    matrix[rows(xbar), cols(xbar)] w = xbar;
+    if (hier) {
+      for (c in 1:rows(xbar)) w[c] = w[c] .* exp(z[c] * tau[c])';
+    }
+    return w;
+  }
+
   // Coefficient of channel c in UF u, so that the media term of UF u is
   // h_uf[u] * coef[, u]: iroas[c] * spend[c] spread over UFs and weeks in
-  // proportion to w[c,u] * h, with w = xbar (times exp(z * tau) when hier).
-  matrix media_coef(matrix xbar, matrix hsum, vector spend, vector iroas, int hier, vector tau,
-                    array[] vector z) {
-    int C = rows(xbar);
-    int U = cols(xbar);
-    matrix[C, U] coef;
-    for (c in 1:C) {
-      row_vector[U] w = xbar[c];
-      if (hier) w = w .* exp(z[c] * tau[c])';
-      coef[c] = (iroas[c] * spend[c] / dot_product(w, hsum[c])) * w;
-    }
+  // proportion to w[c,u] * h.
+  matrix media_coef(matrix w, matrix hsum, vector spend, vector iroas) {
+    matrix[rows(w), cols(w)] coef;
+    for (c in 1:rows(w)) coef[c] = (iroas[c] * spend[c] / dot_product(w[c], hsum[c])) * w[c];
     return coef;
+  }
+
+  // iroas_cell[c] / iroas[c]: the share of channel c's coefficient mass in the
+  // experiment's cells over its share in the fit window, times spend over the
+  // spend removed.
+  vector cell_ratio(matrix w, matrix hsum, matrix cell_h, vector spend, vector cell_spend) {
+    vector[rows(w)] g;
+    for (c in 1:rows(w)) {
+      g[c] = spend[c] * dot_product(w[c], cell_h[c]) / (dot_product(w[c], hsum[c]) * cell_spend[c]);
+    }
+    return g;
   }
 
   // mean sales of UF u, by week
@@ -90,7 +114,9 @@ data {
   array[C] int<lower=0, upper=1> has_prior;
   vector[C] prior_mean;
   vector<lower=0>[C] prior_sd;
-  real<lower=1> nu;                      // Student-t degrees of freedom
+  matrix<lower=0>[C, U] cell_h;          // media curve on minus off, summed over the test weeks, by UF
+  vector<lower=0>[C] cell_spend;         // spend removed in the test cells, sales units
+  real<lower=1> nu;                     // Student-t degrees of freedom
   int<lower=1> grainsize;
 }
 transformed data {
@@ -124,7 +150,9 @@ transformed parameters {
 model {
   vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
                      + promo * promo_coef;
-  matrix[C, U] coef = media_coef(xbar, hsum, spend, iroas, hier, tau, z);
+  matrix[C, U] w = media_weights(xbar, hier, tau, z);
+  matrix[C, U] coef = media_coef(w, hsum, spend, iroas);
+  vector[C] g = cell_ratio(w, hsum, cell_h, spend, cell_spend);
   target += reduce_sum(partial_sum, y, grainsize, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef,
                        size, sigma, nu);
 
@@ -136,7 +164,7 @@ model {
   ctrl_coef ~ normal(0, 1);
   target += (C - 1) * log(media_total);   // Jacobian of (total, share) to iroas
   for (c in 1:C) {
-    if (has_prior[c]) target += normal_lpdf(iroas[c] | prior_mean[c], prior_sd[c]);
+    if (has_prior[c]) target += normal_lpdf(iroas[c] * g[c] | prior_mean[c], prior_sd[c]) + log(g[c]);
     else target += lognormal_lpdf(iroas[c] | 0, 1);
   }
   if (hier) {
@@ -148,9 +176,12 @@ model {
 generated quantities {
   vector[C] beta;                        // beta_c
   matrix[C, U] beta_u;                   // beta[c,u]
+  vector[C] iroas_cell;                  // iROAS over the experiment's cells (the fit window without one)
   vector[T] log_lik = rep_vector(0, T);  // by week, summed over UFs
   {
-    matrix[C, U] coef = media_coef(xbar, hsum, spend, iroas, hier, tau, z);
+    matrix[C, U] w = media_weights(xbar, hier, tau, z);
+    matrix[C, U] coef = media_coef(w, hsum, spend, iroas);
+    iroas_cell = iroas .* cell_ratio(w, hsum, cell_h, spend, cell_spend);
     for (c in 1:C) {
       vector[U] m = rep_vector(1, U);
       if (hier) m = exp(z[c] * tau[c]);

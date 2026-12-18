@@ -132,6 +132,45 @@ test_that("test_roi_prior_moves_posterior", {
   expect_lt(abs(mean(draw_of(fit, "iroas", "social")) - 2.0), 0.2)
 })
 
+# The model's iROAS over an experiment's cells and weeks, from the draws and
+# the own-form curve written out here: beta x xbar x (media curve with the
+# channel on minus off in `weeks`), summed over those weeks only (as the truth
+# counts a geo test's lift), over the spend there. National panel, so the
+# cells are every UF in `weeks`; the fit's shapes are the true ones.
+cell_iroas_draws <- function(fit, sim, channel, weeks, max_lag = 8L) {
+  c <- match(channel, own_form_truth$channel)
+  s <- sim$panel[[paste0("spend_", channel)]]
+  xbar <- mean(s)
+  xt <- s / xbar
+  curve <- function(x) {
+    padded <- c(rep(mean(xt[1:13]), max_lag), x)
+    w <- own_form_truth$decay[c]^(0:max_lag)
+    w <- w / sum(w)
+    a <- vapply(seq_along(x), function(t) sum(w * padded[max_lag + t - 0:max_lag]), 0)
+    plogis(own_form_truth$slope[c] * (log(a + 1e-9) - log(own_form_truth$kappa[c])))
+  }
+  off <- xt
+  off[weeks] <- 0
+  draw_of(fit, "beta", channel) * xbar * sum(curve(xt)[weeks] - curve(off)[weeks]) / sum(s[weeks])
+}
+
+test_that("test_roi_prior_pins_experiment_iroas_not_fit_window", {
+  skip_if_no_cmdstan()
+  sim <- sim_own_form()
+  # tv off in 2023-07-03 to 2023-08-07: with the true shapes, tv's iROAS over
+  # those weeks is about 0.62 of its fit-window iROAS (adstock carries part of
+  # the effect past the test weeks), so the two estimands differ
+  weeks <- 79:84
+  test <- tibble::tibble(channel = "tv", mean = 2.0, sd = 0.05, ufs = list("XX"),
+                         start = sim$panel$week[79], end = sim$panel$week[84])
+  fit <- fit_mmm(sim$panel, mmm_spec(roi_prior = test), shapes = true_shapes, chains = 4, threads = 1,
+                 seed = 5, fit_end = max(sim$panel$week))
+  cell <- cell_iroas_draws(fit, sim, "tv", weeks)
+  expect_lt(abs(mean(cell) - 2.0), 0.2)                          # the prior pins the experiment's iROAS
+  expect_gt(abs(mean(draw_of(fit, "iroas", "tv")) - 2.0), 0.5)   # and not the fit-window iROAS
+  expect_equal(mean(draw_of(fit, "iroas_cell", "tv")), mean(cell), tolerance = 1e-3)
+})
+
 test_that("test_watchdog_stops_long_fit", {
   skip_if_no_cmdstan()
   sim <- sim_own_form()
