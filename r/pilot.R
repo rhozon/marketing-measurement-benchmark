@@ -5,6 +5,15 @@
 #   cd r && Rscript pilot.R [--bayes-reps N] [--root DIR] [--worlds DIR] [--sets K]
 #                           [--parallel-chains N]
 #
+# Fourth run (ruling R20), the last pilot run. As the third run (ruling R19),
+# except that M6's iROAS priors apply to the model's iROAS over each
+# experiment's own cells and weeks (the rep's treated UFs, channel off in the
+# test weeks, lift counted in those cells, over the spend removed) and every
+# Stan fit samples 2000 draws per chain (fit_mmm's defaults). The shape grid,
+# its ranking (recomputed; it does not depend on the prior) and K are those of
+# the third run, and the M4 timing is the third run's (--root must hold its
+# m4_timing.rds, copied from $MIX_DATA/pilot/run3).
+#
 # Third run (ruling R19). The worlds, UF draws and truth are those of the
 # second run (--worlds, by default $MIX_DATA/pilot/run2, ruling R17): the two
 # geo tests (brand search off and social off, the same 6 UFs and 6 weeks) and
@@ -23,13 +32,14 @@
 # chains) is timed for the time rule of spec 5.
 #
 # Each finished rep is saved to DIR/rep_NN/estimates.rds (--root, by default
-# $MIX_DATA/pilot/run3), so a crash loses no rep, and its stacked M3 and M6
-# fits to DIR/rep_NN/fits.rds. A Stan fit still running at
-# 30 minutes is killed by fit_mmm's watchdog; that stops the run (stop rule of
-# the brief) and is recorded in stop_rule.json, which pilot.json carries; a
-# rerun with a smaller --bayes-reps scores what was finished. Writes
-# ../results/pilot.json; the earlier runs stay in ../results/pilot_run1.json
-# and ../results/pilot_run2.json, the placebo check in ../results/pilot_placebo.json.
+# $MIX_DATA/pilot/run4), so a crash loses no rep, and its stacked M3 and M6
+# fits to DIR/rep_NN/fits.rds. A Stan fit still running at FIT_TIME_LIMIT
+# (60 minutes since ruling R20) is killed by fit_mmm's watchdog; that stops the
+# run (stop rule of the brief) and is recorded in stop_rule.json, which
+# pilot.json carries; a rerun with a smaller --bayes-reps scores what was
+# finished. Writes ../results/pilot.json; the earlier runs stay in
+# ../results/pilot_run1.json, ../results/pilot_run2.json and
+# ../results/pilot_run3.json, the placebo check in ../results/pilot_placebo.json.
 
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
 
@@ -40,7 +50,8 @@ n_sets <- as.integer(arg("--sets", N_SETS))
 par_chains <- as.integer(arg("--parallel-chains", 4L))
 
 mix_data <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE"), "data", "marketing-measurement"))
-root <- arg("--root", file.path(mix_data, "pilot", "run3"))
+root <- arg("--root", file.path(mix_data, "pilot", "run4"))
+run3 <- arg("--run3", file.path(mix_data, "pilot", "run3"))   # for the shape-ranking check
 worlds <- arg("--worlds", file.path(mix_data, "pilot", "run2"))
 dir.create(root, recursive = TRUE, showWarnings = FALSE)
 repo <- normalizePath("..", winslash = "/")
@@ -96,16 +107,18 @@ eval_plans <- function(dir, plans, world) {
 
 plan_of <- function(name, spend) list(name = name, spend = as.list(spend))
 
-# Stop rule of the brief: a single Stan fit over 30 minutes stops the pilot.
+# Stop rule of the brief: a single Stan fit over the limit stops the pilot.
 # fit_mmm's watchdog kills a fit at the limit (error class mmm_timeout); the
-# stop is recorded in stop_rule.json and the run ends.
-FIT_LIMIT <- 30 * 60
+# stop is recorded in stop_rule.json and the run ends. The limit is
+# FIT_TIME_LIMIT, raised from 30 to 60 minutes with the 2000 draws of R20.
+FIT_LIMIT <- FIT_TIME_LIMIT
 stop_file <- file.path(root, "stop_rule.json")
 fit_or_stop <- function(expr, what, rep = NA) {
   tryCatch(expr, mmm_timeout = function(e) {
     jsonlite::write_json(list(fit = what, rep = rep, limit_seconds = FIT_LIMIT, note = conditionMessage(e)),
                          stop_file, auto_unbox = TRUE, pretty = TRUE)
-    stop(sprintf("%s of rep %s killed at the 30 minute limit: pilot stopped", what, rep), call. = FALSE)
+    stop(sprintf("%s of rep %s killed at the %.0f minute limit: pilot stopped", what, rep, FIT_LIMIT / 60),
+         call. = FALSE)
   })
 }
 
@@ -142,8 +155,16 @@ run_rep <- function(r) {
                               parallel_chains = par_chains), "M3", r - 1)
     g4 <- prev$est[prev$est$method == "G4", ]
     removed <- spend_removed[g4$test_id]
+    # values as in the third run (G4's lift and interval over the spend
+    # removed); since ruling R20 each row also carries its experiment's cells,
+    # so the prior applies to the model's iROAS over those UFs and weeks
     prior <- tibble::tibble(channel = g4$channel, mean = g4$value / removed,
-                            sd = (g4$hi - g4$lo) / (2 * stats::qnorm(0.975)) / removed)
+                            sd = (g4$hi - g4$lo) / (2 * stats::qnorm(0.975)) / removed,
+                            ufs = lapply(g4$test_id, function(id) unlist(tests[[id]]$ufs)),
+                            start = vapply(g4$test_id, function(id) tests[[id]]$start, ""),
+                            end = vapply(g4$test_id, function(id) tests[[id]]$end, ""))
+    model_removed <- vapply(g4$test_id, function(id) cell_spend(base, tests[[id]]), numeric(1))
+    if (any(abs(model_removed / removed - 1) > 1e-9)) stop("rep ", r - 1, ": spend removed differs from run 2")
     m6 <- fit_or_stop(fit_mmm(base, mmm_spec(hier = TRUE, controls = c("brand_queries", "pmc_demand"),
                                              roi_prior = prior), seed = 2000 + r, n_sets = n_sets,
                               parallel_chains = par_chains), "M6", r - 1)
@@ -159,12 +180,25 @@ run_rep <- function(r) {
                   plan_of("M6", stats::setNames(plan6$spend, plan6$channel)),
                   plan_of("oracle", unlist(oracle$spend[1, ])))
     out$prior <- prior
+    m6c <- m6$draws
+    out$prior_fit <- tibble::tibble(
+      channel = prior$channel, prior_mean = prior$mean, prior_sd = prior$sd,
+      post_cell_mean = vapply(prior$channel, function(ch) mean(m6c[[sprintf("iroas_cell[%d]", match(ch, m6$channels))]]), 0),
+      post_cell_sd = vapply(prior$channel, function(ch) stats::sd(m6c[[sprintf("iroas_cell[%d]", match(ch, m6$channels))]]), 0),
+      post_fit_window_iroas = vapply(prior$channel, function(ch) mean(m6c[[sprintf("iroas[%d]", match(ch, m6$channels))]]), 0))
     out$plans <- plans
     out$plan_truth <- eval_plans(dir, plans, world)
     out$diag <- rbind(cbind(method = "M3", m3$diag), cbind(method = "M6", m6$diag))
     out$stack <- rbind(cbind(method = "M3", m3$stack), cbind(method = "M6", m6$stack))
     out$ranking <- list(M3 = m3$ranking[, c("label", "heldout_rmse")], M6 = m6$ranking[, c("label", "heldout_rmse")],
                         cycles = c(M3 = attr(m3$ranking, "cycles"), M6 = attr(m6$ranking, "cycles")))
+    # the ranking is recomputed; check that it picks the third run's sets
+    old <- file.path(run3, sprintf("rep_%02d", r - 1), "estimates.rds")
+    if (file.exists(old)) {
+      st3 <- readRDS(old)$stack
+      out$sets_as_run3 <- c(M3 = identical(st3$label[st3$method == "M3"], m3$stack$label),
+                            M6 = identical(st3$label[st3$method == "M6"], m6$stack$label))
+    }
   }
   out$est <- do.call(rbind, est)
   saveRDS(out, done)
@@ -173,12 +207,9 @@ run_rep <- function(r) {
 
 say("pilot gate:", n_reps, "reps,", bayes_reps, "with the Bayesian part,", n_sets, "shape sets per Stan model")
 timing_file <- file.path(root, "m4_timing.rds")
-if (!file.exists(timing_file)) {
-  say("timing one M4 fit, 4 chains")
-  m4fit <- fit_or_stop(fit_mmm(read_panel(file.path(worlds, "rep_00", "base")), mmm_spec(hier = TRUE), seed = 1,
-                               n_sets = n_sets, parallel_chains = par_chains), "M4", 0)
-  saveRDS(list(diag = m4fit$diag, stack = m4fit$stack), timing_file)
-}
+# Fourth run: the M4 timing is the third run's (ruling R20; the time rule had
+# already fired), so it is read, not refitted.
+if (!file.exists(timing_file)) stop("copy the third run's m4_timing.rds to ", root)
 m4_all <- readRDS(timing_file)
 m4 <- m4_all$diag
 say(sprintf("M4: %.0f s (%d fits, ranking %.0f s), worst rhat %.3f, worst ess %.0f, divergences %d",
@@ -340,14 +371,15 @@ drop_rows <- function(s) s[setdiff(names(s), c("est", "lift"))]
 per_rep <- lapply(reps, function(x) {
   list(rep = x$rep, seed = design$seeds[x$rep + 1], test_ufs = x$test_ufs,
        spend_removed = as.list(x$spend_removed),
-       estimates = x$est, prior = x$prior, plans = x$plans, plan_truth = x$plan_truth,
+       estimates = x$est, prior = x$prior, prior_fit = x$prior_fit, plans = x$plans, plan_truth = x$plan_truth,
        shape_ranking_top = if (is.null(x$ranking)) NULL else
          list(M3 = utils::head(x$ranking$M3, 10), M6 = utils::head(x$ranking$M6, 10), cycles = as.list(x$ranking$cycles)))
 })
 
 result <- list(
   gate = "pilot, spec 9 step 1 as read by ruling R13",
-  run = "third run, fixed shape grid ranked on held-out weeks, top sets stacked (ruling R19); worlds and draws of run 2",
+  run = paste("fourth run (ruling R20): M6 iROAS priors on each experiment's own cells and weeks, 2000 draws per chain;",
+              "fixed shape grid ranked on held-out weeks, top sets stacked (ruling R19); worlds and draws of run 2"),
   reps = n_reps, bayes_reps = bayes_reps,
   design = design,
   truth = list(iroas = truth$iroas, geo_lift = truth$geo_lift),
@@ -367,8 +399,17 @@ result <- list(
                                       n_divergent = m4$n_divergent, n_fits = m4$n_fits,
                                       n_fits_failed = m4$n_fits_failed)),
   carried_from_run_2 = list(methods = CARRIED, file = "results/pilot_run2.json"),
+  carried_from_run_3 = list(what = "M4 timing", file = "results/pilot_run3.json"),
+  prior = list(estimand = paste("model iROAS over each experiment's cells and weeks: the rep's treated UFs,",
+                                "channel off in the test weeks, lift counted in those cells, over the spend removed"),
+               values = "G4 lift and 95% interval over the spend removed, as in run 3",
+               by_rep = do.call(rbind, lapply(Filter(function(x) x$bayes, reps),
+                                              function(x) cbind(rep = x$rep, x$prior_fit)))),
+  shape_sets_as_run3 = do.call(rbind, lapply(Filter(function(x) x$bayes, reps), function(x) {
+    if (is.null(x$sets_as_run3)) NULL else data.frame(rep = x$rep, M3 = x$sets_as_run3[["M3"]], M6 = x$sets_as_run3[["M6"]])
+  })),
   other_files = list(run_1 = "results/pilot_run1.json", run_2 = "results/pilot_run2.json",
-                     placebo_check = "results/pilot_placebo.json"),
+                     run_3 = "results/pilot_run3.json", placebo_check = "results/pilot_placebo.json"),
   shapes = list(grid = SHAPE_GRID, start = as.list(SHAPE_START), holdout_weeks = HOLDOUT_WEEKS,
                 sets_fitted = n_sets, max_sets = MAX_SETS,
                 search = "coordinate-wise over channels, 27 options each, until a cycle changes nothing (at most 4 cycles)",
