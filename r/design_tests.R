@@ -1,4 +1,4 @@
-# Geo-test design of world-v1 (Task 5; rulings R5, R10, R30, R31).
+# Geo-test design of world-v1 (Task 5; rulings R5, R10, R30, R31, R32).
 #
 # Usage, after `python -X utf8 -m scripts.design_world` in the repo root:
 #   cd r && Rscript design_tests.R [--workers N] [--n-sim N] [--grid-n-sim N]
@@ -17,7 +17,9 @@
 # (k-means strata, pool cap, exclusions, buffer, minimum controls), from the
 # stream geo_design_<test> of the design seed. The null SD of a design comes
 # from N_SIM ASC placebos that re-draw the treated UFs under the same rule in
-# the same Mondays of 2023 (the test weeks a year earlier). T1 keeps 6 UFs; T2
+# the test weeks a year earlier, moved by whole weeks to keep the test's
+# distance to the next calendar event of configs/calendar.yaml (ruling R32,
+# mixfit's placebo_window). T1 keeps 6 UFs; T2
 # and T3 take the smallest n_treat in 3..10 whose power for the expected effect
 # reaches 0.80 at alpha 0.10, or 10 when none does. Expected effects come from
 # the public priors of ASSUMPTIONS.md through the 2023 sales-to-spend ratio,
@@ -95,6 +97,9 @@ channels <- panel_channels(panel)
 adj_csv <- utils::read.csv(file.path(repo, "public", "uf_adjacency.csv"), stringsAsFactors = FALSE,
                            na.strings = character())
 adjacency <- stats::setNames(strsplit(adj_csv$neighbors, " "), adj_csv$uf)
+calendar <- yaml::read_yaml(file.path(repo, "configs", "calendar.yaml"))$events
+events <- data.frame(date = as.Date(vapply(calendar, function(e) as.character(e$date), "")),
+                     event = vapply(calendar, function(e) as.character(e$event), ""))
 
 cl <- parallel::makePSOCKcluster(workers)
 invisible(parallel::clusterCall(cl, function(lib, path) {
@@ -162,10 +167,11 @@ uf_match_one <- function(job, panel) {
   data.frame(uf = job$uf, window = format(job$start), pre_rmspe = sqrt(mean(att[g$pre]^2)),
              post_gap = mean(att[g$post]))
 }
-uf_match <- cached("uf_match", list(panel = panel_key, method = "asc"), {
+placebo_starts <- lapply(TESTS, function(t) placebo_window(t$start, t$weeks, events)$start)
+uf_match <- cached("uf_match", list(panel = panel_key, method = "asc", starts = placebo_starts), {
   jobs <- list()
-  for (t in TESTS) for (u in rule0$units) {
-    jobs[[length(jobs) + 1]] <- list(uf = u, start = as.Date(t$start) - 364, weeks = t$weeks)
+  for (id in names(TESTS)) for (u in rule0$units) {
+    jobs[[length(jobs) + 1]] <- list(uf = u, start = placebo_starts[[id]], weeks = TESTS[[id]]$weeks)
   }
   do.call(rbind, parallel::parLapply(cl, jobs, uf_match_one, panel = panel))
 })
@@ -177,7 +183,7 @@ say("pre RMSPE: SP", round(uf_match_by_uf$pre_rmspe[uf_match_by_uf$uf == "SP"], 
 
 # ---- seconds per placebo fit, one process ------------------------------------------
 t0 <- Sys.time()
-invisible(geo_placebos(panel, 6L, 6L, rule0, METHOD, 10L, as.Date(TESTS$T1$start) - 364, DESIGN_SEED, "timing"))
+invisible(geo_placebos(panel, 6L, 6L, rule0, METHOD, 10L, placebo_starts$T1, DESIGN_SEED, "timing"))
 sec_per_fit <- as.numeric(difftime(Sys.time(), t0, units = "secs")) / 10
 say("ASC placebo fit, one process:", round(sec_per_fit, 2), "s")
 
@@ -205,7 +211,11 @@ for (id in names(TESTS)) {
   rule <- geo_rule(panel, k = K, max_share = MAX_SHARE, exclude = t$exclude,
                    adjacency = if (t$spill) adjacency else NULL, min_donors = MIN_DONORS)
   stream <- paste0("geo_design_", id)
-  placebo_start <- as.Date(t$start) - 364
+  window <- placebo_window(t$start, t$weeks, events)
+  placebo_start <- window$start
+  say(id, "placebo window", format(window$start), "to", format(window$end), ":", window$rule,
+      if (!is.na(window$event)) paste0("(", window$event, " ", format(window$event_date), ", ",
+                                       window$weeks_before_event, " weeks after the last week)") else "")
   expected <- prior_iroas(PRIORS[[t$channel]]$elasticity, t$channel, t$scale)
   floor_iroas <- prior_iroas(BAND_FLOOR, t$channel, t$scale)
   scan <- list()
@@ -238,7 +248,8 @@ for (id in names(TESTS)) {
     if (length(ok)) min(ok) else max(scan$n_treat[scan$feasible])
   }
   d <- geo_design(panel, t$channel, n_treat, t$weeks, t$start, scale = t$scale, rule = rule, method = METHOD,
-                  n_sim = N_SIM, seed = DESIGN_SEED, stream = stream, placebos = pls[[as.character(n_treat)]])
+                  n_sim = N_SIM, seed = DESIGN_SEED, stream = stream, events = events,
+                  placebos = pls[[as.character(n_treat)]])
   changed <- abs(1 - t$scale) * cells_2023(d$treat, placebo_start, t$weeks, paste0("spend_", t$channel))
   sales <- cells_2023(d$treat, placebo_start, t$weeks, "sales")
   d$id <- id
@@ -345,7 +356,12 @@ test_json <- lapply(designs, function(d) list(
   test_id = d$id, channel = d$channel, scale = d$scale, start = format(d$start), end = format(d$end),
   weeks = d$weeks, n_treat = d$n_treat, treat = I(d$treat), control = I(d$control), buffer = I(d$buffer),
   exclude = I(d$exclude), buffer_rule = d$buffer_rule, draw_tries = d$draw_tries,
-  placebo_window = d$cells_2023$window, method = d$method, n_sim = d$n_sim,
+  placebo_window = d$cells_2023$window,
+  placebo_alignment = list(rule = d$placebo_window$rule, event = d$placebo_window$event,
+                           event_date = format(d$placebo_window$event_date),
+                           placebo_event_date = format(d$placebo_window$placebo_event_date),
+                           weeks_before_event = d$placebo_window$weeks_before_event),
+  method = d$method, n_sim = d$n_sim,
   n_sim_spend_too_small = d$n_sim_spend_too_small,
   null_sd_iroas = d$null_sd, null_mean_iroas = d$null_mean, null_sd_rel = d$null_sd_rel,
   mde_iroas = d$mde, mde_rel = d$mde_rel, expected = d$expected,
@@ -354,7 +370,7 @@ test_json <- lapply(designs, function(d) list(
   power_by_lift = d$power_grid, n_treat_scan = d$scan))
 names(test_json) <- names(designs)
 design_json <- list(
-  task = "Task 5: geo-test design on the pre-period (rulings R5, R10, R30, R31)",
+  task = "Task 5: geo-test design on the pre-period (rulings R5, R10, R30, R31, R32)",
   written = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
   design_world = experiments$design_world,
   settings = list(
@@ -362,7 +378,10 @@ design_json <- list(
     target_power = TARGET_POWER, n_treat_scan = N_TREAT_SCAN,
     effect_units = "iROAS: R$ of sales per R$ of spend changed in the treated UFs and weeks",
     power = "two-sided normal test at alpha with the placebo SD: power = P(|estimate| > z SD)",
-    placebo_window = "the test's Mondays a year earlier (start - 364 days)",
+    placebo_window = paste("ruling R32: the test's Mondays a year earlier (start - 364 days), moved by whole weeks",
+                           "so that the last week is as many weeks before the next calendar event (configs/calendar.yaml,",
+                           "recurring in the earlier year) as the test's last week; the 364-day shift stays when no event",
+                           "falls in the window plus one week in either year"),
     n_treat_rule = "T1 fixed at 6; T2 and T3: smallest n_treat in 3..10 with power >= 0.80 at the expected iROAS, else 10"),
   groups = groups,
   pool_check = list(

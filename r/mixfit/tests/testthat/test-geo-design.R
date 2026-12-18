@@ -92,6 +92,27 @@ test_that("test_draw_is_seeded_and_stratified", {
   expect_gt(length(unique(lapply(draws, `[[`, "treat"))), 1)
 })
 
+test_that("test_placebo_window_keeps_weeks_to_black_friday", {
+  # the calendar around T3: Black Friday, the 15 Nov holiday of both years and
+  # the 20 Nov holiday that exists only from 2024 (configs/calendar.yaml)
+  events <- tibble::tibble(
+    date = as.Date(c("2023-11-15", "2023-11-24", "2024-11-15", "2024-11-20", "2024-11-29")),
+    event = c("holiday", "black_friday", "holiday", "holiday", "black_friday"))
+  p <- design_toy_panel()
+  rule <- geo_rule(p, k = 2)
+  # 6 weeks from 2024-10-07: last week 2024-11-11, two weeks before Black Friday week (2024-11-25)
+  d <- geo_design(p, "social", n_treat = 2, weeks = 6, start = "2024-10-07", rule = rule, n_sim = 3,
+                  events = events)
+  bf_week_2023 <- as.Date("2023-11-20")
+  expect_equal(d$placebo_start, bf_week_2023 - 7 * 2 - 7 * 5)
+  expect_true(all(d$placebos$end == bf_week_2023 - 7 * 2))
+  expect_true(all(d$placebos$start == d$placebo_start))
+  # no event within the window plus one week, in either year: the 364-day shift stays
+  w <- placebo_window(as.Date("2024-06-17"), 4, events)
+  expect_equal(w$start, as.Date("2024-06-17") - 364)
+  expect_equal(placebo_window(as.Date("2024-10-07"), 6)$start, as.Date("2024-10-07") - 364)
+})
+
 test_that("test_placebo_iroas_na_when_spend_too_small", {
   pl <- tibble::tibble(gap = c(-5000, 3000, 100), sales = 1e6, spend_tv = c(2000, 1500, 999))
   expect_equal(placebo_iroas(pl, "tv"), c(2.5, -2, NA))

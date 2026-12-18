@@ -347,6 +347,50 @@ geo_placebos <- function(panel_pre, n_treat, weeks, rule = geo_rule(panel_pre), 
   out
 }
 
+# Monday of each date's week.
+week_monday <- function(d) {
+  d <- as.Date(d)
+  d - (as.integer(format(d, "%u")) - 1L)
+}
+
+#' Placebo window of a test (ruling R32): the test's weeks a year earlier
+#' (start - 364 days), moved by whole weeks so that its last week is as many
+#' weeks before the next calendar event as the test's last week is. The next
+#' event is the first one after the test's last week that recurs in the
+#' earlier year: a name seen once a year (black_friday, christmas,
+#' mothers_day, carnival) takes its earlier occurrence nearest to the date -
+#' 364 days; a name seen several times a year (holiday) also needs the same
+#' day and month, so a holiday new in the test's year is passed over. When no
+#' event falls in the window plus one week, in the test's year or in the
+#' 364-day window, or `events` is NULL, the 364-day shift stays. `events`: a
+#' table with columns date and event (configs/calendar.yaml). Returns start
+#' and end (Mondays) and the alignment used.
+placebo_window <- function(start, weeks, events = NULL) {
+  start <- as.Date(start)
+  last <- start + 7 * (weeks - 1)
+  out <- list(start = start - 364, end = last - 364, rule = "364 days", event = NA_character_,
+              event_date = as.Date(NA), placebo_event_date = as.Date(NA), weeks_before_event = NA_integer_)
+  if (is.null(events) || !nrow(events)) return(out)
+  ev <- data.frame(date = as.Date(events$date), event = as.character(events$event))
+  ev$week <- week_monday(ev$date)
+  near <- function(from, to) any(ev$week >= from & ev$week <= to)
+  if (!near(start, last + 7) && !near(out$start, out$end + 7)) return(out)
+  per_year <- tapply(format(ev$date, "%Y"), ev$event, function(y) max(table(y)))
+  after <- which(ev$week > last)
+  for (i in after[order(ev$date[after])]) {
+    same <- ev[ev$event == ev$event[i] & ev$date < ev$date[i], ]
+    if (per_year[[ev$event[i]]] > 1) same <- same[format(same$date, "%m-%d") == format(ev$date[i], "%m-%d"), ]
+    off <- abs(as.numeric(same$date - (ev$date[i] - 364)))
+    if (!any(off < 183)) next   # no occurrence in the earlier year
+    j <- which.min(off)
+    k <- as.integer((ev$week[i] - last) / 7)
+    end <- same$week[j] - 7 * k
+    return(list(start = end - 7 * (weeks - 1), end = end, rule = "aligned on the next event", event = ev$event[i],
+                event_date = ev$date[i], placebo_event_date = same$date[j], weeks_before_event = k))
+  }
+  out
+}
+
 #' Placebo estimates in iROAS units for `channel`: each placebo's sales gap
 #' (sign as geo_series gives it for `scale`) over the channel's spend the test
 #' would change in its cells, |1 - scale| x spend. A cell changing less than
@@ -387,18 +431,18 @@ geo_mde <- function(null_sd, power = 0.80, alpha = 0.10) {
 
 #' Design of one geo test: the treated UFs drawn under the rule from stream
 #' `stream`, its controls and buffer, and the null SD, MDE and power of the
-#' rule from placebos in the same weeks a year earlier (start - 364 days, the
-#' same Mondays of the season), which the pre-period holds. `exclude`,
-#' `buffer` and `adjacency` build the default rule; pass `rule` for other
-#' settings. A tv design must have the adjacency (tv spills over). Returns
-#' treat, control, buffer, the window, null_sd and null_mean (iROAS units),
-#' null_sd_rel (gap over cell sales), mde, mde_rel, power_grid (power by lift
-#' in iROAS units) and the placebos.
+#' rule from placebos in the same weeks a year earlier, placed by
+#' placebo_window on the calendar `events` (ruling R32), which the pre-period
+#' holds. `exclude`, `buffer` and `adjacency` build the default rule; pass
+#' `rule` for other settings. A tv design must have the adjacency (tv spills
+#' over). Returns treat, control, buffer, the window and the placebo window,
+#' null_sd and null_mean (iROAS units), null_sd_rel (gap over cell sales),
+#' mde, mde_rel, power_grid (power by lift in iROAS units) and the placebos.
 geo_design <- function(panel_pre, channel, n_treat, weeks, start, exclude = character(), buffer = character(),
                        adjacency = NULL, scale = 0,
                        rule = geo_rule(panel_pre, exclude = exclude, buffer = buffer, adjacency = adjacency),
                        method = "asc", n_sim = 300, seed = DESIGN_SEED, stream = "geo_design",
-                       placebos = NULL, cl = NULL) {
+                       events = NULL, placebos = NULL, cl = NULL) {
   check_pre_period(panel_pre)
   if (!missing(rule) && (length(exclude) || length(buffer) || !is.null(adjacency))) {
     stop("give exclude, buffer and adjacency through the rule when a rule is passed")
@@ -408,9 +452,13 @@ geo_design <- function(panel_pre, channel, n_treat, weeks, start, exclude = char
   }
   start <- as.Date(start)
   d <- geo_draw(rule, n_treat, seed, stream)
+  window <- placebo_window(start, weeks, events)
   if (is.null(placebos)) {
-    placebos <- geo_placebos(panel_pre, n_treat, weeks, rule, method, n_sim, start - 364, seed,
+    placebos <- geo_placebos(panel_pre, n_treat, weeks, rule, method, n_sim, window$start, seed,
                              paste0(stream, "_null"), cl)
+  } else if (any(as.Date(placebos$start) != window$start)) {
+    stop("the placebos given start on ", format(placebos$start[1]), ", not on the design's placebo window ",
+         format(window$start))
   }
   iroas <- placebo_iroas(placebos, channel, scale)
   rel <- placebos$gap / placebos$sales
@@ -419,7 +467,7 @@ geo_design <- function(panel_pre, channel, n_treat, weeks, start, exclude = char
   lift <- seq(0, 3 * mde, length.out = 31)
   list(treat = d$treat, control = d$control, buffer = d$buffer, exclude = rule$exclude, draw_tries = d$tries,
        channel = channel, scale = scale, n_treat = n_treat, weeks = weeks, start = start,
-       end = start + 7 * (weeks - 1), placebo_start = placebos$start[1], method = method,
+       end = start + 7 * (weeks - 1), placebo_start = placebos$start[1], placebo_window = window, method = method,
        n_sim = nrow(placebos), n_sim_spend_too_small = sum(is.na(iroas)),
        null_sd = null_sd, null_mean = mean(iroas, na.rm = TRUE), null_sd_rel = stats::sd(rel),
        mde = mde, mde_rel = geo_mde(stats::sd(rel)),
