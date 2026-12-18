@@ -1,4 +1,4 @@
-// Marketing mix model: one program with switches (hier, controls, roi_prior).
+// Marketing mix model: one program with switches (hier, controls, roi_prior, med).
 //
 // Sales in UF u and week t:
 //   sales[u,t] = exp(log_base[u,t]) + sum_c beta[c,u] * xbar[c,u] * h[c][u,t]
@@ -30,6 +30,30 @@
 // iroas_cell is the normal itself. A prior without cells uses the whole fit
 // window (cell_h = sum over weeks of h, cell_spend = spend, g = 1).
 //
+// Brand queries as a mediator (ruling R21, the causal graph of Chen et al.
+// 2018). When brand queries are a control (M5, M6), med = 1 and a second
+// equation, fitted jointly, explains them:
+//   bq[u,t] = bq_alpha[u] + calendar[t] * bq_season + sum over c in med_c of gamma[c] * h[c][u,t] + e
+// with e ~ normal(0, sigma_bq), where bq is the standardised log brand
+// queries the base conditions on, calendar holds the trend, Fourier terms,
+// holidays and promotion, and med_c are the channels other than search (no
+// search channel enters it). The sales base keeps brand queries as a control
+// with coefficient b. Switching channel c off lowers its curve by dh, brand
+// queries by gamma[c] * dh (their noise held) and the log base by
+// b * gamma[c] * dh, so the channel's lift is its direct term plus
+//   exp(log_base[u,t]) * (1 - exp(-b * gamma[c] * dh[u,t]))
+// summed over the counted cells. The two likelihoods share no parameter: the
+// mediator equation is a linear regression on data (h is fixed per shape set).
+//
+// Calibration of a channel in med_c (ruling R21): its experiment enters as a
+// likelihood term normal(total cell iROAS | mean, sd), the total cell iROAS
+// being the model's lift over the experiment's cells (direct plus through
+// brand queries) over the spend removed. It is a term on a derived quantity,
+// so no Jacobian is added, and the channel keeps the default prior on iroas.
+// A channel in med_c without an experiment counts every UF and week of the
+// fit window, switched off in all of them. Channels outside med_c keep R20's
+// prior.
+//
 // Sampling coordinates: the data pin down the sales all media bring together
 // far better than its split across channels (spend of every channel follows
 // demand), so the sampler moves on the media total (sum of iroas x spend) and
@@ -41,8 +65,9 @@
 // times one coefficient per channel and UF, and the likelihood is summed over
 // UFs in parallel (reduce_sum), each UF's mean computed inside its slice.
 //
-// log_lik[t] is the log density of week t summed over UFs, for leave one week
-// out cross validation (stacking weights).
+// log_lik[t] is the log density of the sales of week t summed over UFs, for
+// leave one week out cross validation (stacking weights); the brand queries
+// equation does not enter it.
 functions {
   // UF weights of each channel: w = xbar (times exp(z * tau) when hier).
   matrix media_weights(matrix xbar, int hier, vector tau, array[] vector z) {
@@ -71,6 +96,21 @@ functions {
       g[c] = spend[c] * dot_product(w[c], cell_h[c]) / (dot_product(w[c], hsum[c]) * cell_spend[c]);
     }
     return g;
+  }
+
+  // Lift through brand queries over the cells first to first + n - 1 (sales
+  // units): the base with brand queries as observed minus the base with them
+  // lowered by gamma * dh, bg being b * gamma of the channel.
+  real med_lift(int first, int n, array[] int cell_u, array[] int cell_t, vector cell_dh,
+                vector alpha, vector season, array[] matrix ctrl_uf, vector ctrl_coef, real bg) {
+    real s = 0;
+    for (i in first:(first + n - 1)) {
+      int u = cell_u[i];
+      real lb = alpha[u] + season[cell_t[i]];
+      if (cols(ctrl_uf[u]) > 0) lb += ctrl_uf[u][cell_t[i]] * ctrl_coef;
+      s += exp(lb) * -expm1(-bg * cell_dh[i]);
+    }
+    return s;
   }
 
   // mean sales of UF u, by week
@@ -116,6 +156,15 @@ data {
   vector<lower=0>[C] prior_sd;
   matrix<lower=0>[C, U] cell_h;          // media curve on minus off, summed over the test weeks, by UF
   vector<lower=0>[C] cell_spend;         // spend removed in the test cells, sales units
+  int<lower=0, upper=1> med;             // brand queries mediate media (ruling R21)
+  int<lower=0, upper=P> med_p;           // brand queries among the controls (0 when med = 0)
+  int<lower=0, upper=C> M;               // channels in the brand queries equation
+  array[M] int<lower=1, upper=C> med_c;
+  int<lower=0> N_cell;                   // counted cells of the channels in med_c, channel by channel
+  array[C] int<lower=0> cell_n;          // counted cells of each channel (0 outside med_c)
+  array[N_cell] int<lower=1, upper=U> cell_u;
+  array[N_cell] int<lower=1, upper=T> cell_t;
+  vector<lower=0>[N_cell] cell_dh;       // media curve on minus off at the cell
   real<lower=1> nu;                     // Student-t degrees of freedom
   int<lower=1> grainsize;
 }
@@ -123,6 +172,19 @@ transformed data {
   array[U] matrix[T, P] ctrl_uf;         // controls of UF u, weeks x controls
   array[U] matrix[T, C] h_uf;            // media curves of UF u, weeks x channels
   matrix[C, U] hsum;                     // sum over weeks of h, by channel and UF
+  int D = 2 + K + H;
+  matrix[T, D] calendar = append_col(append_col(append_col(trend, fourier), holidays), promo);
+  array[C] int is_med = rep_array(0, C);
+  array[C] int cell_first;               // first cell of each channel
+  if (med && med_p == 0) reject("med = 1 needs brand queries among the controls (med_p)");
+  if (!med && M > 0) reject("channels in the brand queries equation need med = 1");
+  if (sum(cell_n) != N_cell) reject("cell_n must sum to N_cell");
+  for (m in 1:M) is_med[med_c[m]] = 1;
+  for (c in 1:C) {
+    if (!is_med[c] && cell_n[c] > 0) reject("only channels in med_c have counted cells");
+    if (c == 1) cell_first[c] = 1;
+    else cell_first[c] = cell_first[c - 1] + cell_n[c - 1];
+  }
   for (u in 1:U) {
     for (p in 1:P) ctrl_uf[u][, p] = ctrl[p][u]';
     for (c in 1:C) {
@@ -143,9 +205,15 @@ parameters {
   vector<lower=0>[hier ? C : 0] tau;
   array[hier ? C : 0] vector[hier ? U : 0] z;
   real<lower=0> sigma;
+  vector[med ? U : 0] bq_alpha;          // brand queries equation: UF levels
+  vector[med ? D : 0] bq_season;         // calendar coefficients
+  vector[M] gamma_m;                     // brand queries per unit of media curve, channels in med_c
+  vector<lower=0>[med] sigma_bq;
 }
 transformed parameters {
-  vector<lower=0>[C] iroas = media_total * media_share ./ spend;
+  vector<lower=0>[C] iroas = media_total * media_share ./ spend;  // direct iROAS over the fit window
+  vector[C] gamma = rep_vector(0, C);    // gamma_m by channel, 0 outside med_c
+  for (m in 1:M) gamma[med_c[m]] = gamma_m[m];
 }
 model {
   vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
@@ -155,6 +223,16 @@ model {
   vector[C] g = cell_ratio(w, hsum, cell_h, spend, cell_spend);
   target += reduce_sum(partial_sum, y, grainsize, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef,
                        size, sigma, nu);
+  if (med) {
+    vector[T] bq_cal = calendar * bq_season;
+    for (u in 1:U) {
+      target += normal_lpdf(ctrl[med_p][u]' | bq_alpha[u] + bq_cal + h_uf[u][, med_c] * gamma_m, sigma_bq[1]);
+    }
+    bq_alpha ~ normal(0, 1);
+    bq_season ~ normal(0, 1);
+    gamma_m ~ normal(0, 1);
+    sigma_bq ~ normal(0, 1);
+  }
 
   alpha ~ normal(log(size), 1);
   trend_coef ~ normal(0, 0.5);
@@ -164,8 +242,16 @@ model {
   ctrl_coef ~ normal(0, 1);
   target += (C - 1) * log(media_total);   // Jacobian of (total, share) to iroas
   for (c in 1:C) {
-    if (has_prior[c]) target += normal_lpdf(iroas[c] * g[c] | prior_mean[c], prior_sd[c]) + log(g[c]);
-    else target += lognormal_lpdf(iroas[c] | 0, 1);
+    if (has_prior[c] && is_med[c]) {
+      real lift = med_lift(cell_first[c], cell_n[c], cell_u, cell_t, cell_dh, alpha, season, ctrl_uf,
+                           ctrl_coef, ctrl_coef[med_p] * gamma[c]);
+      target += lognormal_lpdf(iroas[c] | 0, 1)
+                + normal_lpdf(iroas[c] * g[c] + lift / cell_spend[c] | prior_mean[c], prior_sd[c]);
+    } else if (has_prior[c]) {
+      target += normal_lpdf(iroas[c] * g[c] | prior_mean[c], prior_sd[c]) + log(g[c]);
+    } else {
+      target += lognormal_lpdf(iroas[c] | 0, 1);
+    }
   }
   if (hier) {
     tau ~ normal(0, 0.5);
@@ -176,20 +262,27 @@ model {
 generated quantities {
   vector[C] beta;                        // beta_c
   matrix[C, U] beta_u;                   // beta[c,u]
-  vector[C] iroas_cell;                  // iROAS over the experiment's cells (the fit window without one)
+  vector[C] iroas_cell;                  // iROAS over the experiment's cells (the fit window without one),
+                                         // total (through brand queries too) for channels in med_c
   vector[T] log_lik = rep_vector(0, T);  // by week, summed over UFs
   {
     matrix[C, U] w = media_weights(xbar, hier, tau, z);
     matrix[C, U] coef = media_coef(w, hsum, spend, iroas);
+    vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
+                       + promo * promo_coef;
     iroas_cell = iroas .* cell_ratio(w, hsum, cell_h, spend, cell_spend);
+    for (c in 1:C) {
+      if (is_med[c]) {
+        iroas_cell[c] += med_lift(cell_first[c], cell_n[c], cell_u, cell_t, cell_dh, alpha, season, ctrl_uf,
+                                  ctrl_coef, ctrl_coef[med_p] * gamma[c]) / cell_spend[c];
+      }
+    }
     for (c in 1:C) {
       vector[U] m = rep_vector(1, U);
       if (hier) m = exp(z[c] * tau[c]);
       beta[c] = iroas[c] * spend[c] / dot_product(xbar[c]' .* m, hsum[c]');
       beta_u[c] = beta[c] * m';
     }
-    vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
-                       + promo * promo_coef;
     for (u in 1:U) {
       vector[T] mu = uf_mean(u, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef);
       for (t in 1:T) log_lik[t] += student_t_lpdf(y[u][t] | nu, mu[t], sigma * size[u]);

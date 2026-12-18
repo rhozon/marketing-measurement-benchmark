@@ -171,6 +171,137 @@ test_that("test_roi_prior_pins_experiment_iroas_not_fit_window", {
   expect_equal(mean(draw_of(fit, "iroas_cell", "tv")), mean(cell), tolerance = 1e-3)
 })
 
+# Own-form panel with brand queries on the causal graph of Chen et al. (2018),
+# written out here: tv raises log brand queries through its media curve,
+# brand queries raise the log base, and search_brand spend follows brand
+# queries (it buys the brand searches) while acting on sales directly only.
+# Three UFs of different size. The true iROAS of a channel is computed by
+# intervention: the channel off in every week (the padding before the panel
+# kept), brand queries falling by what tv no longer drives (their noise held),
+# the base falling through them; lift over spend, summed over UFs.
+mediated_truth <- list(beta = c(tv = 2, social = 8, search_brand = 2), gamma_tv = 0.16, lambda = 0.4,
+                       size = c(AA = 1, BB = 0.6, CC = 0.35))
+
+sim_mediated <- function(seed = 41, n_weeks = 156, max_lag = 8L) {
+  set.seed(seed)
+  tr <- own_form_truth
+  mt <- mediated_truth
+  week <- seq(as.Date("2022-01-03"), by = 7, length.out = n_weeks)
+  years <- as.numeric(week - week[1]) / 365.25
+  trend <- as.numeric(week - mean(week)) / 365.25
+  curve <- function(x, c, pad) {
+    padded <- c(rep(pad, max_lag), x)
+    w <- tr$decay[c]^(0:max_lag)
+    w <- w / sum(w)
+    a <- vapply(seq_along(x), function(t) sum(w * padded[max_lag + t - 0:max_lag]), 0)
+    plogis(tr$slope[c] * (log(a + 1e-9) - log(tr$kappa[c])))
+  }
+  lift <- c(tv = 0, search_brand = 0)
+  spent <- c(tv = 0, search_brand = 0)
+  rows <- list()
+  for (u in names(mt$size)) {
+    s <- mt$size[[u]]
+    on <- function(level, sd) level * s * exp(sd * rnorm(n_weeks)) * (runif(n_weeks) > 0.2)
+    spend <- list(tv = on(7e5, 0.5), social = on(3.5e5, 0.4))
+    h <- list()
+    dh <- list()
+    xbar <- list()
+    for (ch in c("tv", "social")) {
+      c <- match(ch, tr$channel)
+      xbar[[ch]] <- mean(spend[[ch]])
+      xt <- spend[[ch]] / xbar[[ch]]
+      h[[ch]] <- curve(xt, c, mean(xt[1:13]))
+      dh[[ch]] <- h[[ch]] - curve(0 * xt, c, mean(xt[1:13]))
+    }
+    log_bq <- log(2e5 * s) + 0.15 * sin(2 * pi * years) + mt$gamma_tv * h$tv + 0.08 * rnorm(n_weeks)
+    base <- exp(log(5e7 * s) + 0.04 * trend + 0.10 * sin(2 * pi * years) + 0.05 * cos(2 * pi * years) +
+                  mt$lambda * (log_bq - mean(log_bq)))
+    spend$search_brand <- exp(log_bq) * exp(0.1 * rnorm(n_weeks)) * (runif(n_weeks) > 0.2)
+    xbar$search_brand <- mean(spend$search_brand)
+    xt <- spend$search_brand / xbar$search_brand
+    h$search_brand <- curve(xt, 3, mean(xt[1:13]))
+    dh$search_brand <- h$search_brand - curve(0 * xt, 3, mean(xt[1:13]))
+    direct <- lapply(names(h), function(ch) mt$beta[[ch]] * xbar[[ch]] * h[[ch]])
+    mu <- base + Reduce(`+`, direct)
+    rows[[u]] <- tibble::tibble(
+      uf = u, week = week, spend_tv = spend$tv, spend_social = spend$social,
+      spend_search_brand = spend$search_brand, brand_queries = exp(log_bq),
+      sales = mu + 0.01 * mean(base) * rt(n_weeks, df = 5), promo_depth = 0)
+    lift[["tv"]] <- lift[["tv"]] + sum(mt$beta[["tv"]] * xbar$tv * dh$tv +
+                                         base * (1 - exp(-mt$lambda * mt$gamma_tv * dh$tv)))
+    lift[["search_brand"]] <- lift[["search_brand"]] + sum(mt$beta[["search_brand"]] * xbar$search_brand *
+                                                             dh$search_brand)
+    spent <- spent + c(sum(spend$tv), sum(spend$search_brand))
+  }
+  list(panel = do.call(rbind, rows), iroas = lift / spent)
+}
+
+# The M5 fit (hierarchical, brand queries as control) on the mediated panel,
+# shared by tests.
+mediated_form <- local({
+  cache <- NULL
+  function() {
+    if (is.null(cache)) {
+      sim <- sim_mediated()
+      fit <- fit_mmm(sim$panel, mmm_spec(hier = TRUE, controls = "brand_queries"), shapes = true_shapes,
+                     chains = 4, threads = 1, seed = 7, fit_end = max(sim$panel$week))
+      cache <<- list(sim = sim, fit = fit)
+    }
+    cache
+  }
+})
+
+test_that("test_brand_queries_mediator_keeps_tv_effect", {
+  skip_if_no_cmdstan()
+  mf <- mediated_form()
+  window <- range(mf$sim$panel$week)
+  est <- mmm_iroas(mf$fit, mf$sim$panel, window, level = 0.90)
+  for (ch in c("tv", "search_brand")) {
+    e <- est[est$channel == ch, ]
+    t <- mf$sim$iroas[[ch]]
+    expect_true(e$lo <= t && t <= e$hi,
+                info = sprintf("%s: truth %.2f, M5 %.2f [%.2f, %.2f]", ch, t, e$value, e$lo, e$hi))
+  }
+  # tv has no experiment, so the model's own iroas_cell is its total over the
+  # fit window: it agrees with the R computation through the rebuilt base
+  expect_equal(mean(draw_of(mf$fit, "iroas_cell", "tv")), est$value[est$channel == "tv"], tolerance = 1e-3)
+})
+
+test_that("test_calibration_moves_mediated_channel_cell_iroas", {
+  skip_if_no_cmdstan()
+  mf <- mediated_form()
+  wk <- sort(unique(mf$sim$panel$week))
+  test <- list(channel = "tv", ufs = c("AA", "BB"), start = wk[79], end = wk[84])
+  free <- mean(mmm_cell_iroas(mf$fit, mf$sim$panel, test))
+  target <- free + 1
+  prior <- tibble::tibble(channel = "tv", mean = target, sd = 0.05, ufs = list(test$ufs),
+                          start = test$start, end = test$end)
+  fit <- fit_mmm(mf$sim$panel, mmm_spec(hier = TRUE, controls = "brand_queries", roi_prior = prior),
+                 shapes = true_shapes, chains = 4, threads = 1, seed = 8, fit_end = max(mf$sim$panel$week))
+  cal <- mean(draw_of(fit, "iroas_cell", "tv"))      # total cell iROAS, through brand queries
+  expect_lt(abs(cal - target), 0.5 * abs(free - target))
+  expect_equal(mean(mmm_cell_iroas(fit, mf$sim$panel, test)), cal, tolerance = 1e-3)
+})
+
+test_that("test_response_counts_brand_queries_path", {
+  skip_if_no_cmdstan()
+  mf <- mediated_form()
+  fit <- thin_fit(mf$fit, 400)
+  meta <- fit$meta
+  cols <- (length(meta$weeks) - 51L):length(meta$weeks) + meta$L   # the response's reference year
+  current <- vapply(seq_along(meta$channels), function(c) {
+    sum(meta$xbar[c, ] * rowSums(meta$x[[c]][, cols, drop = FALSE]))
+  }, numeric(1))
+  names(current) <- meta$channels
+  # what the budget split sees of tv: the response with tv minus without it
+  gain <- as.vector(mmm_response(fit, current) - mmm_response(fit, current[c("social", "search_brand")]))
+  # tv switched off in every week (its lags too), counted over the reference year
+  c <- match("tv", meta$channels)
+  on <- meta$x[[c]]
+  lost <- lost_sales(fit, c, on, 0 * on, cols, mf$sim$panel, meta$weeks)
+  expect_equal(gain, lost, tolerance = 1e-6)
+})
+
 test_that("test_watchdog_stops_long_fit", {
   skip_if_no_cmdstan()
   sim <- sim_own_form()
