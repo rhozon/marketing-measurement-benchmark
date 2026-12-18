@@ -1,5 +1,6 @@
 """Full world (Task 4): seven channels, traps, journeys, ghost holdout, messy
 campaign names and scenarios a to f, plus the pilot regression of ruling R24."""
+import copy
 import hashlib
 import itertools
 import json
@@ -12,6 +13,7 @@ import pyarrow.parquet as pq
 import pytest
 import yaml
 from scipy.optimize import least_squares
+from scipy.signal import lfilter
 
 from mixsim.anchors import ROOT, load_ufs
 from mixsim.interventions import GeoTest, Interventions
@@ -196,23 +198,96 @@ def _hill_max_rel_error(x: np.ndarray, y: np.ndarray) -> float:
     return float(np.max(np.abs(fit - y) / y))
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Spec 3.4 asks for a Hill misfit above 5%, but with the per-person Poisson-gamma saturation kept by "
-    "ruling R15 the 2024 tv curve is within 0.3% of a Hill curve (scenario e: 1.7%); needs a ruling"))
-def test_aggregate_shape_not_hill():
-    """Spec 3.4: the true E3 response of tv (expected 2024 sales with tv spend
-    scaled from 0 to 2 in every week, common random numbers, minus the sales
-    with tv at 0) is not a Hill curve: the best Hill fit misses some point of
-    the curve by more than 5%."""
+def _e3_hill_errors(channels: tuple[str, ...]) -> dict[str, float]:
+    """Static E3 curve of each channel (expected 2024 sales with its spend scaled
+    from 0 to 2 in every week, common random numbers, minus the sales at 0) and
+    the largest relative error of the best Hill curve through it. Recorded only
+    (ruling R25): over spend scale the response is near Hill."""
     depth = promo_depth(simulate(CFG, SEED).panel)
     xs = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
-    sales = []
-    for x in xs:
-        s = expected_sales(CFG, SEED, Interventions(spend_scale={"tv": float(x)}), depth)
-        sales.append(s.sales[s.week.dt.year == 2024].sum())
-    y = np.asarray(sales) - sales[0]
-    assert (np.diff(y) > 0).all()
-    assert _hill_max_rel_error(xs[1:], y[1:]) > 0.05
+    out = {}
+    for c in channels:
+        sales = []
+        for x in xs:
+            s = expected_sales(CFG, SEED, Interventions(spend_scale={c: float(x)}), depth)
+            sales.append(s.sales[s.week.dt.year == 2024].sum())
+        y = np.asarray(sales) - sales[0]
+        assert (np.diff(y) > 0).all(), c
+        out[c] = _hill_max_rel_error(xs[1:], y[1:])
+    return out
+
+
+OFF_FORM_UFS = ["SP", "MG", "BA", "RS", "PA"]
+UNITS = {"tv": "grp_tv", "video": "impr_video", "social": "impr_social"}
+IN_FORM_KERNELS = {
+    "tv": {"type": "exponential", "tau_weeks": 2.0, "max_lag": 13},
+    "video": {"type": "exponential", "tau_weeks": 1.0, "max_lag": 8},
+    "social": {"type": "exponential", "tau_weeks": 0.7, "max_lag": 4},
+}
+
+
+def _adstock_hill_misfit(x: np.ndarray, y: np.ndarray, burn: int = 13) -> float:
+    """Relative RMSE (RMSE / mean of y) of the best least-squares fit
+    y ~ beta x Hill(geometric adstock of x; decay, half-saturation, slope),
+    as in the pilot's off-form test (Task 2)."""
+    xs = x / x.mean()
+
+    def fit(theta):
+        decay, log_half, slope, log_beta = theta
+        stock = lfilter([1 - decay], [1, -decay], xs)
+        hill = stock**slope / (stock**slope + np.exp(log_half) ** slope)
+        return (np.exp(log_beta) * hill - y)[burn:]
+
+    best = np.inf
+    for decay in (0.1, 0.5, 0.85):
+        r = least_squares(fit, x0=[decay, 0.0, 1.0, np.log(2 * y.max())],
+                          bounds=([0.0, -6.0, 0.2, -np.inf], [0.99, 6.0, 6.0, np.inf]))
+        best = min(best, np.sqrt(np.mean(r.fun**2)))
+    return best / y[burn:].mean()
+
+
+def _in_form(cfg: dict) -> dict:
+    """The in-form control: exponential kernels (geometric adstock), no tv
+    spillover, no brand memory; the per-person saturation is unchanged."""
+    control = copy.deepcopy(cfg)
+    for c, kernel in IN_FORM_KERNELS.items():
+        control["channel_params"][c]["kernel"] = kernel
+    control["channel_params"]["tv"]["spillover"] = 0.0
+    control["brand_memory"]["driven_by"] = {}
+    return control
+
+
+def _off_form_misfits(panel: pd.DataFrame, cfg: dict) -> dict[str, float]:
+    """Mean adstock + Hill misfit over five UFs of each channel's noiseless
+    weekly contribution (expected orders minus the same with the channel off
+    in every week), fitted on its own bought units."""
+    ufs = list(panel.uf.unique())
+    rows = [ufs.index(u) for u in OFF_FORM_UFS]
+    on = expected_orders(cfg, SEED).orders.to_numpy().reshape(27, 209)
+    out = {}
+    for c, units in UNITS.items():
+        off = expected_orders(cfg, SEED, Interventions(channel_off={c: ALL_WEEKS})).orders.to_numpy().reshape(27, 209)
+        x = panel[units].to_numpy(float).reshape(27, 209)
+        out[c] = float(np.mean([_adstock_hill_misfit(x[r], (on - off)[r]) for r in rows]))
+    return out
+
+
+def test_aggregate_shape_not_hill(world):
+    """Spec 3.4 under rulings R15 and R25: the departures from geometric adstock
+    + Hill are in time (gamma kernels, tv spillover, brand memory), not in the
+    shape over spend scale. On the full world, adstock + Hill fitted to the
+    noiseless weekly contribution of tv, video and social misfits at least 5
+    times as much as an in-form control (same channel, exponential kernel, no
+    spillover, no memory). The static E3 Hill error is printed, not asserted."""
+    true = _off_form_misfits(world.panel, CFG)
+    control = _off_form_misfits(world.panel, _in_form(CFG))
+    e3 = _e3_hill_errors(("tv", "video"))
+    print("\noff-form misfit (relative RMSE, mean of 5 UFs), world / in-form control:")
+    for c in UNITS:
+        print(f"  {c}: {true[c]:.4f} / {control[c]:.4f} = {true[c] / control[c]:.1f}x")
+    print("static E3 Hill error (max relative):", {c: round(v, 4) for c, v in e3.items()})
+    for c in UNITS:
+        assert true[c] >= 5 * control[c], (c, true[c], control[c])
 
 
 def test_spillover_lifts_neighbors():
