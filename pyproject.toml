@@ -32,3 +32,4 @@ include = ["mixsim*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: long runs whose timings go to the ledger"]

@@ -3,7 +3,9 @@
 # index, calendar, UF adjacency) are real. All R$ are of the simulated world.
 #
 # load_config(path, scenario) merges `world` with `scenarios.<scenario>`: nested
-# mappings are merged key by key, lists and scalars are replaced.
+# mappings are merged key by key, lists and scalars are replaced. The `world`
+# block is also the schema: a scenario may only set keys that exist in it (plus
+# `description` and `checks`), so a typo raises instead of changing nothing.
 
 margin_rate: 0.25          # simulated gross margin, for incremental margin
 
@@ -16,7 +18,7 @@ world:
   active: [tv, video, social, retarget, search_generic, search_brand, affiliate]
 
   demand:
-    base_sales_2024: 2780000000.0   # R$, 2024 base demand at list price (no media, promotion or memory)
+    base_sales_2024: 2400000000.0   # R$, 2024 base demand at list price (no media, promotion or memory)
     aov: 650.0                      # R$ per order at list price
     aov_noise_sd: 0.03
     trend_per_year: 0.04
@@ -35,9 +37,22 @@ world:
       uf_share: 0.6
       effect: 0.10                  # base demand x (1 - 0.10 x intensity)
 
+  market:
+    # Person-level shopping state behind the journeys and behind the panel's
+    # closed forms for retargeting, generic search and affiliates. A share
+    # q = 14 x base orders per person of the people is in market each week; an
+    # in-market person buys 1/14 orders a week at base, so the base orders match.
+    in_market_per_base_order: 14.0
+    persistence: 0.7                # chance an in-market person is still in market next week
+    browse_visits_in_market: 2.0    # direct and organic visits per in-market person-week;
+                                    # the rest of visits.per_base_order goes to people out of market
+
   media:
-    budget_2024:                    # R$ 120 mi in 2024; search_brand is nominal (its spend is CPC x clicks)
-      tv: 36000000.0
+    plan: last_year                 # last_year: UF split from last year's sales, season from the same
+                                    # week last year; sales_forecast: both from this year's forecast (b)
+    flight_noise_scale: 1.0         # x flight noise_sd and dark_prob of every planned channel
+    budget_2024:                    # R$ 120 mi in 2024; search_brand and affiliate are nominal
+      tv: 36000000.0                # (their spend is CPC x clicks and commission x attributed sales)
       video: 14400000.0
       social: 18000000.0
       retarget: 9600000.0
@@ -45,6 +60,17 @@ world:
       search_brand: 9600000.0
       affiliate: 18000000.0
     growth: {2022: 0.86, 2023: 0.93, 2024: 1.0, 2025: 1.04}
+    competitor_reaction: 0.5        # planned weekly weight x (1 + 0.5 x last week's competitor intensity)
+    local_push:                     # planned spend x scale in these UFs and weeks, on top of the budget
+      - {ufs: [RS], start: "2024-06-03", end: "2024-06-24", scale: 1.6}   # after the floods
+    bursts:                         # national campaign bursts on dates, shared by the listed channels
+      channels: [tv, video]         # a list, or `all`
+      lift: 1.0                     # weight x (1 + lift) in burst weeks (coverage or touches for
+                                    # search_brand and affiliate, same yearly mean)
+      min_weight: 0.3               # calendar events that get a burst
+      pre_weeks: [1, 3]             # a burst runs from 1 to 3 weeks before the event week to that week
+      extra_per_year: 2             # other bursts at random weeks
+      extra_weeks: [2, 4]
 
   channel_params:
     tv:
@@ -55,6 +81,16 @@ world:
       spillover: 0.15               # own GRP + 0.15 x mean GRP of adjacent UFs
       kernel: {type: gamma, shape: 2, scale_weeks: 1.5, max_lag: 13}
       response: {a: 0.000036, b: 0.8, k: 0.6}
+      untracked_mult: 1.30
+    video:
+      buy: impressions
+      audience: {base: internet, share: 0.50}
+      price: {base: 22.0, event_premium: 0.30, noise_sd: 0.10}   # CPM, R$
+      flight: {peak: 1.2, noise_sd: 0.30, dark_prob: 0.05}
+      ctr: 0.002
+      kernel: {type: gamma, shape: 2, scale_weeks: 1.2, max_lag: 10}
+      response: {a: 0.00030, b: 1.0, k: 0.7}
+      untracked_mult: 1.20
     social:
       buy: impressions
       audience: {base: internet, share: 0.30}
@@ -64,6 +100,27 @@ world:
       kernel: {type: gamma, shape: 2, scale_weeks: 0.8, max_lag: 6}   # 74% of the weight in the first two weeks
       response: {a: 0.000234, b: 1.0, k: 0.8}
       untracked_mult: 1.15
+    retarget:
+      buy: retarget_impressions     # served to the people with a browsing visit last week
+      price: {base: 8.0, event_premium: 0.30, noise_sd: 0.10}    # CPM, R$
+      flight: {peak: 0.8, noise_sd: 0.20, dark_prob: 0.0}
+      ctr: 0.004
+      kernel: {type: exponential, tau_weeks: 0.3, max_lag: 0}    # the effect stays in the week
+      response: {a: 0.0048, b: 0.05, k: 1.0}
+      holdout: {share: 0.10, start: "2024-09-30", end: "2024-12-30"}   # ghost ads (A9), journey weeks
+      untracked_mult: 1.00
+    search_generic:
+      buy: generic_clicks           # planned budget; paid impressions = spend / CPC / CTR,
+                                    # reported spend = CPC x clicks
+      audience: {base: internet, share: 0.80}
+      price: {base: 1.10, event_premium: 0.30, noise_sd: 0.08}   # CPC, R$
+      flight: {peak: 0.8, noise_sd: 0.15, dark_prob: 0.0}
+      ctr: 0.04
+      in_market_weight: 150.0       # ad exposure of an in-market person relative to one out of market
+      conv_per_click: 0.04          # conversions the platform reports per click
+      kernel: {type: exponential, tau_weeks: 0.3, max_lag: 0}
+      response: {a: 0.0012, b: 0.6, k: 1.0}
+      untracked_mult: 0.75
     search_brand:
       buy: brand_clicks
       coverage: 0.80                # share of brand queries that show the paid ad
@@ -76,15 +133,23 @@ world:
       kernel: {type: exponential, tau_weeks: 0.3, max_lag: 2}
       response: {a: 0.00022, b: 1.0, k: 1.5}
       untracked_mult: 0.80
+    affiliate:
+      buy: commission               # spend = commission x attributed sales: follows sales
+      audience: {base: internet, share: 0.15}                     # cashback and coupon portal members
+      touches: {in_market: 1.5, out_of_market: 0.01}              # portal clicks to the site per member-week
+      commission: 0.07              # of the sales of members with a portal click in the week
+      kernel: {type: exponential, tau_weeks: 0.3, max_lag: 0}
+      response: {a: 0.0045, b: 0.8, k: 1.0}
+      untracked_mult: 0.80
 
   brand_queries:
     per_base_order: 12.0            # in-market searches per base order
     memory_lift: 0.3
     noise_sd: 0.05
-    driven_by: {tv: 0.0020}         # searches per person reached, x audience x response share
+    driven_by: {tv: 0.0020, video: 0.0008}   # searches per person reached, x audience x response share
   brand_memory:
     half_life_weeks: 13
-    driven_by: {tv: 1.0}
+    driven_by: {tv: 1.0, video: 0.5}
     sales_lift: 0.05                # base x (1 + 0.05 x memory)
   visits:
     per_base_order: 40.0            # direct and organic non-brand visits
@@ -92,25 +157,41 @@ world:
   tracking:
     # untracked share rises linearly by week, flat at `end` after rise_to; x channel untracked_mult
     untracked: {start: 0.25, end: 0.55, rise_from: "2022-01-03", rise_to: "2024-12-30"}
+    export_epsilon: null            # Laplace noise of scale 1/epsilon on exported platform conversions
+  response_form:
+    reach_threshold: {channels: [], power: 2, a_scale: 1.0}   # per-person effect a x a_scale (1 - exp(-b N))^power
+    synergy: {channels: [tv, search_brand], strength: 0.0}    # brand searchers sparked by tv respond
+                                                              # (1 + strength) times as much to the paid ad
+  journeys:
+    start: "2024-10-01"             # daily person-level journeys, Q4 2024
+    end: "2024-12-31"
+    order_value_sd: 0.5             # lognormal spread of one order's value around the UF-week mean
+    block_people: 100000            # people simulated at once (memory)
 
 scenarios:
   pilot:
-    description: "pilot: tv, social and brand search on 27 UFs, 209 weeks"
+    description: "pilot: tv, social and brand search on 27 UFs, 209 weeks; Task 4 additions off (ruling R24)"
     active: [tv, social, search_brand]
+    demand: {base_sales_2024: 2780000000.0}
+    media: {competitor_reaction: 0.0, local_push: [], bursts: {channels: []}}
   a:
     description: "base"
   b:
     description: "spend glued to demand, planned from the sales forecast"
-    media: {plan: sales_forecast, min_corr_spend_base_demand: 0.9}
+    media: {plan: sales_forecast, flight_noise_scale: 0.2, competitor_reaction: 0.0, bursts: {channels: []}}
+    checks: {min_corr_spend_base_demand: 0.9}
   c:
     description: "high collinearity: every channel on together in campaign weeks"
-    media: {bursts: all_channels_together, min_pairwise_spend_corr: 0.8}
+    media: {flight_noise_scale: 0.3, bursts: {channels: all, lift: 3.0, extra_per_year: 3}}
+    checks: {min_pairwise_spend_corr: 0.8}
   d:
     description: "strong signal loss and privacy noise"
     tracking: {untracked: {end: 0.80}, export_epsilon: 0.1}
   e:
     description: "response outside the models' form: reach threshold and strong tv x brand search synergy"
-    response_form: {reach_threshold: [tv, video], synergy: {channels: [tv, search_brand], strength: strong}}
+    response_form:
+      reach_threshold: {channels: [tv, video], power: 2, a_scale: 1.8}
+      synergy: {strength: 20.0}
   f:
     description: "small advertiser: 5 UFs and 2 years (104 weeks)"
     ufs: [SP, MG, PR, PE, PA]
