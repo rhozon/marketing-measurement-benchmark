@@ -6,6 +6,24 @@ FOURIER_PAIRS <- 3L
 STUDENT_NU <- 5
 FIT_TIME_LIMIT <- 30 * 60 # seconds; a CmdStan fit still running is killed (stop rule)
 
+# Shapes of the Stan MMMs (ruling R19), fixed here before any fit. Each
+# channel's adstock decay and Hill half saturation and slope take values on
+# this grid: the 10%, 50% and 90% quantiles of the priors the sampled model
+# used in pilot runs 1 and 2 (decay beta(2, 2): 0.20, 0.50, 0.80; half
+# saturation and slope lognormal(0, 0.5): 0.53, 1.00, 1.90, rounded to 0.5, 1
+# and 2). Every channel has the same 27 options.
+SHAPE_GRID <- list(decay = c(0.2, 0.5, 0.8), kappa = c(0.5, 1, 2), slope = c(0.5, 1, 2))
+SHAPE_START <- c(decay = 0.5, kappa = 1, slope = 1)   # where the search starts, every channel
+HOLDOUT_WEEKS <- 26L      # last weeks of the fit window, held out to rank shape sets
+MAX_SETS <- 5L            # cap on the shape sets fitted in Stan (ruling R19)
+N_SETS <- 2L              # shape sets fitted in Stan by default (K), from measured time
+DENSE_MAX_PARS <- 60L     # stage 2 uses a dense metric up to this many unconstrained parameters
+
+# Columns of the hidden state or truth. The shape ranking refuses a panel
+# that has any: estimators read observed data only.
+TRUTH_COLUMNS <- c("base_demand", "competitor_promo", "brand_memory", "channel_true", "expected_orders")
+TRUTH_PATTERN <- "^(true|truth)_|_(true|truth)$"
+
 #' Specification of a Stan MMM.
 #'
 #' hier = FALSE fits the panel summed over UFs (M3); hier = TRUE fits UFs with
@@ -53,7 +71,8 @@ wide <- function(d, v, ufs, weeks) {
   m
 }
 
-# Stan data and what iROAS and response need later.
+# Stan data (without the media curves, which depend on the shape set) and
+# what iROAS and response need later.
 mmm_data <- function(panel, spec, fit_end = FIT_END) {
   channels <- panel_channels(panel)
   d <- panel[panel$week <= as.Date(fit_end), ]
@@ -91,8 +110,8 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
   ps <- if (is.null(pr)) rep(1, length(channels)) else pr$sd[match(channels, pr$channel)]
   if (!is.null(pr) && !all(pr$channel %in% channels)) stop("roi_prior names channels not in the panel")
   stan <- list(
-    U = U, T = T, C = length(channels), L = L, hier = as.integer(spec$hier),
-    x = x, xbar = xbar / y_scale, spend = spend / y_scale,
+    U = U, T = T, C = length(channels), hier = as.integer(spec$hier),
+    xbar = xbar / y_scale, spend = spend / y_scale,
     y = lapply(seq_len(U), function(u) y[u, ]), size = rowMeans(y),
     trend = b$trend, K = ncol(b$fourier), fourier = b$fourier,
     H = ncol(b$holidays), holidays = b$holidays, promo = b$promo,
@@ -102,6 +121,201 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
   )
   list(stan = stan, meta = list(channels = channels, ufs = ufs, weeks = weeks, L = L,
                                 hier = spec$hier, xbar = xbar, pad = pad, x = x))
+}
+
+# Media curve of channel c at one shape (decay, kappa, slope): Hill saturation
+# of the geometric adstock (weights normalised to sum 1) of spend over its
+# mean, for every UF and week of the fit window, UF-major. mmm_iroas and
+# mmm_response compute the same curve from the shape columns of the draws.
+media_curve <- function(dat, c, decay, kappa, slope) {
+  L <- dat$meta$L
+  x <- dat$meta$x[[c]]
+  T <- ncol(x) - L
+  w <- decay^(0:L)
+  w <- w / sum(w)
+  a <- Reduce(`+`, lapply(0:L, function(l) w[l + 1] * x[, L + seq_len(T) - l, drop = FALSE]))
+  h <- stats::plogis(slope * (log(a + 1e-9) - log(kappa)))
+  as.vector(t(h))
+}
+
+# A shape set as a tibble (channel, decay, kappa, slope) in the panel's channel order.
+check_shapes <- function(shapes, channels) {
+  shapes <- tibble::as_tibble(shapes)
+  stopifnot(all(c("channel", "decay", "kappa", "slope") %in% names(shapes)))
+  if (!setequal(shapes$channel, channels)) stop("shapes must name every channel of the panel once")
+  shapes[match(channels, shapes$channel), c("channel", "decay", "kappa", "slope")]
+}
+
+shape_label <- function(shapes) {
+  paste(sprintf("%s %g/%g/%g", shapes$channel, shapes$decay, shapes$kappa, shapes$slope), collapse = "; ")
+}
+
+truth_columns_error <- function(found) {
+  stop(structure(class = c("truth_columns", "error", "condition"), list(
+    message = paste0("the shape ranking reads observed data only; the panel has truth columns: ",
+                     paste(found, collapse = ", ")),
+    call = NULL)))
+}
+
+#' Rank shape sets of a Stan MMM on held-out weeks (ruling R19).
+#'
+#' Observed data only: a panel with truth or hidden-state columns is an error.
+#' The last `holdout` weeks of the fit window are held out. For a shape set,
+#' a fast non-Bayesian fit of the model's mean (log base with UF levels,
+#' trend, Fourier terms, events, promotion and controls; one nonnegative media
+#' coefficient per channel, pooled over UFs) minimises the squared error over
+#' the earlier weeks, each UF's error relative to its mean sales; the set is
+#' scored by the root mean squared relative error on the held-out weeks.
+#'
+#' The full product of the grid (27 options per channel, 27^C sets) is too
+#' big, so the search is coordinate-wise: every channel starts at
+#' SHAPE_START; in each cycle each channel in turn tries its 27 options with
+#' the other channels fixed and keeps the best; cycles stop when one changes
+#' nothing, or after `max_cycles`. Returns every set evaluated, best first:
+#' `label`, `heldout_rmse` and `shapes` (a list of tibbles).
+rank_shapes <- function(panel, spec, fit_end = FIT_END, holdout = HOLDOUT_WEEKS, grid = SHAPE_GRID,
+                        max_cycles = 4L) {
+  found <- c(intersect(names(panel), TRUTH_COLUMNS), grep(TRUTH_PATTERN, names(panel), value = TRUE))
+  if (length(found) > 0) truth_columns_error(unique(found))
+  dat <- mmm_data(panel, spec, fit_end)
+  channels <- dat$meta$channels
+  C <- length(channels)
+  options <- expand.grid(decay = grid$decay, kappa = grid$kappa, slope = grid$slope)
+  start <- which(options$decay == SHAPE_START[["decay"]] & options$kappa == SHAPE_START[["kappa"]] &
+                   options$slope == SHAPE_START[["slope"]])
+  if (length(start) != 1) stop("SHAPE_START is not on the grid")
+  prep <- fast_prep(dat, holdout)
+  curves <- lapply(seq_len(C), function(c) {
+    w <- dat$stan$xbar[c, prep$uf_of]
+    lapply(seq_len(nrow(options)), function(j) {
+      w * media_curve(dat, c, options$decay[j], options$kappa[j], options$slope[j])
+    })
+  })
+  seen <- new.env(parent = emptyenv())
+  score <- function(idx) {
+    key <- paste(idx, collapse = "-")
+    if (is.null(seen[[key]])) {
+      M <- vapply(seq_len(C), function(c) curves[[c]][[idx[c]]], numeric(prep$N))
+      assign(key, fast_fit(prep, matrix(M, prep$N, C)), envir = seen)
+    }
+    seen[[key]]
+  }
+  cur <- rep(start, C)
+  score(cur)
+  cycles <- 0L
+  repeat {
+    cycles <- cycles + 1L
+    changed <- FALSE
+    for (c in seq_len(C)) {
+      errs <- vapply(seq_len(nrow(options)), function(j) {
+        idx <- cur
+        idx[c] <- j
+        score(idx)
+      }, numeric(1))
+      best <- which.min(errs)
+      if (errs[best] < errs[cur[c]] - 1e-12) {
+        cur[c] <- best
+        changed <- TRUE
+      }
+    }
+    if (!changed || cycles >= max_cycles) break
+  }
+  keys <- ls(seen)
+  rows <- lapply(keys, function(key) {
+    idx <- as.integer(strsplit(key, "-", fixed = TRUE)[[1]])
+    sh <- tibble::tibble(channel = channels, decay = options$decay[idx], kappa = options$kappa[idx],
+                         slope = options$slope[idx])
+    list(label = shape_label(sh), heldout_rmse = seen[[key]], shapes = sh)
+  })
+  out <- tibble::tibble(label = vapply(rows, `[[`, "", "label"),
+                        heldout_rmse = vapply(rows, `[[`, 0, "heldout_rmse"),
+                        shapes = lapply(rows, `[[`, "shapes"))
+  out <- out[order(out$heldout_rmse, out$label), ]
+  attr(out, "cycles") <- cycles
+  attr(out, "holdout_weeks") <- holdout
+  out
+}
+
+# Design of the fast fit: long (UF-major) response, UF of each row, base
+# design matrix and the train / held-out split by week.
+fast_prep <- function(dat, holdout) {
+  s <- dat$stan
+  U <- s$U
+  T <- s$T
+  if (holdout >= T - 26) stop("too few weeks before the held-out weeks")
+  uf_of <- rep(seq_len(U), each = T)
+  t_of <- rep(seq_len(T), times = U)
+  ctrl <- if (s$P > 0) vapply(s$ctrl, function(m) as.vector(t(m)), numeric(U * T)) else NULL
+  X <- cbind(diag(U)[uf_of, , drop = FALSE], s$trend[t_of], s$fourier[t_of, , drop = FALSE],
+             s$holidays[t_of, , drop = FALSE], s$promo[t_of], ctrl)
+  y <- unlist(s$y, use.names = FALSE)
+  train <- t_of <= T - holdout
+  X <- X[, colSums(X[train, , drop = FALSE]^2) > 0, drop = FALSE]  # terms absent before the held-out weeks
+  list(N = U * T, uf_of = uf_of, X = X, y = y, size = s$size[uf_of], train = train,
+       spend = s$spend)
+}
+
+# Fast fit at one shape set: M (N x C) is xbar times the media curve. Least
+# squares, each row's error over its UF's mean sales, with the media
+# coefficients kept nonnegative (Levenberg-Marquardt). Returns the
+# root mean squared relative error on the held-out weeks.
+fast_fit <- function(prep, M) {
+  tr <- prep$train
+  X <- prep$X[tr, , drop = FALSE]
+  y <- prep$y[tr]
+  s <- prep$size[tr]
+  Mt <- M[tr, , drop = FALSE]
+  k <- ncol(X)
+  C <- ncol(M)
+  b0 <- prep$spend / colSums(M)                    # every channel at iROAS 1
+  z <- log(pmax(y - as.vector(Mt %*% b0), 0.5 * y))
+  th0 <- qr.coef(qr(X), z)
+  th0[is.na(th0)] <- 0
+  resid <- function(p) {
+    (y - exp(as.vector(X %*% p[seq_len(k)])) - as.vector(Mt %*% p[k + seq_len(C)])) / s
+  }
+  # Levenberg-Marquardt steps, the media coefficients kept >= 0: a coefficient
+  # at 0 whose gradient points below 0 stays out of the step (active set)
+  p <- c(th0, b0)
+  r <- resid(p)
+  sse <- sum(r^2)
+  lambda <- 1e-3
+  for (it in seq_len(200)) {
+    e <- exp(as.vector(X %*% p[seq_len(k)]))
+    J <- cbind(X * (e / s), Mt / s)
+    A <- crossprod(J)
+    g <- as.vector(crossprod(J, r))
+    free <- c(rep(TRUE, k), p[k + seq_len(C)] > 0 | g[k + seq_len(C)] > 0)
+    Af <- A[free, free, drop = FALSE]
+    accepted <- FALSE
+    repeat {
+      step <- tryCatch(solve(Af + lambda * diag(diag(Af)), g[free]), error = function(e) NULL)
+      if (!is.null(step)) {
+        q <- p
+        q[free] <- p[free] + step
+        q[k + seq_len(C)] <- pmax(q[k + seq_len(C)], 0)
+        rq <- resid(q)
+        sq <- sum(rq^2)
+        if (is.finite(sq) && sq < sse) {
+          accepted <- TRUE
+          break
+        }
+      }
+      lambda <- lambda * 10
+      if (lambda > 1e10) break
+    }
+    if (!accepted) break
+    gain <- (sse - sq) / sse
+    p <- q
+    r <- rq
+    sse <- sq
+    lambda <- max(lambda / 10, 1e-9)
+    if (gain < 1e-9) break
+  }
+  ho <- !tr
+  r <- (prep$y[ho] - exp(as.vector(prep$X[ho, , drop = FALSE] %*% p[seq_len(k)])) -
+          as.vector(M[ho, , drop = FALSE] %*% p[k + seq_len(C)])) / prep$size[ho]
+  sqrt(mean(r^2))
 }
 
 # The compiled program. The source is copied to a user cache outside the repo
@@ -119,42 +333,117 @@ mmm_model <- function() {
   cmdstanr::cmdstan_model(dst, cpp_options = list(stan_threads = TRUE), quiet = TRUE)
 }
 
-#' Fit a Stan MMM (M3 to M6).
+#' Fit a Stan MMM (M3 to M6) with fixed shapes (ruling R19).
 #'
-#' Sampling settings (none changes the model):
-#' - chains start from Pathfinder draws (central values if Pathfinder fails);
-#' - warmup runs in two stages. Stage 1 (`pre_warmup` iterations, diagonal
-#'   metric, tree depth at most 6) only learns the scale of every parameter:
-#'   with the unit metric Stan starts from, the precisely known UF levels force
-#'   tiny steps and 1023 leapfrog steps per iteration for the first hundred
-#'   iterations. Stage 2 starts from stage 1's draws, metric and step size,
-#'   adapts a dense metric (base levels, media levels and shape parameters are
-#'   correlated) for `warmup` iterations and then samples;
-#' - `max_treedepth` bounds the leapfrog steps per iteration (2^depth - 1). A
-#'   hierarchical fit (27 UF levels per channel) needs 127 to 1023 steps per
-#'   iteration at about 10 ms a gradient, so it caps the depth at 7 and keeps
-#'   400 draws per chain, which bounds one fit at about 20 minutes on this
-#'   machine; a capped trajectory is still a valid NUTS draw, it only mixes
-#'   more slowly, which rhat and the ESS report;
-#' - adapt_delta is 0.9.
+#' `shapes` (a tibble channel, decay, kappa, slope) fixes one shape set;
+#' otherwise rank_shapes() ranks the grid on held-out weeks and the best
+#' `n_sets` sets (at most MAX_SETS) are fitted. Each set is one Stan fit with
+#' the base, the media coefficients and the noise sampled. The fits are
+#' combined by stacking weights on leave one week out predictive densities
+#' (PSIS, loo package): the draws are a mixture with a share of draws per set
+#' equal to its weight, and carry each set's shapes as constant columns.
+#'
+#' Returns an `mmm_fit`: `draws`, `spec`, `diag` (one row: worst rhat, worst
+#' ESS bulk and total divergences over the fits, their count and how many
+#' break the Task 12 rule), `stack` (one row per fit: shapes, held-out error,
+#' weight and diagnostics) and `ranking`.
+#'
+#' Sampling settings of each fit (none changes the model): chains start from
+#' Pathfinder draws (central values if Pathfinder fails); warmup in two
+#' stages, a diagonal metric for `pre_warmup` iterations and then `warmup`
+#' iterations started from stage 1's draws, metric and step size, with the
+#' metric `metric` (by default dense when the model has at most
+#' DENSE_MAX_PARS unconstrained parameters, diagonal otherwise: a dense
+#' metric estimated from a few hundred warmup draws of a model with more
+#' parameters than that is rank deficient and makes the steps tiny).
 #' A fit still running after `time_limit` seconds is killed by a watchdog
 #' process and fit_mmm() signals an error of class "mmm_timeout".
-fit_mmm <- function(panel, spec, chains = 4, warmup = 350, sampling = if (spec$hier) 400 else 1000,
-                    threads = 2, seed, fit_end = FIT_END, time_limit = FIT_TIME_LIMIT, pre_warmup = 150,
-                    max_treedepth = if (spec$hier) 7 else 10, adapt_delta = 0.9) {
+fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 1000, threads = 1, seed,
+                    fit_end = FIT_END, time_limit = FIT_TIME_LIMIT, pre_warmup = 150,
+                    max_treedepth = 10, adapt_delta = 0.95, shapes = NULL, n_sets = N_SETS,
+                    parallel_chains = chains, metric = NULL) {
+  if (n_sets > MAX_SETS) stop(sprintf("n_sets is %d: ruling R19 allows at most %d shape sets", n_sets, MAX_SETS))
+  if (n_sets < 1) stop("n_sets must be at least 1")
+  t0 <- proc.time()[["elapsed"]]
   dat <- mmm_data(panel, spec, fit_end)
+  channels <- dat$meta$channels
+  if (!is.null(shapes)) {
+    ranking <- NULL
+    sets <- tibble::tibble(label = shape_label(check_shapes(shapes, channels)), heldout_rmse = NA_real_,
+                           shapes = list(check_shapes(shapes, channels)))
+  } else {
+    ranking <- rank_shapes(panel, spec, fit_end)
+    sets <- ranking[seq_len(min(n_sets, nrow(ranking))), ]
+  }
+  rank_seconds <- proc.time()[["elapsed"]] - t0
   mod <- mmm_model()
+  fits <- lapply(seq_len(nrow(sets)), function(k) {
+    fit_one_set(mod, dat, spec, sets$shapes[[k]], seed = seed + k - 1, chains = chains,
+                parallel_chains = parallel_chains, warmup = warmup, sampling = sampling,
+                threads = threads, time_limit = time_limit, pre_warmup = pre_warmup,
+                max_treedepth = max_treedepth, adapt_delta = adapt_delta, metric = metric)
+  })
+  weights <- if (length(fits) == 1) 1 else {
+    as.numeric(loo::loo_model_weights(lapply(fits, `[[`, "loo"), method = "stacking"))
+  }
+  weights <- weights / sum(weights)
+  draws <- stack_draws(lapply(fits, `[[`, "draws"), weights, seed)
+  stack <- do.call(rbind, lapply(seq_along(fits), function(k) {
+    sh <- sets$shapes[[k]]
+    wide_shapes <- stats::setNames(as.list(c(sh$decay, sh$kappa, sh$slope)),
+                                   c(paste0("decay_", sh$channel), paste0("kappa_", sh$channel),
+                                     paste0("slope_", sh$channel)))
+    cbind(tibble::tibble(set = k, label = sets$label[k], heldout_rmse = sets$heldout_rmse[k],
+                         weight = weights[k]),
+          fits[[k]]$diag, tibble::as_tibble(wide_shapes))
+  }))
+  stack <- tibble::as_tibble(stack)
+  stack$failed <- task12_failed(stack)
+  diag <- tibble::tibble(
+    rhat_max = max(stack$rhat_max),
+    ess_bulk_min = min(stack$ess_bulk_min),
+    n_divergent = sum(stack$n_divergent),
+    seconds = proc.time()[["elapsed"]] - t0,
+    n_draws = sum(stack$n_draws),
+    n_max_treedepth = sum(stack$n_max_treedepth),
+    init = paste(unique(stack$init), collapse = ", "),
+    n_fits = nrow(stack),
+    n_fits_failed = sum(stack$failed),
+    max_divergent_share = max(stack$n_divergent / stack$n_draws),
+    rank_seconds = rank_seconds,
+    stan_seconds_max = max(stack$seconds)
+  )
+  structure(list(draws = draws, spec = spec, diag = diag, stack = stack, ranking = ranking,
+                 method = method_label(spec), channels = channels, meta = dat$meta, type = "stan",
+                 cache = new.env(parent = emptyenv())),
+            class = "mmm_fit")
+}
+
+# Task 12 failure rule for one Stan fit.
+task12_failed <- function(d) {
+  d$rhat_max > 1.01 | d$ess_bulk_min < 400 | d$n_divergent > 0.01 * d$n_draws
+}
+
+# One Stan fit at a fixed shape set: diagnostics (rhat and ESS bulk over every
+# quantity but log_lik), draws of the quantities iROAS and response need with
+# the shapes as constant columns, and the leave one week out loo object.
+fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, warmup, sampling, threads,
+                        time_limit, pre_warmup, max_treedepth, adapt_delta, metric = NULL) {
+  sdat <- dat$stan
+  sdat$h <- lapply(seq_along(dat$meta$channels), function(c) {
+    media_curve(dat, c, shapes$decay[c], shapes$kappa[c], shapes$slope[c])
+  })
   t0 <- proc.time()[["elapsed"]]
   dog <- start_watchdog(basename(mod$exe_file()), time_limit)
   on.exit(stop_watchdog(dog), add = TRUE)
   timeout <- function() {
     stop(structure(class = c("mmm_timeout", "error", "condition"), list(
-      message = sprintf("Stan fit (%s) killed by the watchdog after %.0f s", method_label(spec),
-                        proc.time()[["elapsed"]] - t0),
+      message = sprintf("Stan fit (%s, shapes %s) killed by the watchdog after %.0f s", method_label(spec),
+                        shape_label(shapes), proc.time()[["elapsed"]] - t0),
       call = NULL)))
   }
   run <- function(...) {
-    out <- tryCatch(mod$sample(data = dat$stan, chains = chains, parallel_chains = chains,
+    out <- tryCatch(mod$sample(data = sdat, chains = chains, parallel_chains = parallel_chains,
                                threads_per_chain = threads, seed = seed, refresh = 0,
                                show_messages = FALSE, show_exceptions = FALSE, ...),
                     error = function(e) e)
@@ -162,23 +451,34 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 350, sampling = if (spec$h
     if (inherits(out, "error")) stop(out)
     out
   }
-  init <- mmm_inits(mod, dat, chains, threads, seed)
+  init <- mmm_inits(mod, sdat, chains, threads * min(chains, parallel_chains), seed)  # paths in parallel
   if (file.exists(dog$flag)) timeout()
   stage1 <- run(iter_warmup = pre_warmup, iter_sampling = 10, init = init$init, metric = "diag_e",
                 max_treedepth = 6, adapt_delta = 0.8)
-  # A chain that failed in stage 1 (CmdStan rejected its initial value) is
-  # replaced by a finished one, so stage 2 always runs `chains` chains.
-  done <- which(stage1$return_codes() == 0)
-  if (length(done) == 0) stop("no chain finished the first warmup stage")
-  from <- done[(seq_len(chains) - 1) %% length(done) + 1]
-  last <- draws_to_inits(stage1, mod, match(from, done), last = TRUE)
-  fit <- run(iter_warmup = warmup, iter_sampling = sampling, init = last, metric = "dense_e",
-             inv_metric = stage1$inv_metric(matrix = TRUE)[match(from, done)],
-             step_size = stage1$metadata()$step_size_adaptation[match(from, done)], init_buffer = 25,
+  # A chain that failed in stage 1 (CmdStan rejected its initial value, or its
+  # output was not read back) is replaced by one with draws, so stage 2 always
+  # runs `chains` chains. Chains are counted as they appear in the draws.
+  lp1 <- posterior::as_draws_df(stage1$draws("lp__"))
+  ok <- sort(unique(lp1$.chain[is.finite(lp1$lp__)]))
+  metric1 <- stage1$inv_metric(matrix = TRUE)
+  step1 <- stage1$metadata()$step_size_adaptation
+  if (length(ok) == 0 || max(ok) > min(length(metric1), length(step1))) {
+    stop("no usable chain after the first warmup stage")
+  }
+  from <- ok[(seq_len(chains) - 1) %% length(ok) + 1]
+  last <- draws_to_inits(stage1, mod, from, last = TRUE)
+  if (is.null(metric)) metric <- if (length(diag(metric1[[1]])) <= DENSE_MAX_PARS) "dense_e" else "diag_e"
+  inv <- if (metric == "dense_e") metric1[from] else lapply(metric1[from], diag)
+  fit <- run(iter_warmup = warmup, iter_sampling = sampling, init = last, metric = metric,
+             inv_metric = inv, step_size = step1[from], init_buffer = 25,
              max_treedepth = max_treedepth, adapt_delta = adapt_delta)
   seconds <- proc.time()[["elapsed"]] - t0
   summ <- fit$summary(variables = NULL, "rhat", "ess_bulk")
+  summ <- summ[!startsWith(summ$variable, "log_lik"), ]
   sampler <- fit$diagnostic_summary(c("divergences", "treedepth"), quiet = TRUE)
+  ll <- posterior::as_draws_array(fit$draws("log_lik"))
+  ll <- unclass(ll)
+  lo <- suppressWarnings(loo::loo(ll, r_eff = loo::relative_eff(exp(ll))))
   diag <- tibble::tibble(
     rhat_max = max(summ$rhat, na.rm = TRUE),
     ess_bulk_min = min(summ$ess_bulk, na.rm = TRUE),
@@ -186,13 +486,38 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 350, sampling = if (spec$h
     seconds = seconds,
     n_draws = posterior::ndraws(fit$draws("lp__")),
     n_max_treedepth = sum(sampler$num_max_treedepth),
-    init = init$source
+    init = init$source,
+    metric = metric,
+    elpd_loo = lo$estimates["elpd_loo", "Estimate"],
+    pareto_k_over_0.7 = sum(loo::pareto_k_values(lo) > 0.7)
   )
-  draws <- posterior::as_draws_df(fit$draws(c("iroas", "beta", "decay", "kappa", "slope", "beta_u", "sigma")))
-  structure(list(draws = draws, spec = spec, diag = diag, method = method_label(spec),
-                 channels = dat$meta$channels, meta = dat$meta, type = "stan",
-                 cache = new.env(parent = emptyenv())),
-            class = "mmm_fit")
+  d <- posterior::as_draws_matrix(fit$draws(c("iroas", "beta", "beta_u", "sigma")))
+  d <- as.data.frame(unclass(d))
+  for (c in seq_along(dat$meta$channels)) {
+    d[[sprintf("decay[%d]", c)]] <- shapes$decay[c]
+    d[[sprintf("kappa[%d]", c)]] <- shapes$kappa[c]
+    d[[sprintf("slope[%d]", c)]] <- shapes$slope[c]
+  }
+  list(diag = diag, draws = d, loo = lo)
+}
+
+# Mixture of the fits' draws: as many draws as one fit has, a share
+# `weights[k]` (largest remainder) taken at random from fit k.
+stack_draws <- function(draws, weights, seed) {
+  n <- nrow(draws[[1]])
+  raw <- weights * n
+  take <- floor(raw)
+  short <- n - sum(take)
+  if (short > 0) {
+    extra <- order(raw - take, decreasing = TRUE)[seq_len(short)]
+    take[extra] <- take[extra] + 1
+  }
+  set.seed(seed)
+  parts <- lapply(seq_along(draws), function(k) {
+    if (take[k] == 0) return(NULL)
+    draws[[k]][sort(sample.int(nrow(draws[[k]]), take[k])), , drop = FALSE]
+  })
+  posterior::as_draws_df(do.call(rbind, parts))
 }
 
 # Watchdog: an R process that, after `limit` seconds, writes a flag file and
@@ -219,8 +544,8 @@ stop_watchdog <- function(dog) {
 # the order of the chains that finished). Each takes the draw with the highest
 # log density among the finite ones, or the last one (last = TRUE, for a chain
 # that carries on). The draws are read back from CSV with 6 significant
-# digits, so the shares are renormalised to sum to 1 and decay is kept off its
-# bounds: otherwise CmdStan rejects the initial value and the chain fails.
+# digits, so the shares are renormalised to sum to 1: otherwise CmdStan
+# rejects the initial value and the chain fails.
 draws_to_inits <- function(fit, mod, which, last = FALSE) {
   pars <- mod$variables()$parameters
   d <- posterior::as_draws_df(fit$draws())
@@ -238,7 +563,6 @@ draws_to_inits <- function(fit, mod, which, last = FALSE) {
     stats::setNames(lapply(keep, function(v) {
       x <- as.vector(posterior::draws_of(rv[[v]]))
       if (v == "media_share") x <- x / sum(x)
-      if (v == "decay") x <- pmin(pmax(x, 1e-6), 1 - 1e-6)
       dims <- pars[[v]]$dimensions
       if (length(dims) == 1 && dims[1] == 0) x[1] else array(x, dim = dim(rv[[v]]))
     }), keep)
@@ -246,11 +570,10 @@ draws_to_inits <- function(fit, mod, which, last = FALSE) {
 }
 
 # Initial values: the best draw of each Pathfinder path; if Pathfinder fails,
-# central values (base at the UF's mean sales, iROAS 1, mid shapes) with a
-# small jitter.
-mmm_inits <- function(mod, dat, chains, threads, seed) {
+# central values (base at the UF's mean sales, iROAS 1) with a small jitter.
+mmm_inits <- function(mod, sdat, chains, threads, seed) {
   pf <- tryCatch(
-    suppressWarnings(mod$pathfinder(data = dat$stan, seed = seed, num_paths = chains,
+    suppressWarnings(mod$pathfinder(data = sdat, seed = seed, num_paths = chains,
                                     psis_resample = FALSE, num_threads = threads, refresh = 0,
                                     show_messages = FALSE, show_exceptions = FALSE)),
     error = function(e) NULL)
@@ -258,19 +581,20 @@ mmm_inits <- function(mod, dat, chains, threads, seed) {
     init <- tryCatch(draws_to_inits(pf, mod, seq_len(chains)), error = function(e) NULL)
     if (!is.null(init)) return(list(init = init, source = "pathfinder"))
   }
-  s <- dat$stan
+  s <- sdat
   set.seed(seed)
   init <- lapply(seq_len(chains), function(i) {
     j <- function(n, sd = 0.05) stats::rnorm(n, 0, sd)
     list(alpha = log(s$size) - 0.1 + j(s$U), trend_coef = j(1), fourier_coef = j(s$K),
          holiday_coef = j(s$H), promo_coef = j(1), ctrl_coef = j(s$P),
          media_total = sum(s$spend), media_share = s$spend / sum(s$spend),
-         decay = rep(0.5, s$C) + j(s$C), kappa = exp(j(s$C, 0.2)), slope = exp(j(s$C, 0.2)), tau = rep(0.1, if (s$hier == 1) s$C else 0),
+         tau = rep(0.1, if (s$hier == 1) s$C else 0),
          z = lapply(seq_len(if (s$hier == 1) s$C else 0), function(c) j(s$U)),
          sigma = 0.05)
   })
   list(init = init, source = "central")
 }
+
 
 #' M1: log-log regression of national weekly sales on log(1 + spend) with
 #' trend, Fourier seasonality, calendar events and promotion depth, by lm.

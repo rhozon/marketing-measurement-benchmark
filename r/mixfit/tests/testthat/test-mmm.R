@@ -1,7 +1,9 @@
 # The Stan MMM against data drawn from its own generative form, written out
 # here independently of R/mmm.R: geometric adstock with weights normalised to
 # sum 1, Hill saturation on spend over its mean, Fourier seasonality and trend
-# in a log base, Student-t noise.
+# in a log base, Student-t noise. Since ruling R19 the adstock and Hill shapes
+# are fixed per fit (a grid ranked on held-out weeks, or shapes given), and
+# the fits of the best sets are combined by stacking weights.
 
 skip_if_no_cmdstan <- function() {
   skip_if_not_installed("cmdstanr")
@@ -53,12 +55,16 @@ sim_own_form <- function(seed = 31, n_weeks = 156, max_lag = 8L) {
   list(panel = panel, iroas = stats::setNames(iroas, tr$channel))
 }
 
+true_shapes <- tibble::tibble(channel = own_form_truth$channel, decay = own_form_truth$decay,
+                              kappa = own_form_truth$kappa, slope = own_form_truth$slope)
+
+# Grid ranking and three stacked fits on the own-form data, shared by tests.
 own_form <- local({
   cache <- NULL
   function() {
     if (is.null(cache)) {
       sim <- sim_own_form()
-      fit <- fit_mmm(sim$panel, mmm_spec(), chains = 4, threads = 1, seed = 1,
+      fit <- fit_mmm(sim$panel, mmm_spec(), n_sets = 3, chains = 4, threads = 1, seed = 1,
                      fit_end = max(sim$panel$week))
       cache <<- list(sim = sim, fit = fit)
     }
@@ -70,17 +76,49 @@ draw_of <- function(fit, name, channel) {
   fit$draws[[sprintf("%s[%d]", name, match(channel, fit$channels))]]
 }
 
-test_that("test_stan_recovers_own_form", {
+test_that("test_fixed_shape_fit_recovers_coefficients", {
   skip_if_no_cmdstan()
-  of <- own_form()
-  fit <- of$fit
+  sim <- sim_own_form()
+  fit <- fit_mmm(sim$panel, mmm_spec(), shapes = true_shapes, chains = 4, threads = 1, seed = 1,
+                 fit_end = max(sim$panel$week))
+  expect_equal(nrow(fit$stack), 1L)
+  expect_equal(fit$stack$weight, 1)
   expect_lt(fit$diag$rhat_max, 1.01)
+  expect_gte(fit$diag$ess_bulk_min, 400)
   expect_equal(fit$diag$n_divergent, 0)
+  expect_equal(draw_of(fit, "decay", "tv")[1], own_form_truth$decay[1])
   inside <- vapply(seq_along(own_form_truth$channel), function(i) {
     q <- stats::quantile(draw_of(fit, "beta", own_form_truth$channel[i]), c(0.05, 0.95))
     own_form_truth$beta[i] >= q[[1]] && own_form_truth$beta[i] <= q[[2]]
   }, logical(1))
   expect_equal(sum(inside), 3L, info = paste(own_form_truth$channel, inside, collapse = ", "))
+})
+
+test_that("test_stacking_weights_sum_to_one_and_k_capped", {
+  skip_if_no_cmdstan()
+  of <- own_form()
+  st <- of$fit$stack
+  expect_equal(nrow(st), 3L)
+  expect_true(all(st$weight >= 0))
+  expect_equal(sum(st$weight), 1, tolerance = 1e-8)
+  expect_equal(of$fit$diag$n_fits, 3L)
+  expect_equal(of$fit$diag$rhat_max, max(st$rhat_max))
+  expect_equal(of$fit$diag$ess_bulk_min, min(st$ess_bulk_min))
+  expect_equal(of$fit$diag$n_divergent, sum(st$n_divergent))
+  expect_equal(nrow(of$fit$draws), of$fit$stack$n_draws[1])  # as many draws as one fit
+  expect_error(fit_mmm(of$sim$panel, mmm_spec(), n_sets = 6, seed = 1, fit_end = max(of$sim$panel$week)),
+               "at most 5")
+})
+
+test_that("test_ranking_refuses_truth_columns", {
+  sim <- sim_own_form()
+  end <- max(sim$panel$week)
+  ranked <- rank_shapes(sim$panel, mmm_spec(), fit_end = end)
+  expect_true(all(diff(ranked$heldout_rmse) >= 0))
+  expect_gte(nrow(ranked), 27L)
+  bad <- sim$panel
+  bad$base_demand <- 1
+  expect_error(rank_shapes(bad, mmm_spec(), fit_end = end), class = "truth_columns")
 })
 
 test_that("test_roi_prior_moves_posterior", {

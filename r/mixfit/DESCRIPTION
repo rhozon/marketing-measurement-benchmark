@@ -13,6 +13,7 @@ Imports:
     augsynth,
     cmdstanr,
     jsonlite,
+    loo,
     nloptr,
     posterior,
     processx,

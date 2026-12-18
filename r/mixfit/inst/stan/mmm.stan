@@ -1,15 +1,18 @@
 // Marketing mix model: one program with switches (hier, controls, roi_prior).
 //
-// Sales in UF u and week t (UF-major long vectors, observation i = (u-1)*T + t):
-//   sales[u,t] = exp(log_base[u,t]) + sum_c beta[c,u] * xbar[c,u] * hill(adstock_geo(x[c,u,t]))
+// Sales in UF u and week t:
+//   sales[u,t] = exp(log_base[u,t]) + sum_c beta[c,u] * xbar[c,u] * h[c][u,t]
 //   log_base   = UF intercept + trend + Fourier(52, K pairs) + holidays + promo + controls
 // with Student-t errors whose scale is sigma times the UF's mean sales.
 //
-// x is spend over the UF's mean weekly spend of the channel (xbar), so the
-// half saturation kappa is in units of the usual pressure and saturation is
-// per head in every UF; beta is the sales one unit of mean spend brings at
-// full saturation, comparable across UFs. hier = 0: one beta per channel;
-// hier = 1: beta[c,u] = beta_c * exp(z[c,u] * tau_c).
+// h[c] is the channel's media curve, Hill saturation of the geometric adstock
+// of spend over the UF's mean weekly spend of the channel (xbar). Since ruling
+// R19 the adstock decay and the Hill half saturation and slope are not sampled:
+// R/mmm.R computes h for one fixed shape set (from a grid ranked on held-out
+// weeks) and passes it as data; several shape sets are fitted separately and
+// combined by stacking weights. beta is the sales one unit of mean spend
+// brings at full saturation, comparable across UFs. hier = 0: one beta per
+// channel; hier = 1: beta[c,u] = beta_c * exp(z[c,u] * tau_c).
 //
 // Each channel is parameterised by its iROAS over the fit window (incremental
 // sales over spend, both summed over UFs and weeks), so an experiment's ROI
@@ -23,28 +26,45 @@
 // log Jacobian of that map, (C - 1) log(total), is added to the target, so
 // the priors on iroas and the posterior are unchanged.
 //
-// Within-chain parallelism: reduce_sum over UFs for the likelihood. The
-// media terms are computed once per gradient for every UF, because beta needs
-// the saturation summed over all UFs.
+// Computation: the media term of UF u is h_uf[u] (weeks x channels, data)
+// times one coefficient per channel and UF, and the likelihood is summed over
+// UFs in parallel (reduce_sum), each UF's mean computed inside its slice.
+//
+// log_lik[t] is the log density of week t summed over UFs, for leave one week
+// out cross validation (stacking weights).
 functions {
-  // geometric adstock weights over lags 0..L, normalised to sum 1
-  vector adstock_weights(real decay, int L) {
-    vector[L + 1] w;
-    for (l in 0:L) w[l + 1] = decay ^ l;
-    return w / sum(w);
+  // Coefficient of channel c in UF u, so that the media term of UF u is
+  // h_uf[u] * coef[, u]: iroas[c] * spend[c] spread over UFs and weeks in
+  // proportion to w[c,u] * h, with w = xbar (times exp(z * tau) when hier).
+  matrix media_coef(matrix xbar, matrix hsum, vector spend, vector iroas, int hier, vector tau,
+                    array[] vector z) {
+    int C = rows(xbar);
+    int U = cols(xbar);
+    matrix[C, U] coef;
+    for (c in 1:C) {
+      row_vector[U] w = xbar[c];
+      if (hier) w = w .* exp(z[c] * tau[c])';
+      coef[c] = (iroas[c] * spend[c] / dot_product(w, hsum[c])) * w;
+    }
+    return coef;
   }
 
-  // Hill saturation z^s / (z^s + kappa^s), written as a logistic in log z
-  vector hill(vector z, real kappa, real slope) {
-    return inv_logit(slope * (log(z + 1e-9) - log(kappa)));
+  // mean sales of UF u, by week
+  vector uf_mean(int u, vector alpha, vector season, array[] matrix ctrl_uf, vector ctrl_coef,
+                 array[] matrix h_uf, matrix coef) {
+    vector[rows(season)] lb = alpha[u] + season;
+    if (cols(ctrl_uf[u]) > 0) lb += ctrl_uf[u] * ctrl_coef;
+    return exp(lb) + h_uf[u] * coef[, u];
   }
 
-  real partial_sum(array[] vector mu_slice, int start, int end,
-                   array[] vector y, vector size, real sigma, real nu) {
+  real partial_sum(array[] vector y_slice, int start, int end, vector alpha, vector season,
+                   array[] matrix ctrl_uf, vector ctrl_coef, array[] matrix h_uf, matrix coef,
+                   vector size, real sigma, real nu) {
     real lp = 0;
-    for (i in 1:size(mu_slice)) {
+    for (i in 1:size(y_slice)) {
       int u = start + i - 1;
-      lp += student_t_lpdf(y[u] | nu, mu_slice[i], sigma * size[u]);
+      lp += student_t_lpdf(y_slice[i] | nu, uf_mean(u, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef),
+                           sigma * size[u]);
     }
     return lp;
   }
@@ -53,9 +73,8 @@ data {
   int<lower=1> U;                        // UFs (1 for the national model)
   int<lower=1> T;                        // weeks in the fit window
   int<lower=1> C;                        // channels
-  int<lower=0> L;                        // max adstock lag
   int<lower=0, upper=1> hier;
-  array[C] matrix[U, T + L] x;           // spend / xbar; the first L columns pad the start
+  array[C] vector<lower=0>[U * T] h;     // media curve at the fixed shapes, UF-major
   matrix<lower=0>[C, U] xbar;            // mean weekly spend by channel and UF, sales units
   vector<lower=0>[C] spend;              // channel spend over the window, sales units
   array[U] vector[T] y;                  // sales, sales units
@@ -75,23 +94,16 @@ data {
   int<lower=1> grainsize;
 }
 transformed data {
-  int N = U * T;
-  array[N] int uf_of;
-  array[N] int t_of;
-  array[C] matrix[N, L + 1] xlag;        // xlag[c][i, l + 1] = x at lag l
-  matrix[N, P] ctrl_long;
+  array[U] matrix[T, P] ctrl_uf;         // controls of UF u, weeks x controls
+  array[U] matrix[T, C] h_uf;            // media curves of UF u, weeks x channels
+  matrix[C, U] hsum;                     // sum over weeks of h, by channel and UF
   for (u in 1:U) {
-    for (t in 1:T) {
-      int i = (u - 1) * T + t;
-      uf_of[i] = u;
-      t_of[i] = t;
-      for (c in 1:C) {
-        for (l in 0:L) xlag[c][i, l + 1] = x[c][u, L + t - l];
-      }
-      for (p in 1:P) ctrl_long[i, p] = ctrl[p][u, t];
+    for (p in 1:P) ctrl_uf[u][, p] = ctrl[p][u]';
+    for (c in 1:C) {
+      h_uf[u][, c] = h[c][((u - 1) * T + 1):(u * T)];
+      hsum[c, u] = sum(h_uf[u][, c]);
     }
   }
-  vector[U] log_size = log(size);
 }
 parameters {
   vector[U] alpha;
@@ -102,9 +114,6 @@ parameters {
   vector[P] ctrl_coef;
   real<lower=0> media_total;             // sum over channels of iroas x spend, sales units
   simplex[C] media_share;                // split of media_total across channels
-  vector<lower=0, upper=1>[C] decay;
-  vector<lower=0>[C] kappa;
-  vector<lower=0>[C] slope;
   vector<lower=0>[hier ? C : 0] tau;
   array[hier ? C : 0] vector[hier ? U : 0] z;
   real<lower=0> sigma;
@@ -115,19 +124,11 @@ transformed parameters {
 model {
   vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
                      + promo * promo_coef;
-  vector[N] mu = exp(alpha[uf_of] + season[t_of] + ctrl_long * ctrl_coef);
-  for (c in 1:C) {
-    vector[N] h = hill(xlag[c] * adstock_weights(decay[c], L), kappa[c], slope[c]);
-    vector[U] w = xbar[c]';
-    if (hier) w = w .* exp(z[c] * tau[c]);
-    vector[N] wh = w[uf_of] .* h;
-    mu += (iroas[c] * spend[c] / sum(wh)) * wh;
-  }
-  array[U] vector[T] mu_uf;
-  for (u in 1:U) mu_uf[u] = mu[((u - 1) * T + 1):(u * T)];
-  target += reduce_sum(partial_sum, mu_uf, grainsize, y, size, sigma, nu);
+  matrix[C, U] coef = media_coef(xbar, hsum, spend, iroas, hier, tau, z);
+  target += reduce_sum(partial_sum, y, grainsize, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef,
+                       size, sigma, nu);
 
-  alpha ~ normal(log_size, 1);
+  alpha ~ normal(log(size), 1);
   trend_coef ~ normal(0, 0.5);
   fourier_coef ~ normal(0, 0.5);
   holiday_coef ~ normal(0, 0.5);
@@ -138,9 +139,6 @@ model {
     if (has_prior[c]) target += normal_lpdf(iroas[c] | prior_mean[c], prior_sd[c]);
     else target += lognormal_lpdf(iroas[c] | 0, 1);
   }
-  decay ~ beta(2, 2);
-  kappa ~ lognormal(0, 0.5);
-  slope ~ lognormal(0, 0.5);
   if (hier) {
     tau ~ normal(0, 0.5);
     for (c in 1:C) z[c] ~ std_normal();
@@ -150,12 +148,20 @@ model {
 generated quantities {
   vector[C] beta;                        // beta_c
   matrix[C, U] beta_u;                   // beta[c,u]
-  for (c in 1:C) {
-    vector[N] h = hill(xlag[c] * adstock_weights(decay[c], L), kappa[c], slope[c]);
-    vector[U] m = rep_vector(1, U);
-    if (hier) m = exp(z[c] * tau[c]);
-    vector[U] w = xbar[c]' .* m;
-    beta[c] = iroas[c] * spend[c] / sum(w[uf_of] .* h);
-    beta_u[c] = beta[c] * m';
+  vector[T] log_lik = rep_vector(0, T);  // by week, summed over UFs
+  {
+    matrix[C, U] coef = media_coef(xbar, hsum, spend, iroas, hier, tau, z);
+    for (c in 1:C) {
+      vector[U] m = rep_vector(1, U);
+      if (hier) m = exp(z[c] * tau[c]);
+      beta[c] = iroas[c] * spend[c] / dot_product(xbar[c]' .* m, hsum[c]');
+      beta_u[c] = beta[c] * m';
+    }
+    vector[T] season = trend * trend_coef + fourier * fourier_coef + holidays * holiday_coef
+                       + promo * promo_coef;
+    for (u in 1:U) {
+      vector[T] mu = uf_mean(u, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef);
+      for (t in 1:T) log_lik[t] += student_t_lpdf(y[u][t] | nu, mu[t], sigma * size[u]);
+    }
   }
 }
