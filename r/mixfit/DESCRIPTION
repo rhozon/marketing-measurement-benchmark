@@ -15,6 +15,7 @@ Imports:
     jsonlite,
     loo,
     nloptr,
+    parallel,
     posterior,
     processx,
     ps,

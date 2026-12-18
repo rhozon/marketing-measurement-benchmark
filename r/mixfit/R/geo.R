@@ -1,5 +1,6 @@
 # Geo experiment analysis: G3 synthetic control (tidysynth) and G4 augmented
-# synthetic control (augsynth, ridge). Task 10 adds G1, G2, G5, G6.
+# synthetic control (augsynth, ridge). Task 10 adds G1, G2, G5, G6. The test
+# design (UF groups, the stratified draw, placebo power) is at the end.
 #
 # The test UFs are summed into one treated series; each series (treated and
 # every other UF as a donor) is divided by its pre-test mean, so donors of any
@@ -102,9 +103,7 @@ geo_sc <- function(panel, test, n_blocks = 10) {
 #' permutations of the residuals, for serial correlation.
 geo_asc <- function(panel, test, alpha = 0.05) {
   g <- geo_series(panel, test)
-  long <- g$long
-  long$treated <- as.integer(long$geo == "treated" & long$period >= min(g$post))
-  fit <- augsynth::augsynth(y ~ treated, geo, period, data = long, progfunc = "Ridge", scm = TRUE)
+  fit <- asc_fit(g)
   att <- stats::predict(fit, att = TRUE)
   est <- mean(att[g$post])
   ci <- conformal_constant_effect(fit, est, alpha)
@@ -112,6 +111,14 @@ geo_asc <- function(panel, test, alpha = 0.05) {
   ends <- gap_to_lift(g, ci * n_post)
   geo_est("G4", g, gap_to_lift(g, est * n_post), min(ends), max(ends),
           sprintf("augsynth ridge; conformal block CI; lambda %.3g", fit$lambda))
+}
+
+# augsynth on the series of geo_series: ridge outcome model on the synthetic
+# control weights (G4), or `progfunc = "None"` for plain synthetic control.
+asc_fit <- function(g, progfunc = "Ridge") {
+  long <- g$long
+  long$treated <- as.integer(long$geo == "treated" & long$period >= min(g$post))
+  augsynth::augsynth(y ~ treated, geo, period, data = long, progfunc = progfunc, scm = TRUE)
 }
 
 # Interval for a constant post-test effect h0 (per week, normalised units):
@@ -144,4 +151,277 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
     inside
   }
   c(bound(-1), bound(1))
+}
+
+# ---------------------------------------------------------------- test design
+#
+# Design of the geo tests on the pre-period of a world with no test running
+# (ruling R5): every function here refuses a panel with a week from
+# 2024-01-01 on. Treated UFs come from a seeded stratified draw under a
+# written rule (ruling R30), never by hand and never by search over sets:
+# - strata: the k-means groups of geo_groups;
+# - pool: every UF except `exclude`, the fixed `buffer` and the UFs whose share
+#   of pre-period sales is above `max_share` (those stay controls);
+# - allocation of n_treat to strata, by the pool UFs each stratum holds: one per
+#   stratum when n_treat >= k, then one at a time to the stratum furthest below
+#   its proportional share (ties: the larger stratum, then the lower group);
+#   below k, by proportional share alone. Within a stratum, uniform without
+#   replacement;
+# - with an adjacency (tv spills over to neighbours), the neighbours of the
+#   treated UFs that are not treated join the buffer: in neither arm;
+# - controls: every UF neither treated, excluded nor buffered. A draw with
+#   fewer than `min_donors` controls is drawn again.
+# Placebos re-draw the treated UFs under the same rule, so the null SD belongs
+# to the design, not to one set. Effects are in iROAS units: R$ of sales per
+# R$ of spend changed in the treated UFs and weeks.
+
+DESIGN_SEED <- 20261216
+PRE_END <- as.Date("2024-01-01")
+MIN_SPEND <- 1000   # R$; less spend changed in a cell gives no iROAS (Global Constraints)
+
+check_pre_period <- function(panel) {
+  if (any(as.Date(panel$week) >= PRE_END)) {
+    stop("geo design uses pre-period data only: the panel has weeks from ", PRE_END, " on")
+  }
+  invisible(panel)
+}
+
+# Integer seed of a named stream. R's generator draws the world-v1 sets;
+# Python applies the same rule with its own generator (they need not match).
+stream_seed <- function(seed, stream) {
+  code <- utf8ToInt(stream)
+  as.integer((seed + 7919 * sum(code * seq_along(code))) %% .Machine$integer.max)
+}
+
+# Evaluate `expr` under `seed`, leaving the session's random stream as it was.
+with_seed <- function(seed, expr) {
+  old <- if (exists(".Random.seed", globalenv(), inherits = FALSE)) get(".Random.seed", globalenv()) else NULL
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old, globalenv()))
+  set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+  expr
+}
+
+#' UF groups for the stratified draw: k-means (100 starts, seeded) on four
+#' standardised features of the pre-period, the first `n_pc` principal
+#' components of each UF's weekly sales over its mean (shape), the log of mean
+#' weekly sales (size) and the internet share. Groups are numbered by mean
+#' size, 1 the smallest.
+geo_groups <- function(panel_pre, k, n_pc = 2, seed = DESIGN_SEED) {
+  check_pre_period(panel_pre)
+  if (!"internet_share" %in% names(panel_pre)) {
+    stop("geo_groups needs the UFs' internet_share in the panel (the design world's controls.parquet)")
+  }
+  ufs <- sort(unique(panel_pre$uf))
+  weeks <- sort(unique(panel_pre$week))
+  y <- matrix(NA_real_, length(ufs), length(weeks))
+  y[cbind(match(panel_pre$uf, ufs), match(panel_pre$week, weeks))] <- panel_pre$sales
+  if (anyNA(y)) stop("geo_groups needs the sales of every UF in every week")
+  size <- rowMeans(y)
+  shape <- stats::prcomp(y / size)$x[, seq_len(n_pc), drop = FALSE]
+  net <- as.numeric(tapply(panel_pre$internet_share, panel_pre$uf, mean)[ufs])
+  x <- scale(cbind(shape, log(size), net))
+  x[, !is.finite(colSums(x))] <- 0   # a feature equal in every UF carries no information
+  km <- with_seed(stream_seed(seed, "geo_groups"), stats::kmeans(x, centers = k, nstart = 100, iter.max = 100))
+  rank <- order(order(tapply(log(size), km$cluster, mean)))
+  tibble::tibble(uf = ufs, group = rank[km$cluster])
+}
+
+#' The draw rule of a design (see the section header): strata from
+#' geo_groups, the pool, the fixed exclusions and buffer, the adjacency whose
+#' neighbours join the buffer (tv) and the minimum number of controls.
+geo_rule <- function(panel_pre, k = 3, max_share = 0.15, exclude = character(), buffer = character(),
+                     adjacency = NULL, min_donors = 8L, seed = DESIGN_SEED) {
+  check_pre_period(panel_pre)
+  groups <- geo_groups(panel_pre, k, seed = seed)
+  units <- groups$uf
+  unknown <- setdiff(c(exclude, buffer), units)
+  if (length(unknown)) stop("the rule names UFs not in the panel: ", paste(unknown, collapse = " "))
+  if (!is.null(adjacency) && length(setdiff(units, names(adjacency)))) {
+    stop("the adjacency lacks UFs: ", paste(setdiff(units, names(adjacency)), collapse = " "))
+  }
+  share <- stats::setNames(as.numeric(tapply(panel_pre$sales, panel_pre$uf, sum)[units]), units)
+  share <- share / sum(share)
+  capped <- sort(units[share > max_share])
+  list(units = units, strata = stats::setNames(groups$group, units), k = k, share = share,
+       max_share = max_share, capped = capped,
+       pool = sort(setdiff(units, c(capped, exclude, buffer))),
+       exclude = sort(as.character(exclude)), buffer = sort(as.character(buffer)),
+       adjacency = adjacency, min_donors = as.integer(min_donors))
+}
+
+# Treated UFs per stratum (see the section header); `sizes` named by group.
+allocate_strata <- function(sizes, n) {
+  if (n > sum(sizes)) stop("n_treat ", n, " is more than the ", sum(sizes), " UFs in the pool")
+  quota <- sizes / sum(sizes) * n
+  alloc <- stats::setNames(integer(length(sizes)), names(sizes))
+  if (n >= length(sizes)) alloc[] <- 1L
+  while (sum(alloc) < n) {
+    open <- which(alloc < sizes)
+    pick <- open[order(-(quota - alloc)[open], -sizes[open], as.integer(names(sizes))[open])[1]]
+    alloc[pick] <- alloc[pick] + 1L
+  }
+  alloc
+}
+
+# One draw under `rule` from the current random stream.
+draw_once <- function(rule, n_treat, max_tries = 10000L) {
+  strata <- rule$strata[rule$pool]
+  by_stratum <- split(names(strata), strata)
+  alloc <- allocate_strata(lengths(by_stratum), n_treat)
+  for (try in seq_len(max_tries)) {
+    treat <- sort(unlist(lapply(names(alloc), function(h) {
+      x <- by_stratum[[h]]
+      x[sample.int(length(x), alloc[[h]])]
+    }), use.names = FALSE))
+    spill <- if (is.null(rule$adjacency)) character() else
+      setdiff(unique(unlist(rule$adjacency[treat], use.names = FALSE)), c(treat, rule$exclude))
+    buffer <- sort(union(rule$buffer, spill))
+    control <- sort(setdiff(rule$units, c(treat, rule$exclude, buffer)))
+    if (length(control) >= rule$min_donors) {
+      return(list(treat = treat, control = control, buffer = buffer, tries = try))
+    }
+  }
+  stop("no draw of ", n_treat, " UFs left ", rule$min_donors, " controls in ", max_tries, " tries")
+}
+
+#' One draw of treated UFs under `rule`, from the stream `stream` of `seed`.
+#' Returns treat, control, buffer and the number of tries the draw took.
+geo_draw <- function(rule, n_treat, seed = DESIGN_SEED, stream = "geo_design", max_tries = 10000L) {
+  with_seed(stream_seed(seed, stream), draw_once(rule, n_treat, max_tries))
+}
+
+# Treated minus synthetic sales over a placebo window, in R$.
+placebo_gap <- function(d, panel, weeks, method) {
+  test <- list(test_id = "placebo", channel = NA_character_, ufs = d$treat, start = d$start,
+               end = d$start + 7 * (weeks - 1), scale = 0,
+               exclude_donors = setdiff(unique(panel$uf), c(d$treat, d$control)))
+  g <- geo_series(panel, test)
+  fit <- suppressMessages(asc_fit(g, progfunc = if (method == "asc") "Ridge" else "None"))
+  sum(stats::predict(fit, att = TRUE)[g$post]) * g$scale
+}
+
+#' Placebo tests on the pre-period: `n_sim` draws of `n_treat` UFs under
+#' `rule`, each fitted by `method` ("asc": augsynth ridge, the G4 estimator;
+#' "scm": augsynth without outcome model) over `weeks` weeks from `start`, or
+#' from a start drawn among the Mondays after a year of pre-test weeks when
+#' `start` is NULL. No test runs in these weeks, so every gap is estimation
+#' error. Returns one row per draw: start, end, treat, control, gap (treated
+#' minus synthetic, R$), sales and spend of every channel in the treated UFs
+#' and weeks. The draws are made before the fits, so `cl` (a parallel cluster
+#' with mixfit loaded) changes nothing but the time.
+geo_placebos <- function(panel_pre, n_treat, weeks, rule = geo_rule(panel_pre), method = c("asc", "scm"),
+                         n_sim = 300, start = NULL, seed = DESIGN_SEED, stream = "geo_null", cl = NULL) {
+  check_pre_period(panel_pre)
+  method <- match.arg(method)
+  all_weeks <- sort(unique(as.Date(panel_pre$week)))
+  if (is.null(start)) {
+    if (length(all_weeks) - weeks + 1 < 53) stop("the panel has no window of ", weeks, " weeks after a year")
+    starts <- all_weeks[53:(length(all_weeks) - weeks + 1)]
+  } else {
+    starts <- as.Date(start)
+    at <- match(starts, all_weeks)
+    if (is.na(at) || at + weeks - 1 > length(all_weeks)) {
+      stop("placebo window from ", starts, " for ", weeks, " weeks is not inside the pre-period panel")
+    }
+  }
+  draws <- with_seed(stream_seed(seed, sprintf("%s_n%d_w%d", stream, n_treat, weeks)), lapply(seq_len(n_sim), function(i) {
+    d <- draw_once(rule, n_treat)
+    d$start <- if (length(starts) == 1) starts else starts[sample.int(length(starts), 1)]
+    d
+  }))
+  gaps <- if (is.null(cl)) {
+    lapply(draws, placebo_gap, panel = panel_pre, weeks = weeks, method = method)
+  } else {
+    parallel::parLapply(cl, draws, placebo_gap, panel = panel_pre, weeks = weeks, method = method)
+  }
+  start_of <- as.Date(vapply(draws, function(d) format(d$start), ""))
+  cell_sum <- function(col) vapply(seq_along(draws), function(i) {
+    rows <- panel_pre$uf %in% draws[[i]]$treat & panel_pre$week >= start_of[i] &
+      panel_pre$week <= start_of[i] + 7 * (weeks - 1)
+    sum(panel_pre[[col]][rows])
+  }, numeric(1))
+  out <- tibble::tibble(sim = seq_len(n_sim), start = start_of, end = start_of + 7 * (weeks - 1),
+                        treat = lapply(draws, `[[`, "treat"), control = lapply(draws, `[[`, "control"),
+                        gap = unlist(gaps), sales = cell_sum("sales"))
+  for (col in grep("^spend_", names(panel_pre), value = TRUE)) out[[col]] <- cell_sum(col)
+  out
+}
+
+#' Placebo estimates in iROAS units for `channel`: each placebo's sales gap
+#' (sign as geo_series gives it for `scale`) over the channel's spend the test
+#' would change in its cells, |1 - scale| x spend. A cell changing less than
+#' R$ 1,000 gives NA (spend too small). One set of placebo fits serves every
+#' channel (ruling R31).
+placebo_iroas <- function(placebos, channel, scale = 0) {
+  col <- paste0("spend_", channel)
+  if (!col %in% names(placebos)) stop("the panel has no spend of channel ", channel)
+  changed <- abs(1 - scale) * placebos[[col]]
+  out <- (if (scale > 1) 1 else -1) * placebos$gap / changed
+  out[changed < MIN_SPEND] <- NA_real_
+  out
+}
+
+#' SD of the placebo iROAS estimates of a design: n_treat UFs drawn under
+#' `rule`, `weeks` weeks (from `start`, or random windows when NULL), channel
+#' spend times `scale`. Placebos with too little spend (NA) are left out. Give
+#' `placebos` (from geo_placebos) to reuse fits.
+geo_null_sd <- function(panel_pre, channel, n_treat, weeks, method = "asc", n_sim = 300,
+                        rule = geo_rule(panel_pre), start = NULL, scale = 0, placebos = NULL, ...) {
+  check_pre_period(panel_pre)
+  if (is.null(placebos)) placebos <- geo_placebos(panel_pre, n_treat, weeks, rule, method, n_sim, start, ...)
+  stats::sd(placebo_iroas(placebos, channel, scale), na.rm = TRUE)
+}
+
+#' Power of a test whose estimate is normal around `lift` with SD `null_sd`,
+#' two-sided at level `alpha` (the 1 - alpha interval excludes zero).
+geo_power <- function(null_sd, lift, alpha = 0.10) {
+  z <- stats::qnorm(1 - alpha / 2)
+  stats::pnorm(lift / null_sd - z) + stats::pnorm(-lift / null_sd - z)
+}
+
+#' Minimum detectable effect at `power`, two-sided at level `alpha`, in the
+#' units of `null_sd` (the far tail, below 1e-4 here, is left out).
+geo_mde <- function(null_sd, power = 0.80, alpha = 0.10) {
+  (stats::qnorm(1 - alpha / 2) + stats::qnorm(power)) * null_sd
+}
+
+#' Design of one geo test: the treated UFs drawn under the rule from stream
+#' `stream`, its controls and buffer, and the null SD, MDE and power of the
+#' rule from placebos in the same weeks a year earlier (start - 364 days, the
+#' same Mondays of the season), which the pre-period holds. `exclude`,
+#' `buffer` and `adjacency` build the default rule; pass `rule` for other
+#' settings. A tv design must have the adjacency (tv spills over). Returns
+#' treat, control, buffer, the window, null_sd and null_mean (iROAS units),
+#' null_sd_rel (gap over cell sales), mde, mde_rel, power_grid (power by lift
+#' in iROAS units) and the placebos.
+geo_design <- function(panel_pre, channel, n_treat, weeks, start, exclude = character(), buffer = character(),
+                       adjacency = NULL, scale = 0,
+                       rule = geo_rule(panel_pre, exclude = exclude, buffer = buffer, adjacency = adjacency),
+                       method = "asc", n_sim = 300, seed = DESIGN_SEED, stream = "geo_design",
+                       placebos = NULL, cl = NULL) {
+  check_pre_period(panel_pre)
+  if (!missing(rule) && (length(exclude) || length(buffer) || !is.null(adjacency))) {
+    stop("give exclude, buffer and adjacency through the rule when a rule is passed")
+  }
+  if (channel == "tv" && is.null(rule$adjacency)) {
+    stop("tv spills over to adjacent UFs: a tv design needs the UF adjacency for its buffer")
+  }
+  start <- as.Date(start)
+  d <- geo_draw(rule, n_treat, seed, stream)
+  if (is.null(placebos)) {
+    placebos <- geo_placebos(panel_pre, n_treat, weeks, rule, method, n_sim, start - 364, seed,
+                             paste0(stream, "_null"), cl)
+  }
+  iroas <- placebo_iroas(placebos, channel, scale)
+  rel <- placebos$gap / placebos$sales
+  null_sd <- stats::sd(iroas, na.rm = TRUE)
+  mde <- geo_mde(null_sd)
+  lift <- seq(0, 3 * mde, length.out = 31)
+  list(treat = d$treat, control = d$control, buffer = d$buffer, exclude = rule$exclude, draw_tries = d$tries,
+       channel = channel, scale = scale, n_treat = n_treat, weeks = weeks, start = start,
+       end = start + 7 * (weeks - 1), placebo_start = placebos$start[1], method = method,
+       n_sim = nrow(placebos), n_sim_spend_too_small = sum(is.na(iroas)),
+       null_sd = null_sd, null_mean = mean(iroas, na.rm = TRUE), null_sd_rel = stats::sd(rel),
+       mde = mde, mde_rel = geo_mde(stats::sd(rel)),
+       power_grid = tibble::tibble(lift = lift, power = geo_power(null_sd, lift)), placebos = placebos)
 }

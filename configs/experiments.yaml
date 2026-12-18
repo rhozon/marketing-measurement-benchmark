@@ -1,0 +1,303 @@
+# Geo experiments of world-v1 (Task 5). Written by r/design_tests.R: rerun it, do not edit by hand.
+# Designed on the design world (scenario a, seed 20261216, no test running, weeks before 2024-01-01;
+# ruling R5). Dates are week Mondays, inclusive, as mixsim's GeoTest reads them: a test whose last
+# Monday is 2024-04-08 runs through Sunday 2024-04-14. scale 0 switches the channel off, 1.5 is +50%.
+# ufs are treated, controls are the donors; exclude and buffer are in neither arm (exclude_donors is
+# their union, as mixfit's geo_series reads it). The rule (ruling R30) drew the three sets once with
+# R's generator from each test's stream of design_seed; Python applies the same rule with its own
+# generator (the two need not match).
+design_seed: 20261216
+design_world:
+  scenario: a
+  seed: 20261216
+  interventions: none
+  weeks_before: '2024-01-01'
+rule:
+  strata:
+    AC: 1
+    AL: 1
+    AM: 2
+    AP: 1
+    BA: 3
+    CE: 3
+    DF: 2
+    ES: 2
+    GO: 2
+    MA: 3
+    MG: 3
+    MS: 1
+    MT: 2
+    PA: 3
+    PB: 2
+    PE: 3
+    PI: 1
+    PR: 3
+    RJ: 2
+    RN: 1
+    RO: 2
+    RR: 1
+    RS: 3
+    SC: 2
+    SE: 1
+    SP: 3
+    TO: 1
+  k: 3
+  features: 'k-means (100 starts) on standardised pre-period features: 2 principal
+    components of weekly sales over the UF''s mean, log mean weekly sales, internet
+    share'
+  max_share: 0.15
+  capped:
+    - SP
+  pool:
+    - AC
+    - AL
+    - AM
+    - AP
+    - BA
+    - CE
+    - DF
+    - ES
+    - GO
+    - MA
+    - MG
+    - MS
+    - MT
+    - PA
+    - PB
+    - PE
+    - PI
+    - PR
+    - RJ
+    - RN
+    - RO
+    - RR
+    - RS
+    - SC
+    - SE
+    - TO
+  allocation: 'one treated UF per stratum when n_treat >= k, then one at a time to
+    the stratum furthest below its proportional share of the pool UFs (ties: larger
+    stratum, then lower group number); n_treat < k: by proportional share alone; within
+    a stratum uniform without replacement'
+  buffer_neighbors_of_treated: 'tests with buffer_rule neighbors_of_treated: non-treated
+    neighbours of the treated UFs are in neither arm'
+  adjacency: public/uf_adjacency.csv
+  min_donors: 8
+  max_tries: 10000
+  stream: 'each test draws from stream <stream> of the seed: design_seed for world-v1;
+    the Monte Carlo (Task 12) re-draws per rep from the rep seed'
+tests:
+  - test_id: T1
+    channel: search_brand
+    scale: 0.0
+    start: '2024-03-04'
+    end: '2024-04-08'
+    weeks: 6
+    n_treat: 6
+    ufs:
+      - BA
+      - ES
+      - PI
+      - PR
+      - RR
+      - SC
+    controls:
+      - AC
+      - AL
+      - AM
+      - AP
+      - CE
+      - DF
+      - GO
+      - MA
+      - MG
+      - MS
+      - MT
+      - PA
+      - PB
+      - PE
+      - RJ
+      - RN
+      - RO
+      - RS
+      - SE
+      - SP
+      - TO
+    exclude: []
+    buffer: []
+    exclude_donors: []
+    pool:
+      - AC
+      - AL
+      - AM
+      - AP
+      - BA
+      - CE
+      - DF
+      - ES
+      - GO
+      - MA
+      - MG
+      - MS
+      - MT
+      - PA
+      - PB
+      - PE
+      - PI
+      - PR
+      - RJ
+      - RN
+      - RO
+      - RR
+      - RS
+      - SC
+      - SE
+      - TO
+    buffer_rule: none
+    stream: geo_design_T1
+  - test_id: T2
+    channel: social
+    scale: 1.5
+    start: '2024-08-05'
+    end: '2024-09-23'
+    weeks: 8
+    n_treat: 10
+    ufs:
+      - AC
+      - AP
+      - CE
+      - GO
+      - MS
+      - MT
+      - PE
+      - PI
+      - PR
+      - RO
+    controls:
+      - AL
+      - AM
+      - BA
+      - DF
+      - ES
+      - MA
+      - MG
+      - PA
+      - PB
+      - RJ
+      - RN
+      - RR
+      - SC
+      - SE
+      - SP
+      - TO
+    exclude:
+      - RS
+    buffer: []
+    exclude_donors:
+      - RS
+    pool:
+      - AC
+      - AL
+      - AM
+      - AP
+      - BA
+      - CE
+      - DF
+      - ES
+      - GO
+      - MA
+      - MG
+      - MS
+      - MT
+      - PA
+      - PB
+      - PE
+      - PI
+      - PR
+      - RJ
+      - RN
+      - RO
+      - RR
+      - SC
+      - SE
+      - TO
+    buffer_rule: none
+    stream: geo_design_T2
+  - test_id: T3
+    channel: tv
+    scale: 0.0
+    start: '2024-10-07'
+    end: '2024-11-11'
+    weeks: 6
+    n_treat: 10
+    ufs:
+      - DF
+      - ES
+      - MA
+      - PB
+      - PE
+      - PI
+      - RN
+      - RS
+      - SE
+      - TO
+    controls:
+      - AC
+      - AM
+      - AP
+      - MS
+      - PR
+      - RO
+      - RR
+      - SP
+    exclude: []
+    buffer:
+      - AL
+      - BA
+      - CE
+      - GO
+      - MG
+      - MT
+      - PA
+      - RJ
+      - SC
+    exclude_donors:
+      - AL
+      - BA
+      - CE
+      - GO
+      - MG
+      - MT
+      - PA
+      - RJ
+      - SC
+    pool:
+      - AC
+      - AL
+      - AM
+      - AP
+      - BA
+      - CE
+      - DF
+      - ES
+      - GO
+      - MA
+      - MG
+      - MS
+      - MT
+      - PA
+      - PB
+      - PE
+      - PI
+      - PR
+      - RJ
+      - RN
+      - RO
+      - RR
+      - RS
+      - SC
+      - SE
+      - TO
+    buffer_rule: neighbors_of_treated
+    stream: geo_design_T3
+
