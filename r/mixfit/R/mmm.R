@@ -383,10 +383,7 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 1000, thre
                 threads = threads, time_limit = time_limit, pre_warmup = pre_warmup,
                 max_treedepth = max_treedepth, adapt_delta = adapt_delta, metric = metric)
   })
-  weights <- if (length(fits) == 1) 1 else {
-    as.numeric(loo::loo_model_weights(lapply(fits, `[[`, "loo"), method = "stacking"))
-  }
-  weights <- weights / sum(weights)
+  weights <- stack_weights(lapply(fits, `[[`, "loo"))
   draws <- stack_draws(lapply(fits, `[[`, "draws"), weights, seed)
   stack <- do.call(rbind, lapply(seq_along(fits), function(k) {
     sh <- sets$shapes[[k]]
@@ -485,6 +482,7 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     n_divergent = sum(sampler$num_divergent),
     seconds = seconds,
     n_draws = posterior::ndraws(fit$draws("lp__")),
+    n_chains = posterior::nchains(fit$draws("lp__")),
     n_max_treedepth = sum(sampler$num_max_treedepth),
     init = init$source,
     metric = metric,
@@ -501,10 +499,21 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
   list(diag = diag, draws = d, loo = lo)
 }
 
-# Mixture of the fits' draws: as many draws as one fit has, a share
+# Stacking weights of the fits from their pointwise (by week) leave one week
+# out elpd. Only the pointwise values are used, so a fit that lost a chain
+# (fewer draws) still enters; loo_model_weights() refuses lists whose loo
+# objects have different numbers of draws.
+stack_weights <- function(loos) {
+  if (length(loos) == 1) return(1)
+  lpd <- do.call(cbind, lapply(loos, function(l) l$pointwise[, "elpd_loo"]))
+  w <- as.numeric(loo::stacking_weights(lpd))
+  w / sum(w)
+}
+
+# Mixture of the fits' draws: as many draws as the smallest fit has, a share
 # `weights[k]` (largest remainder) taken at random from fit k.
 stack_draws <- function(draws, weights, seed) {
-  n <- nrow(draws[[1]])
+  n <- min(vapply(draws, nrow, integer(1)))
   raw <- weights * n
   take <- floor(raw)
   short <- n - sum(take)

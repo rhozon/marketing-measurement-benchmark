@@ -6,7 +6,7 @@
 #'
 #' `current` is a named vector of annual spend by channel. SLSQP (nloptr) on
 #' spend multipliers with numerical gradients, over `n_draws` posterior draws
-#' taken evenly from the fit.
+#' taken evenly from the fit, from several starts (split_budget).
 optimize_budget <- function(fit, current, total, max_change = 0.30, tv_min = 0,
                             objective = c("mean", "p20"), n_draws = 500) {
   objective <- match.arg(objective)
@@ -26,13 +26,42 @@ optimize_budget <- function(fit, current, total, max_change = 0.30, tv_min = 0,
     r <- mmm_response(sub, stats::setNames(m * current, names(current)))
     if (objective == "mean") mean(r) else stats::quantile(r, 0.2, names = FALSE)
   }
-  x0 <- pmin(pmax(rep(total / sum(current), length(current)), lower), upper)
-  res <- nloptr::slsqp(
-    x0, function(m) -value(m) / 1e6, lower = lower, upper = upper,
-    heq = function(m) sum(m * current) / total - 1,
-    control = list(xtol_rel = 1e-6, maxeval = 500)
-  )
-  tibble::tibble(channel = names(current), spend = as.numeric(res$par * current))
+  m <- split_budget(value, current, total, lower, upper)
+  tibble::tibble(channel = names(current), spend = as.numeric(m * current))
+}
+
+# Spend multipliers m (lower <= m <= upper, sum(m * current) = total) that
+# maximise value(m). The solver runs from the even split and from one start per
+# channel tilted towards that channel; the best feasible result wins, the
+# starts included. One start is not enough: on the rep 0 M3 response of the
+# third pilot run SLSQP evaluated the optimum and still returned its start.
+split_budget <- function(value, current, total, lower, upper, solver = slsqp_solver) {
+  k <- length(current)
+  feasible <- function(m) {
+    all(m >= lower - 1e-9 & m <= upper + 1e-9) && abs(sum(m * current) / total - 1) < 1e-6
+  }
+  # move m along d (weights summing to 0 in spend) until a bound, then stop halfway
+  tilt <- function(m, j) {
+    d <- -current / sum(current[-j]) / current
+    d[j] <- 1 / current[j]
+    d <- d * current[j]                       # +1 in multiplier j, spend balanced by the others
+    room <- ifelse(d > 0, (upper - m) / d, ifelse(d < 0, (lower - m) / d, Inf))
+    m + 0.5 * max(0, min(room)) * d
+  }
+  x0 <- pmin(pmax(rep(total / sum(current), k), lower), upper)
+  starts <- c(list(x0), lapply(seq_len(k), function(j) tilt(x0, j)))
+  scale <- abs(value(x0)) + 1                 # objective near -1 at the even split
+  fn <- function(m) -value(m) / scale
+  heq <- function(m) sum(m * current) / total - 1
+  cand <- c(starts, lapply(starts, function(s) solver(s, fn, lower, upper, heq)))
+  cand <- Filter(feasible, cand)
+  vals <- vapply(cand, value, numeric(1))
+  cand[[which.max(vals)]]
+}
+
+slsqp_solver <- function(x0, fn, lower, upper, heq) {
+  nloptr::slsqp(x0, fn, lower = lower, upper = upper, heq = heq,
+                control = list(xtol_rel = 1e-6, maxeval = 500))$par
 }
 
 # The fit with n draws taken evenly, and an empty response cache.

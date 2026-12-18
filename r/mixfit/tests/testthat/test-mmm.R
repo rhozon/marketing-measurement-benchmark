@@ -143,3 +143,17 @@ test_that("test_watchdog_stops_long_fit", {
   expect_length(ps::ps_children(ps::ps_handle(), recursive = TRUE) |>
                   Filter(f = function(k) isTRUE(tryCatch(grepl("^mmm", ps::ps_name(k)), error = function(e) FALSE))), 0)
 })
+
+test_that("test_stacking_works_when_a_fit_lost_a_chain", {
+  # a fit whose stage 2 lost a chain has fewer draws; stacking needs only the
+  # pointwise elpd by week, so the weights must still come out
+  set.seed(4)
+  ll <- function(S, shift) matrix(stats::rnorm(S * 40, -1 - shift, 0.1), S, 40)
+  loos <- list(suppressWarnings(loo::loo(ll(4000, 0))), suppressWarnings(loo::loo(ll(3000, 0.2))))
+  w <- stack_weights(loos)
+  expect_length(w, 2L)
+  expect_equal(sum(w), 1, tolerance = 1e-8)
+  expect_gt(w[1], w[2])
+  d <- stack_draws(list(data.frame(a = 1:4000), data.frame(a = -(1:3000))), c(0.3, 0.7), seed = 1)
+  expect_equal(nrow(d), 3000L)
+})
