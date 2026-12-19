@@ -15,6 +15,7 @@ Imports:
     cmdstanr,
     jsonlite,
     loo,
+    nnet,
     nloptr,
     parallel,
     posterior,

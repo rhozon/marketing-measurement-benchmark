@@ -28,7 +28,7 @@ dependencies = [
 dev = ["pytest"]
 
 [tool.setuptools.packages.find]
-include = ["mixsim*", "mixraw*"]
+include = ["mixsim*", "mixraw*", "mixclass*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
