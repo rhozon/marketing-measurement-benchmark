@@ -1,0 +1,43 @@
+Type: project
+Description: R environment of the marketing measurement benchmark. renv snapshots
+    (snapshot.type explicit) the packages listed here and their dependencies: the
+    inference stack installed in Task 1 and what the scripts in r/ and the mixfit
+    package (r/mixfit) use.
+Imports:
+    arrow,
+    augsynth,
+    bayesplot,
+    brms,
+    CausalImpact,
+    changepoint,
+    ChannelAttribution,
+    cmdstanr,
+    DBI,
+    duckdb,
+    fable,
+    feasts,
+    httr2,
+    jsonlite,
+    loo,
+    mirai,
+    nanonext,
+    nloptr,
+    nnet,
+    pkgload,
+    pointblank,
+    readr,
+    posterior,
+    processx,
+    ps,
+    renv,
+    reticulate,
+    Robyn,
+    rstan,
+    SBC,
+    synthdid,
+    tarchetypes,
+    targets,
+    testthat,
+    tibble,
+    tidysynth,
+    yaml

@@ -11,12 +11,16 @@ Roxygen: list(markdown = TRUE)
 Imports:
     arrow,
     augsynth,
+    brms,
     changepoint,
+    ChannelAttribution,
     cmdstanr,
+    DBI,
+    duckdb,
     jsonlite,
     loo,
-    nnet,
     nloptr,
+    nnet,
     parallel,
     posterior,
     processx,
@@ -26,6 +30,5 @@ Imports:
     tidysynth,
     tools
 Suggests:
-    DBI,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

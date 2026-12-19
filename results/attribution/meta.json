@@ -1,0 +1,472 @@
+{
+  "methods": {
+    "A1": "last click",
+    "A2": "first click",
+    "A3": "linear",
+    "A4": "time decay (half-life 7 days)",
+    "A5": "position 40/20/40",
+    "A6": "Markov order 1, removal effects (ChannelAttribution)",
+    "A7": "exact Shapley on path-level conversion rates",
+    "A8": "touchpoint conversion model, brms bernoulli with UF intercepts",
+    "A9": "ghost-ads holdout, retargeting"
+  },
+  "seed": 20261219,
+  "lookback_days": 30,
+  "k": 50,
+  "epsilons": ["Inf", "1", "0.1"],
+  "noise_draws": 20,
+  "bootstrap": 200,
+  "a8": {
+    "chains": 4,
+    "iter": 1000,
+    "ratio": 4
+  },
+  "quick": false,
+  "heavy_loss": 0.7,
+  "served_retarget_impressions_per_sample": 3578573.98624429,
+  "arms": {
+    "none": {
+      "arm": "none",
+      "events": 39040207,
+      "people": 1856406,
+      "journeys": 1871285,
+      "converted_journeys": 14879,
+      "converted_with_touch": 13905,
+      "touches": 15899379,
+      "paths": 40921,
+      "channel_sets": 127,
+      "ghost_scale": 1,
+      "people_by_channel": {
+        "conv_with_touch": {
+          "tv": 9118,
+          "video": 2772,
+          "social": 2942,
+          "retarget": 6353,
+          "search_generic": 7852,
+          "search_brand": 6442,
+          "affiliate": 1370
+        },
+        "journeys_with_touch": {
+          "tv": 1502246,
+          "video": 416284,
+          "social": 389553,
+          "retarget": 93108,
+          "search_generic": 166872,
+          "search_brand": 25964,
+          "affiliate": 15731
+        }
+      },
+      "ghost_cells": [
+        {
+          "group": "served",
+          "n": 249713,
+          "purchases": 5955,
+          "purchases2": 6365
+        },
+        {
+          "group": "held_out",
+          "n": 27545,
+          "purchases": 645,
+          "purchases2": 691
+        }
+      ],
+      "keep": 1,
+      "A6_simulation": {
+        "tv": 0.796470588235294,
+        "video": 0.238823529411765,
+        "social": 0.320392156862745,
+        "retarget": 0.405882352941176,
+        "search_generic": 0.386274509803922,
+        "search_brand": 0.242745098039216,
+        "affiliate": 0.0964705882352941
+      },
+      "A8_fit": {
+        "runtime_s": 3558.61,
+        "n_journeys": 1871285,
+        "n_fit": 59390,
+        "n_fit_conv": 11878,
+        "n_fit_null": 47512,
+        "null_weight": 31.257892742886,
+        "max_rhat": 1.02524908059969,
+        "divergences": 0,
+        "draws": 200,
+        "chains": 4,
+        "iter": 1000,
+        "channels": ["tv", "video", "social", "retarget", "search_generic", "search_brand", "affiliate"]
+      },
+      "A8_calibration": {
+        "slope": 1.03362721666274,
+        "slope_lo": 0.956989242114688,
+        "slope_hi": 1.11026519121079,
+        "intercept": 0.141053114436458,
+        "n_holdout": 15005,
+        "n_holdout_conv": 3001
+      },
+      "removal_effects": {
+        "tv": 0.78846516135381,
+        "video": 0.249539577194888,
+        "social": 0.315727899133436,
+        "retarget": 0.377572997945038,
+        "search_generic": 0.387408470023503,
+        "search_brand": 0.240709909369325,
+        "affiliate": 0.10645791053042
+      },
+      "suppressed": {
+        "eps=Inf": {
+          "paths": {
+            "cells": 40353,
+            "people": 81384
+          },
+          "sets": {
+            "cells": 34,
+            "people": 806
+          },
+          "paths_kept": 568,
+          "conversions_kept_paths": 6653,
+          "sets_kept": 93,
+          "conversions_kept_sets": 13683
+        },
+        "eps=1": {
+          "paths": {
+            "cells": 40353,
+            "people": 81384
+          },
+          "sets": {
+            "cells": 34,
+            "people": 806
+          },
+          "paths_kept": 568,
+          "conversions_kept_paths": 6804,
+          "sets_kept": 93,
+          "conversions_kept_sets": 13699
+        },
+        "eps=0.1": {
+          "paths": {
+            "cells": 40353,
+            "people": 81384
+          },
+          "sets": {
+            "cells": 34,
+            "people": 806
+          },
+          "paths_kept": 568,
+          "conversions_kept_paths": 8689,
+          "sets_kept": 93,
+          "conversions_kept_sets": 13647
+        }
+      },
+      "runtime_s": {
+        "journeys": 77.49,
+        "A1": 0.680000000000007,
+        "A2": 0.890000000000015,
+        "A3": 1.03999999999999,
+        "A4": 1.21000000000001,
+        "A5": 1.13,
+        "A6": 43.62,
+        "A7": 0.70999999999998,
+        "A8": 3558.93,
+        "A9": 0.0199999999999818,
+        "releases": 5.92000000000007
+      },
+      "panel_over_journey_impressions": 1.00484877914009
+    },
+    "observed": {
+      "arm": "observed",
+      "events": 12760840,
+      "people": 767929,
+      "journeys": 774796,
+      "converted_journeys": 6867,
+      "converted_with_touch": 6170,
+      "touches": 4979729,
+      "paths": 17571,
+      "channel_sets": 126,
+      "ghost_scale": 2.17277268006245,
+      "people_by_channel": {
+        "conv_with_touch": {
+          "tv": 2780,
+          "video": 984,
+          "social": 1101,
+          "retarget": 2986,
+          "search_generic": 3680,
+          "search_brand": 3054,
+          "affiliate": 661
+        },
+        "journeys_with_touch": {
+          "tv": 441405,
+          "video": 144429,
+          "social": 145765,
+          "retarget": 42450,
+          "search_generic": 97892,
+          "search_brand": 14223,
+          "affiliate": 8756
+        }
+      },
+      "ghost_cells": [
+        {
+          "group": "served",
+          "n": 114820,
+          "purchases": 2786,
+          "purchases2": 2944
+        },
+        {
+          "group": "held_out",
+          "n": 12747,
+          "purchases": 319,
+          "purchases2": 337
+        }
+      ],
+      "keep": 1,
+      "A6_simulation": {
+        "tv": 0.574201374848362,
+        "video": 0.190861302062273,
+        "social": 0.251246798759941,
+        "retarget": 0.394797142472031,
+        "search_generic": 0.452217279956868,
+        "search_brand": 0.283461382935706,
+        "affiliate": 0.113222806308128
+      },
+      "A8_fit": {
+        "runtime_s": 1217.66,
+        "n_journeys": 774796,
+        "n_fit": 27470,
+        "n_fit_conv": 5494,
+        "n_fit_null": 21976,
+        "null_weight": 27.9551783764106,
+        "max_rhat": 1.00775208198605,
+        "divergences": 0,
+        "draws": 200,
+        "chains": 4,
+        "iter": 1000,
+        "channels": ["tv", "video", "social", "retarget", "search_generic", "search_brand", "affiliate"]
+      },
+      "A8_calibration": {
+        "slope": 1.02294708910624,
+        "slope_lo": 0.915498703495279,
+        "slope_hi": 1.13039547471721,
+        "intercept": 0.120790669449189,
+        "n_holdout": 6865,
+        "n_holdout_conv": 1373
+      },
+      "removal_effects": {
+        "tv": 0.56912807837583,
+        "video": 0.18911950131223,
+        "social": 0.246820571011456,
+        "retarget": 0.39723185519221,
+        "search_generic": 0.449350430258572,
+        "search_brand": 0.270588291317923,
+        "affiliate": 0.118064795716142
+      },
+      "suppressed": {
+        "eps=Inf": {
+          "paths": {
+            "cells": 17313,
+            "people": 36216
+          },
+          "sets": {
+            "cells": 50,
+            "people": 966
+          },
+          "paths_kept": 258,
+          "conversions_kept_paths": 3008,
+          "sets_kept": 76,
+          "conversions_kept_sets": 5954
+        },
+        "eps=1": {
+          "paths": {
+            "cells": 17313,
+            "people": 36216
+          },
+          "sets": {
+            "cells": 50,
+            "people": 966
+          },
+          "paths_kept": 258,
+          "conversions_kept_paths": 3060,
+          "sets_kept": 76,
+          "conversions_kept_sets": 5968
+        },
+        "eps=0.1": {
+          "paths": {
+            "cells": 17313,
+            "people": 36216
+          },
+          "sets": {
+            "cells": 50,
+            "people": 966
+          },
+          "paths_kept": 258,
+          "conversions_kept_paths": 4082,
+          "sets_kept": 76,
+          "conversions_kept_sets": 6000
+        }
+      },
+      "runtime_s": {
+        "journeys": 12.7800000000002,
+        "A1": 0.389999999999873,
+        "A2": 0.670000000000073,
+        "A3": 0.579999999999927,
+        "A4": 0.630000000000109,
+        "A5": 0.590000000000146,
+        "A6": 21.0599999999999,
+        "A7": 1.11000000000013,
+        "A8": 1218.39,
+        "A9": 0,
+        "releases": 4.35000000000036
+      }
+    },
+    "heavy": {
+      "arm": "heavy",
+      "events": 8286585,
+      "people": 498615,
+      "journeys": 503008,
+      "converted_journeys": 4393,
+      "converted_with_touch": 3927,
+      "touches": 3235174,
+      "paths": 12568,
+      "channel_sets": 125,
+      "ghost_scale": 3.35071529409963,
+      "people_by_channel": {
+        "conv_with_touch": {
+          "tv": 1803,
+          "video": 637,
+          "social": 690,
+          "retarget": 1931,
+          "search_generic": 2400,
+          "search_brand": 1920,
+          "affiliate": 442
+        },
+        "journeys_with_touch": {
+          "tv": 286859,
+          "video": 93783,
+          "social": 94429,
+          "retarget": 27338,
+          "search_generic": 63765,
+          "search_brand": 9187,
+          "affiliate": 5685
+        }
+      },
+      "ghost_cells": [
+        {
+          "group": "served",
+          "n": 74142,
+          "purchases": 1792,
+          "purchases2": 1894
+        },
+        {
+          "group": "held_out",
+          "n": 8198,
+          "purchases": 200,
+          "purchases2": 216
+        }
+      ],
+      "keep": 0.650021843599825,
+      "A6_simulation": {
+        "tv": 0.569440727856569,
+        "video": 0.193203104094193,
+        "social": 0.242574257425743,
+        "retarget": 0.40982071180091,
+        "search_generic": 0.455980733208456,
+        "search_brand": 0.263714209258764,
+        "affiliate": 0.116671126572117
+      },
+      "A8_fit": {
+        "runtime_s": 845.05,
+        "n_journeys": 503008,
+        "n_fit": 17855,
+        "n_fit_conv": 3571,
+        "n_fit_null": 14284,
+        "null_weight": 27.9257910949314,
+        "max_rhat": 1.01916489213142,
+        "divergences": 0,
+        "draws": 200,
+        "chains": 4,
+        "iter": 1000,
+        "channels": ["tv", "video", "social", "retarget", "search_generic", "search_brand", "affiliate"]
+      },
+      "A8_calibration": {
+        "slope": 0.935977532924042,
+        "slope_lo": 0.789872935031336,
+        "slope_hi": 1.08208213081675,
+        "intercept": -0.342378194227176,
+        "n_holdout": 4110,
+        "n_holdout_conv": 822
+      },
+      "removal_effects": {
+        "tv": 0.56993880611806,
+        "video": 0.188737147088559,
+        "social": 0.244237443965379,
+        "retarget": 0.397822397522581,
+        "search_generic": 0.452496219892108,
+        "search_brand": 0.26461533728891,
+        "affiliate": 0.121873905390902
+      },
+      "suppressed": {
+        "eps=Inf": {
+          "paths": {
+            "cells": 12367,
+            "people": 25729
+          },
+          "sets": {
+            "cells": 52,
+            "people": 753
+          },
+          "paths_kept": 201,
+          "conversions_kept_paths": 1784,
+          "sets_kept": 73,
+          "conversions_kept_sets": 3762
+        },
+        "eps=1": {
+          "paths": {
+            "cells": 12367,
+            "people": 25729
+          },
+          "sets": {
+            "cells": 52,
+            "people": 753
+          },
+          "paths_kept": 201,
+          "conversions_kept_paths": 1819,
+          "sets_kept": 73,
+          "conversions_kept_sets": 3776
+        },
+        "eps=0.1": {
+          "paths": {
+            "cells": 12367,
+            "people": 25729
+          },
+          "sets": {
+            "cells": 52,
+            "people": 753
+          },
+          "paths_kept": 201,
+          "conversions_kept_paths": 2602,
+          "sets_kept": 73,
+          "conversions_kept_sets": 3845
+        }
+      },
+      "runtime_s": {
+        "journeys": 7.85000000000036,
+        "A1": 0.380000000000109,
+        "A2": 0.199999999999818,
+        "A3": 0.329999999999927,
+        "A4": 0.400000000000546,
+        "A5": 0.380000000000109,
+        "A6": 15.8999999999996,
+        "A7": 0.75,
+        "A8": 845.28,
+        "A9": 0.0200000000004366,
+        "releases": 3.89999999999964
+      }
+    }
+  },
+  "versions": {
+    "R": "4.4.1",
+    "ChannelAttribution": "2.2.5",
+    "brms": "2.23.0",
+    "cmdstan": "2.40.0",
+    "duckdb": "1.5.2"
+  },
+  "runtime_s_this_run": 57.16,
+  "arms_read_from_cache": ["none", "observed", "heavy"],
+  "runtime_note": "per-arm runtimes are in arms$<arm>$runtime_s; an arm read from the cache keeps those of the run that computed it"
+}

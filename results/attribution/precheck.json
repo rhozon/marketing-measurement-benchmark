@@ -1,0 +1,169 @@
+{
+  "weeks": ["2024-10-07", "2024-12-30"],
+  "z_max": 4,
+  "n_people": 2000000,
+  "mapping_arm": "oracle",
+  "tolerance": "journey total within 4 standard errors of the panel's expectation; the SE is sqrt(n var) of per-person totals over the 2,000,000 people sampled",
+  "rows": [
+    {
+      "channel": "tv",
+      "measure": "impressions",
+      "journeys": 46341168,
+      "expected": 46298834.214784,
+      "rel_diff": 0.000914359636348783,
+      "se": 47357.2359365682,
+      "z": 0.893924326003884,
+      "pass": true
+    },
+    {
+      "channel": "video",
+      "measure": "impressions",
+      "journeys": 2329267,
+      "expected": 2330587.63147234,
+      "rel_diff": -0.000566651712429089,
+      "se": 3693.16171336664,
+      "z": -0.357588314521972,
+      "pass": true
+    },
+    {
+      "channel": "video",
+      "measure": "clicks",
+      "journeys": 4754,
+      "expected": 4656.3258578119,
+      "rel_diff": 0.0209766552364956,
+      "se": 69.4024650163888,
+      "z": 1.40735840095931,
+      "pass": true
+    },
+    {
+      "channel": "social",
+      "measure": "impressions",
+      "journeys": 4118739,
+      "expected": 4136628.46984037,
+      "rel_diff": -0.00432464988596393,
+      "se": 7925.7420430918,
+      "z": -2.2571350093286,
+      "pass": true
+    },
+    {
+      "channel": "social",
+      "measure": "clicks",
+      "journeys": 24903,
+      "expected": 24818.4246112215,
+      "rel_diff": 0.00340776621011862,
+      "se": 164.459520305049,
+      "z": 0.514262650296097,
+      "pass": true
+    },
+    {
+      "channel": "retarget",
+      "measure": "impressions",
+      "journeys": 3328988,
+      "expected": 3350266.73924993,
+      "rel_diff": -0.00635135674441667,
+      "se": 15337.6557879544,
+      "z": -1.38735277046974,
+      "pass": true
+    },
+    {
+      "channel": "retarget",
+      "measure": "clicks",
+      "journeys": 13429,
+      "expected": 13397.3959311389,
+      "rel_diff": 0.00235897102866423,
+      "se": 132.154605337536,
+      "z": 0.239144665298491,
+      "pass": true
+    },
+    {
+      "channel": "retarget",
+      "measure": "ghost",
+      "journeys": 374864,
+      "expected": 372251.859916659,
+      "rel_diff": 0.00701713104650659,
+      "se": 5456.82887575217,
+      "z": 0.478691955129513,
+      "pass": true
+    },
+    {
+      "channel": "search_generic",
+      "measure": "impressions",
+      "journeys": 895726,
+      "expected": 896390.624614874,
+      "rel_diff": -0.000741445299207055,
+      "se": 3701.50892435047,
+      "z": -0.179555048618624,
+      "pass": true
+    },
+    {
+      "channel": "search_generic",
+      "measure": "clicks",
+      "journeys": 35431,
+      "expected": 35865.1254114551,
+      "rel_diff": -0.0121043884964763,
+      "se": 235.243171610091,
+      "z": -1.84543257295752,
+      "pass": true
+    },
+    {
+      "channel": "search_brand",
+      "measure": "impressions",
+      "journeys": 139715,
+      "expected": 140926.479046788,
+      "rel_diff": -0.00859653242586012,
+      "se": 899.935144512721,
+      "z": -1.3461848380685,
+      "pass": true
+    },
+    {
+      "channel": "search_brand",
+      "measure": "clicks",
+      "journeys": 62829,
+      "expected": 63410.7954052143,
+      "rel_diff": -0.00917502140599957,
+      "se": 447.496769268985,
+      "z": -1.30011085033017,
+      "pass": true
+    },
+    {
+      "channel": "affiliate",
+      "measure": "clicks",
+      "journeys": 68133,
+      "expected": 69004.6289090118,
+      "rel_diff": -0.0126314556398979,
+      "se": 660.618017740648,
+      "z": -1.31941437503145,
+      "pass": true
+    },
+    {
+      "channel": "affiliate",
+      "measure": "purchases",
+      "journeys": 1152,
+      "expected": 1159.78252515469,
+      "rel_diff": -0.00671033145084843,
+      "se": 37.8065756538275,
+      "z": -0.205851099183113,
+      "pass": true
+    },
+    {
+      "channel": "all",
+      "measure": "visits",
+      "journeys": 754533,
+      "expected": 756776.855601458,
+      "rel_diff": -0.00296501615350631,
+      "se": 2658.21039592369,
+      "z": -0.844122649169872,
+      "pass": true
+    },
+    {
+      "channel": "all",
+      "measure": "purchases",
+      "journeys": 14009,
+      "expected": 13946.4506024476,
+      "rel_diff": 0.00448496892402317,
+      "se": 130.540731114627,
+      "z": 0.47915617614763,
+      "pass": true
+    }
+  ]
+}
