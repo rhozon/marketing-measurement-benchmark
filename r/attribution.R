@@ -8,16 +8,16 @@
 #   mixmarts.duckdb            marts.journeys (tracked rows: the observed and heavy arms) and
 #                              marts.mmm_geo_week (the weekly panel, for the pre-check and the
 #                              platform's served retargeting impressions);
-#   rep_0/journeys_full.parquet  ORACLE: every journey row, tracked or not. Read only for the
-#                              no-signal-loss arm ("none") and for the pre-check, which pins the
-#                              journey layer to the panel (the tracked rows are a subset by design).
-#                              The heavy arm reads only its purchase count, to set the share
-#                              of tracked people kept (a design parameter); no estimator input
-#                              of the observed or heavy arm comes from it.
+#   rep_0/journeys_full.parquet  ORACLE: every journey row, tracked or not. Read for the
+#                              no-signal-loss arm ("none"), for the heavy design arm (ruling R57:
+#                              the world's loss rule re-applied to these rows with a fresh consent,
+#                              the estimators seeing only the rows it marks tracked) and for the
+#                              pre-check, which pins the journey layer to the panel. No estimator
+#                              input of the observed arm comes from it.
 # and ../results/truth/world-v1/E5.json (rows with quantity incr_purchases).
 #
-# Arms: none (oracle), observed (the mart), heavy (tracked people thinned at random to 70% of
-# purchases untracked). Privacy: each arm raw, then released from the clean room with at least
+# Arms: none (oracle), observed (the mart), heavy (design arm: the world's tracking rule with its
+# schedule scaled to 70% of journey rows untracked). Privacy: each arm raw, then released from the clean room with at least
 # 50 people per cell and Laplace noise at epsilon Inf (no noise), 1 and 0.1; 20 noise draws per
 # level, the first is the release shown. Its interval: the release plus or minus, in quadrature,
 # the sampling half-width of the epsilon-Inf release and half the 2.5% to 97.5% range of the draws.
@@ -143,7 +143,7 @@ run_arm_once <- function(ev, arm, ghost_scale) {
                journeys = length(unique(tch$journey_id)), converted_journeys = length(unique(tch$journey_id[tch$converted])),
                converted_with_touch = sum(paths$total_conversions), touches = sum(!is.na(tch$channel)),
                paths = nrow(paths), channel_sets = nrow(sets), ghost_scale = ghost_scale, people_by_channel = people_note,
-               ghost_cells = gcells, keep = if (is.null(attr(ev, "keep"))) 1 else attr(ev, "keep"))
+               ghost_cells = gcells)
   log_step("arm %s: %d journeys, %d converted, %d paths", arm, info$journeys, info$converted_journeys, nrow(paths))
 
   raw <- list()
@@ -225,24 +225,50 @@ run_arm_once <- function(ev, arm, ghost_scale) {
 x <- timed(read_journeys(full_path))
 ev_full <- thin(x$value)
 log_step("read oracle journeys: %.0f s", x$seconds)
-full_purchases <- ev_full[ev_full$event == "purchase", ]
 impr_full <- sum(ev_full$value[ev_full$event == "impression" & ev_full$channel == "retarget"])
+scale_of <- function(ev) served_impr / sum(ev$value[ev$event == "impression" & ev$channel == "retarget"])
 res_none <- run_arm(signal_arm(ev_full, NULL, "none"), "none", ghost_scale = 1)
 res_none$info$panel_over_journey_impressions <- served_impr / impr_full   # check only: the oracle arm uses 1
+
+# ---- arm heavy: a DESIGN arm under the same oracle exception (ruling R57). The world's loss rule
+# (mixsim journeys `finish`, world `channel_untracked`) is applied to the oracle rows with a fresh
+# seeded person-level consent and the world's schedule scaled so 70% of the journey rows are
+# untracked; untracked_mult and the schedule are read from configs/world.yaml. The estimators see
+# only the rows it marks tracked.
+mults <- vapply(ATTR_CHANNELS, function(ch) cfg$channel_params[[ch]]$untracked_mult, numeric(1))
+x <- timed(signal_arm(ev_full, NULL, "heavy", loss = LOSS, seed = SEED, untracked_mult = mults,
+                      tracking = cfg$tracking$untracked))
+ev_heavy <- x$value
+heavy_design <- list(rule = "tracked = U >= min(s_heavy[week] x untracked_mult[channel], 1), multiplier 1 for site rows",
+                     consent_seed = SEED, untracked_mult = as.list(mults), schedule = cfg$tracking$untracked,
+                     scale = attr(ev_heavy, "scale"), scale_for_70pct_purchases = attr(ev_heavy, "scale_purchases"),
+                     untracked_rows = attr(ev_heavy, "untracked_rows"),
+                     untracked_purchases = attr(ev_heavy, "untracked_purchases"),
+                     untracked_by_channel = as.list(attr(ev_heavy, "untracked_by_channel")),
+                     observed_untracked_rows = NA_real_, observed_untracked_purchases = NA_real_,
+                     build_s = x$seconds)
+n_full_rows <- nrow(ev_full)
+n_full_purchases <- sum(ev_full$event == "purchase")
+log_step("heavy arm: scale %.3f, untracked rows %.3f, purchases %.3f (%.0f s)", heavy_design$scale,
+         heavy_design$untracked_rows, heavy_design$untracked_purchases, x$seconds)
 rm(ev_full)
 invisible(gc())
+res_heavy <- run_arm(ev_heavy, "heavy", ghost_scale = scale_of(ev_heavy))
+res_heavy$info$design <- heavy_design
+rm(ev_heavy)
+invisible(gc())
 
-# ---- arms observed and heavy: the journeys mart (tracked rows)
+# ---- arm observed: the journeys mart (tracked rows)
 x <- timed(read_journeys(marts, "marts.journeys"))
 ev_obs <- thin(x$value)
 log_step("read observed journeys: %.0f s", x$seconds)
-scale_of <- function(ev) served_impr / sum(ev$value[ev$event == "impression" & ev$channel == "retarget"])
-res_obs <- run_arm(signal_arm(full_purchases, ev_obs, "observed"), "observed", ghost_scale = scale_of(ev_obs))
-ev_heavy <- signal_arm(full_purchases, ev_obs, "heavy", loss = LOSS, seed = SEED)
+res_heavy$info$design$observed_untracked_rows <- 1 - nrow(ev_obs) / n_full_rows
+res_heavy$info$design$observed_untracked_purchases <- 1 - sum(ev_obs$event == "purchase") / n_full_purchases
+res_obs <- run_arm(signal_arm(NULL, ev_obs, "observed"), "observed", ghost_scale = scale_of(ev_obs))
+res_obs$info$keep <- NULL        # a field of the first run's heavy arm, kept in older caches
+res_none$info$keep <- NULL
 rm(ev_obs)
 invisible(gc())
-res_heavy <- run_arm(ev_heavy, "heavy", ghost_scale = scale_of(ev_heavy))
-rm(ev_heavy)
 
 # ---- scores against E5
 res <- list(none = res_none, observed = res_obs, heavy = res_heavy)

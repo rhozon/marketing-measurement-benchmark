@@ -263,20 +263,73 @@ test_that("ghost holdout lift compares served and held-out person-weeks", {
   expect_match(est$note, "2000 served")
 })
 
-test_that("signal arms: oracle, observed and people thinned to 70% loss", {
-  full <- data.frame(person_id = 0:9999, uf = "SP", t = 5, event = "purchase", channel = "direct")
-  obs <- full[full$person_id %% 2 == 0, ]          # half the purchases tracked: 50% loss
+# The world's tracking inputs (configs/world.yaml): untracked_mult by channel and the schedule.
+WORLD_MULT <- c(tv = 1.30, video = 1.20, social = 1.15, retarget = 1.00, search_generic = 0.75,
+                search_brand = 0.80, affiliate = 0.80)
+WORLD_TRACKING <- list(start = 0.25, end = 0.55, rise_from = "2022-01-03", rise_to = "2024-12-30")
+
+# Oracle journeys of n people: each has one row per channel (clicks for search and affiliate,
+# impressions otherwise), a ghost row, two visits and a purchase, on days spread over the window.
+full_toy <- function(n = 20000, seed = 7) {
+  set.seed(seed)
+  media <- data.frame(person_id = rep(0:(n - 1), each = 7), channel = rep(ATTR_CHANNELS, n),
+                      event = rep(c("impression", "impression", "impression", "impression", "click", "click", "click"), n))
+  site <- data.frame(person_id = rep(0:(n - 1), each = 4), channel = rep(c("retarget", "direct", "direct", "search_brand"), n),
+                     event = rep(c("ghost", "visit", "visit", "purchase"), n))
+  ev <- rbind(media, site)
+  ev$uf <- "SP"
+  ev$t <- stats::runif(nrow(ev), 0, 92)
+  ev[order(ev$person_id, ev$t), c("person_id", "uf", "t", "event", "channel")]
+}
+
+test_that("signal arms: oracle and observed pass through", {
+  full <- full_toy(200)
+  obs <- full[full$person_id %% 2 == 0, ]
   expect_identical(signal_arm(full, obs, "none"), full)
   expect_identical(signal_arm(full, obs, "observed"), obs)
-  heavy <- signal_arm(full, obs, "heavy", seed = 1)
-  # keep 0.3 / 0.5 = 60% of the tracked people
-  expect_equal(nrow(heavy) / nrow(obs), 0.6, tolerance = 0.03)
-  expect_true(all(heavy$person_id %in% obs$person_id))
-  expect_equal(attr(heavy, "keep"), 0.6)
-  # the people kept depend on person_id and the seed only, not on the other rows of the table
-  more <- rbind(obs, transform(obs, event = "visit", t = 9))
-  expect_setequal(unique(signal_arm(full, more, "heavy", seed = 1)$person_id), heavy$person_id)
-  expect_error(signal_arm(full, full[full$person_id %% 5 == 0, ], "heavy"), "already")
+  expect_error(signal_arm(full, NULL, "heavy"), "untracked_mult")
+})
+
+test_that("the heavy arm follows the world's loss rule and keeps the channel gradient (ruling R57)", {
+  full <- full_toy()
+  heavy <- signal_arm(full, NULL, "heavy", loss = 0.70, seed = 3, untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
+  # the estimators see a subset of the oracle rows, untracked share of rows at the target
+  expect_true(all(c("person_id", "t", "event", "channel") %in% names(heavy)))
+  expect_lte(nrow(heavy), nrow(full))
+  expect_equal(1 - nrow(heavy) / nrow(full), 0.70, tolerance = 1e-3)
+  expect_equal(attr(heavy, "untracked_rows"), 1 - nrow(heavy) / nrow(full))
+  kept_p <- sum(heavy$event == "purchase") / sum(full$event == "purchase")
+  expect_equal(attr(heavy, "untracked_purchases"), 1 - kept_p)
+  # TV, video and social lose a larger share of their touches than search
+  lost <- vapply(ATTR_CHANNELS, function(ch) {
+    is_m <- function(d) d$channel == ch & d$event %in% c("impression", "click")
+    1 - sum(is_m(heavy)) / sum(is_m(full))
+  }, numeric(1))
+  expect_gt(min(lost[c("tv", "video", "social")]), max(lost[c("search_generic", "search_brand")]))
+  expect_gt(lost[["tv"]], lost[["social"]])
+  expect_equal(lost, attr(heavy, "untracked_by_channel")[ATTR_CHANNELS], tolerance = 1e-12)
+  # the schedule is scaled, not reshaped: s_heavy = scale x the world's schedule; tv at
+  # mult 1.30 loses about min(scale x 0.54 x 1.30, 1) of its touches (schedule 0.535 to 0.55 in Q4 2024)
+  sc <- attr(heavy, "scale")
+  expect_gt(sc, 1)
+  # when TV impressions dominate the rows (as in the world), purchases (multiplier 1) lose less
+  # than 70%, and a 70% purchase target would need a larger scale
+  tv_more <- full[rep(which(full$channel == "tv" & full$event == "impression"), 5), ]
+  tv_heavy <- signal_arm(rbind(full, tv_more), NULL, "heavy", loss = 0.70, seed = 3,
+                         untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
+  expect_lt(attr(tv_heavy, "untracked_purchases"), 0.65)
+  expect_gt(attr(tv_heavy, "scale_purchases"), attr(tv_heavy, "scale"))
+  expect_equal(attr(tv_heavy, "scale_purchases"), 0.70 / 0.545, tolerance = 0.02)
+  expect_equal(lost[["tv"]], min(sc * 0.545 * 1.30, 1), tolerance = 0.02)
+  expect_equal(lost[["search_generic"]], min(sc * 0.545 * 0.75, 1), tolerance = 0.02)
+  # site rows use multiplier 1
+  vis <- 1 - sum(heavy$event == "visit") / sum(full$event == "visit")
+  expect_equal(vis, min(sc * 0.545, 1), tolerance = 0.02)
+  # a person-level consent: seeded, reproducible, another seed gives other people
+  again <- signal_arm(full, NULL, "heavy", loss = 0.70, seed = 3, untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
+  expect_identical(again$person_id, heavy$person_id)
+  other <- signal_arm(full, NULL, "heavy", loss = 0.70, seed = 4, untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
+  expect_false(identical(other$person_id, heavy$person_id))
 })
 
 test_that("the pre-check flags a per-channel mismatch that the total hides", {

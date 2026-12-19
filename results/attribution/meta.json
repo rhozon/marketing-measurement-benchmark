@@ -70,7 +70,6 @@
           "purchases2": 691
         }
       ],
-      "keep": 1,
       "A6_simulation": {
         "tv": 0.796470588235294,
         "video": 0.238823529411765,
@@ -215,7 +214,6 @@
           "purchases2": 337
         }
       ],
-      "keep": 1,
       "A6_simulation": {
         "tv": 0.574201374848362,
         "video": 0.190861302062273,
@@ -316,67 +314,66 @@
     },
     "heavy": {
       "arm": "heavy",
-      "events": 8286585,
-      "people": 498615,
-      "journeys": 503008,
-      "converted_journeys": 4393,
-      "converted_with_touch": 3927,
-      "touches": 3235174,
-      "paths": 12568,
-      "channel_sets": 125,
-      "ghost_scale": 3.35071529409963,
+      "events": 11712064,
+      "people": 723574,
+      "journeys": 730174,
+      "converted_journeys": 6600,
+      "converted_with_touch": 5892,
+      "touches": 4538533,
+      "paths": 16296,
+      "channel_sets": 127,
+      "ghost_scale": 2.27247117716735,
       "people_by_channel": {
         "conv_with_touch": {
-          "tv": 1803,
-          "video": 637,
-          "social": 690,
-          "retarget": 1931,
-          "search_generic": 2400,
-          "search_brand": 1920,
-          "affiliate": 442
+          "tv": 2489,
+          "video": 869,
+          "social": 1075,
+          "retarget": 2807,
+          "search_generic": 3416,
+          "search_brand": 2891,
+          "affiliate": 554
         },
         "journeys_with_touch": {
-          "tv": 286859,
-          "video": 93783,
-          "social": 94429,
-          "retarget": 27338,
-          "search_generic": 63765,
-          "search_brand": 9187,
-          "affiliate": 5685
+          "tv": 398208,
+          "video": 133128,
+          "social": 136250,
+          "retarget": 40763,
+          "search_generic": 94705,
+          "search_brand": 13688,
+          "affiliate": 8373
         }
       },
       "ghost_cells": [
         {
           "group": "served",
-          "n": 74142,
-          "purchases": 1792,
-          "purchases2": 1894
+          "n": 110391,
+          "purchases": 2637,
+          "purchases2": 2819
         },
         {
           "group": "held_out",
-          "n": 8198,
-          "purchases": 200,
-          "purchases2": 216
+          "n": 12137,
+          "purchases": 291,
+          "purchases2": 305
         }
       ],
-      "keep": 0.650021843599825,
       "A6_simulation": {
-        "tv": 0.569440727856569,
-        "video": 0.193203104094193,
-        "social": 0.242574257425743,
-        "retarget": 0.40982071180091,
-        "search_generic": 0.455980733208456,
-        "search_brand": 0.263714209258764,
-        "affiliate": 0.116671126572117
+        "tv": 0.541620558219599,
+        "video": 0.171277511373417,
+        "social": 0.236567072421001,
+        "retarget": 0.387679822943563,
+        "search_generic": 0.454813721873847,
+        "search_brand": 0.28316734292389,
+        "affiliate": 0.104758391737366
       },
       "A8_fit": {
-        "runtime_s": 845.05,
-        "n_journeys": 503008,
-        "n_fit": 17855,
-        "n_fit_conv": 3571,
-        "n_fit_null": 14284,
-        "null_weight": 27.9257910949314,
-        "max_rhat": 1.01916489213142,
+        "runtime_s": 901.23,
+        "n_journeys": 730174,
+        "n_fit": 26815,
+        "n_fit_conv": 5363,
+        "n_fit_null": 21452,
+        "null_weight": 26.9839175834421,
+        "max_rhat": 1.00904878476653,
         "divergences": 0,
         "draws": 200,
         "chains": 4,
@@ -384,78 +381,113 @@
         "channels": ["tv", "video", "social", "retarget", "search_generic", "search_brand", "affiliate"]
       },
       "A8_calibration": {
-        "slope": 0.935977532924042,
-        "slope_lo": 0.789872935031336,
-        "slope_hi": 1.08208213081675,
-        "intercept": -0.342378194227176,
-        "n_holdout": 4110,
-        "n_holdout_conv": 822
+        "slope": 0.90117177676343,
+        "slope_lo": 0.799138993727586,
+        "slope_hi": 1.00320455979927,
+        "intercept": -0.566295890027747,
+        "n_holdout": 6185,
+        "n_holdout_conv": 1237
       },
       "removal_effects": {
-        "tv": 0.56993880611806,
-        "video": 0.188737147088559,
-        "social": 0.244237443965379,
-        "retarget": 0.397822397522581,
-        "search_generic": 0.452496219892108,
-        "search_brand": 0.26461533728891,
-        "affiliate": 0.121873905390902
+        "tv": 0.552014589294852,
+        "video": 0.18237974902471,
+        "social": 0.245186606084695,
+        "retarget": 0.392057415446726,
+        "search_generic": 0.451078936230982,
+        "search_brand": 0.275022836425188,
+        "affiliate": 0.107723951121938
       },
       "suppressed": {
         "eps=Inf": {
           "paths": {
-            "cells": 12367,
-            "people": 25729
+            "cells": 16054,
+            "people": 34060
           },
           "sets": {
-            "cells": 52,
-            "people": 753
+            "cells": 51,
+            "people": 909
           },
-          "paths_kept": 201,
-          "conversions_kept_paths": 1784,
-          "sets_kept": 73,
-          "conversions_kept_sets": 3762
+          "paths_kept": 242,
+          "conversions_kept_paths": 3022,
+          "sets_kept": 76,
+          "conversions_kept_sets": 5717
         },
         "eps=1": {
           "paths": {
-            "cells": 12367,
-            "people": 25729
+            "cells": 16054,
+            "people": 34060
           },
           "sets": {
-            "cells": 52,
-            "people": 753
+            "cells": 51,
+            "people": 909
           },
-          "paths_kept": 201,
-          "conversions_kept_paths": 1819,
-          "sets_kept": 73,
-          "conversions_kept_sets": 3776
+          "paths_kept": 242,
+          "conversions_kept_paths": 3049,
+          "sets_kept": 76,
+          "conversions_kept_sets": 5731
         },
         "eps=0.1": {
           "paths": {
-            "cells": 12367,
-            "people": 25729
+            "cells": 16054,
+            "people": 34060
           },
           "sets": {
-            "cells": 52,
-            "people": 753
+            "cells": 51,
+            "people": 909
           },
-          "paths_kept": 201,
-          "conversions_kept_paths": 2602,
-          "sets_kept": 73,
-          "conversions_kept_sets": 3845
+          "paths_kept": 242,
+          "conversions_kept_paths": 4004,
+          "sets_kept": 76,
+          "conversions_kept_sets": 5757
         }
       },
       "runtime_s": {
-        "journeys": 7.85000000000036,
-        "A1": 0.380000000000109,
-        "A2": 0.199999999999818,
-        "A3": 0.329999999999927,
-        "A4": 0.400000000000546,
-        "A5": 0.380000000000109,
-        "A6": 15.8999999999996,
-        "A7": 0.75,
-        "A8": 845.28,
-        "A9": 0.0200000000004366,
-        "releases": 3.89999999999964
+        "journeys": 9.08,
+        "A1": 0.279999999999987,
+        "A2": 0.390000000000001,
+        "A3": 0.38000000000001,
+        "A4": 0.420000000000002,
+        "A5": 0.409999999999997,
+        "A6": 19,
+        "A7": 0.640000000000001,
+        "A8": 901.43,
+        "A9": 0,
+        "releases": 3.21999999999991
+      },
+      "design": {
+        "rule": "tracked = U >= min(s_heavy[week] x untracked_mult[channel], 1), multiplier 1 for site rows",
+        "consent_seed": 20261219,
+        "untracked_mult": {
+          "tv": 1.3,
+          "video": 1.2,
+          "social": 1.15,
+          "retarget": 1,
+          "search_generic": 0.75,
+          "search_brand": 0.8,
+          "affiliate": 0.8
+        },
+        "schedule": {
+          "start": 0.25,
+          "end": 0.55,
+          "rise_from": "2022-01-03",
+          "rise_to": "2024-12-30"
+        },
+        "scale": 1.04062545727542,
+        "scale_for_70pct_purchases": 1.30330178612157,
+        "untracked_rows": 0.699999951332225,
+        "untracked_purchases": 0.556421802540493,
+        "untracked_by_channel": {
+          "tv": 0.73022854011518,
+          "video": 0.672905474043814,
+          "social": 0.643031145812327,
+          "retarget": 0.558074994207383,
+          "search_generic": 0.419764042914074,
+          "search_brand": 0.445674439681681,
+          "affiliate": 0.450217098368019
+        },
+        "observed_untracked_rows": 0.673135954427701,
+        "observed_untracked_purchases": 0.538477048188722,
+        "build_s": 27.8
       }
     }
   },
@@ -466,7 +498,7 @@
     "cmdstan": "2.40.0",
     "duckdb": "1.5.2"
   },
-  "runtime_s_this_run": 57.16,
-  "arms_read_from_cache": ["none", "observed", "heavy"],
+  "runtime_s_this_run": 1023.74,
+  "arms_read_from_cache": ["none", "observed"],
   "runtime_note": "per-arm runtimes are in arms$<arm>$runtime_s; an arm read from the cache keeps those of the run that computed it"
 }

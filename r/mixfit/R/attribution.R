@@ -601,23 +601,58 @@ attr_ghost <- function(j, scale = 1) {
 #' Journeys of a signal-loss arm.
 #'
 #' `none` returns `j_full`: the ORACLE journeys, tracked or not
-#' (journeys_full.parquet), the no-signal-loss arm of spec 4.1 and its only use.
-#' `observed` returns `j_obs`, the tracked rows (the journeys mart). `heavy`
-#' keeps tracked people of `j_obs` at random (seeded by person_id, so every
-#' table of the arm keeps the same people) until `loss` of the purchases is
-#' untracked: the kept share is (1 - loss) / (tracked share of purchases). It
-#' reads only the purchase rows of `j_full`. Attributes `keep` and `loss`.
-signal_arm <- function(j_full, j_obs, arm = c("none", "observed", "heavy"), loss = 0.70, seed = 20261219) {
+#' (journeys_full.parquet), the no-signal-loss arm of spec 4.1. `observed`
+#' returns `j_obs`, the tracked rows (the journeys mart). `heavy` is a design
+#' arm under the same oracle exception (ruling R57): it applies the world's
+#' own loss rule (mixsim journeys `finish`, world `channel_untracked`) to the
+#' oracle rows with a fresh seeded person-level consent U ~ Uniform(0, 1): a row
+#' is tracked when U >= min(s_heavy[week] x untracked_mult[channel], 1), with
+#' multiplier 1 for site rows (visits and purchases). s_heavy is the world's
+#' schedule (`tracking`: start, end, rise_from, rise_to) times one scale,
+#' chosen so that `loss` of the journey rows is untracked. The estimators see
+#' only the rows it marks tracked. Attributes: scale, untracked_rows,
+#' untracked_purchases, untracked_by_channel (share of media rows lost), loss,
+#' and scale_purchases (the scale that would leave `loss` of the purchases
+#' untracked instead, for reference).
+signal_arm <- function(j_full, j_obs, arm = c("none", "observed", "heavy"), loss = 0.70, seed = 20261219,
+                       untracked_mult = NULL, tracking = NULL) {
   arm <- match.arg(arm)
   if (arm == "none") return(j_full)
   if (arm == "observed") return(j_obs)
-  tracked <- sum(j_obs$event == "purchase") / sum(j_full$event == "purchase")
-  keep <- (1 - loss) / tracked
-  if (keep >= 1) stop(sprintf("the observed loss %.3f is already at or above %.2f", 1 - tracked, loss))
-  u <- with_seed(seed, stats::runif(max(j_obs$person_id) + 1))
-  out <- j_obs[u[j_obs$person_id + 1] < keep, , drop = FALSE]
-  attr(out, "keep") <- keep
+  if (is.null(untracked_mult) || is.null(tracking)) {
+    stop("the heavy arm needs the world's untracked_mult by channel and its tracking schedule")
+  }
+  ev <- events_frame(j_full)
+  # weeks from Monday 2024-09-30 (day -1), as the world logs them
+  n_weeks <- floor((JOURNEY_DAYS + 1) / 7) + 1
+  week <- pmin(pmax(floor((ev$t + 1) / 7), 0), n_weeks - 1)
+  monday <- as.Date(JOURNEY_START) - 1 + 7 * (0:(n_weeks - 1))
+  t0 <- as.Date(tracking$rise_from)
+  t1 <- as.Date(tracking$rise_to)
+  frac <- pmin(pmax(as.numeric(monday - t0) / as.numeric(t1 - t0), 0), 1)
+  sched <- tracking$start + (tracking$end - tracking$start) * frac
+  ev_t <- as.character(ev$event)
+  ch <- as.character(ev$channel)
+  mult <- unname(untracked_mult[ch])
+  mult[is.na(mult) | ev_t %in% c("visit", "purchase")] <- 1
+  base <- sched[week + 1] * mult
+  u <- with_seed(seed, stats::runif(max(ev$person_id) + 1))[ev$person_id + 1]
+  # U < min(c x base, 1) iff U / base < c (U < 1), so the scale c giving the row
+  # share `loss` is that quantile of U / base
+  scale <- stats::quantile(u / base, loss, type = 1, names = FALSE)
+  tracked <- u >= pmin(scale * base, 1)
+  media <- !ev_t %in% c("visit", "purchase", "ghost")
+  lost <- vapply(names(untracked_mult), function(c) {
+    m <- media & ch == c
+    if (any(m)) 1 - mean(tracked[m]) else NA_real_
+  }, numeric(1))
+  out <- j_full[tracked, , drop = FALSE]
+  attr(out, "scale") <- scale
+  attr(out, "untracked_rows") <- 1 - mean(tracked)
+  attr(out, "untracked_purchases") <- 1 - mean(tracked[ev_t == "purchase"])
+  attr(out, "untracked_by_channel") <- lost
   attr(out, "loss") <- loss
+  attr(out, "scale_purchases") <- stats::quantile((u / base)[ev_t == "purchase"], loss, type = 1, names = FALSE)
   out
 }
 
