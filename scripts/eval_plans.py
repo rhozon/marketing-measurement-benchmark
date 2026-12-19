@@ -14,7 +14,18 @@ and any geo tests of that world, or a scenario name, evaluated on `--reps`
 worlds with seeds S, S + 1, ... On one world the truth is exact given its draws
 and `mcse` is 0; over reps `incr_sales` and `spend_total` are means and `mcse`
 is the Monte Carlo error of `incr_sales`. `spend_total` is the realised 2025
-spend: brand search lands near, not on, its plan.
+spend: brand search and affiliates land near, not on, their plan.
+
+Brand search cap (ruling R43): a brand search plan scales the share of brand
+queries that show the paid ad, which starts at `coverage` (0.80) and cannot
+pass 1, so no plan may exceed `plan_cap` = nominal 2025 budget / coverage
+(1.25x). A plan above it raises ValueError here, naming the channel, the
+requested scale and the cap, before the generator runs; it is never clamped.
+
+`plan_bounds` is the one constraint set of 2025 plans, used by E6 of the
+truth, the Task 11 optimizers and the Task 15 app: every channel within
++-30% of its 2025 plan, tv at least tv_min (0, ruling R41, so its floor is
+the -30% bound, R$ 26.21 mi), brand search at most `plan_cap`.
 """
 from __future__ import annotations
 
@@ -27,10 +38,49 @@ import numpy as np
 
 from mixsim.anchors import ROOT
 from mixsim.interventions import GeoTest, Interventions
-from mixsim.truth import PLAN_YEAR, PlanEvaluator, rep_seeds
+from mixsim.truth import PLAN_YEAR, PlanEvaluator, plan_cap, rep_seeds, team_plan_2025
 from mixsim.world import load_config
 
 CONFIG = ROOT / "configs" / "world.yaml"
+MAX_CHANGE = 0.30   # each channel within +-30% of its 2025 plan
+TV_MIN = 0.0        # R$, ruling R41: no tv floor beyond the -30% bound
+CAP_TOL = 1e-9      # relative slack on the brand search cap (float round-off)
+
+
+def plan_bounds(cfg: dict, current: dict[str, float] | None = None, max_change: float = MAX_CHANGE,
+                tv_min: float = TV_MIN) -> dict[str, dict[str, float]]:
+    """The constraint set of 2025 plans (rulings R41, R43), in R$ of
+    Interventions.plan_2025, by channel: {"current", "lower", "upper"}.
+    `current` defaults to the team's 2025 plan (2024 budget x 2025 growth);
+    lower = max((1 - max_change) x current, tv_min for tv), upper =
+    (1 + max_change) x current, and at most `plan_cap` (brand search: 1.25x
+    its nominal 2025 budget). Plain floats, ready for json.dumps."""
+    current = team_plan_2025(cfg) if current is None else dict(current)
+    out = {}
+    for c in cfg["active"]:
+        cur = float(current[c])
+        lo = (1.0 - max_change) * cur
+        if c == "tv":
+            lo = max(lo, float(tv_min))
+        hi = min((1.0 + max_change) * cur, plan_cap(cfg, c))
+        if lo > hi:
+            raise ValueError(f"{c}: lower bound R$ {lo:,.0f} is above the upper bound R$ {hi:,.0f}")
+        out[c] = {"current": cur, "lower": float(lo), "upper": float(hi)}
+    return out
+
+
+def check_plans(cfg: dict, plans: list[dict]) -> None:
+    """Refuse a plan beyond a channel's cap (brand search, ruling R43) before
+    the generator runs; never clamp."""
+    nominal = team_plan_2025(cfg)
+    for plan in plans:
+        for c, x in plan["spend"].items():
+            cap = plan_cap(cfg, c)
+            if math.isfinite(cap) and x > cap * (1.0 + CAP_TOL):
+                raise ValueError(
+                    f"plan {plan['name']!r}: {c} R$ {x:,.0f} is {x / nominal[c]:.4g}x its nominal 2025 budget "
+                    f"R$ {nominal[c]:,.0f}; the cap is {cap / nominal[c]:.4g}x (R$ {cap:,.0f}), since the paid ad "
+                    f"cannot show on more than every brand query")
 
 
 def worlds(world: str, seed: int, reps: int) -> tuple[dict, list[tuple[int, Interventions]]]:
@@ -44,10 +94,12 @@ def worlds(world: str, seed: int, reps: int) -> tuple[dict, list[tuple[int, Inte
 
 
 def evaluate(cfg: dict, runs: list[tuple[int, Interventions]], plans: list[dict]) -> list[dict]:
-    """truth.json records, one per plan."""
+    """truth.json records, one per plan. Plans beyond the brand search cap
+    raise ValueError before any world runs (see the module docstring)."""
     unknown = {c for p in plans for c in p["spend"]} - set(cfg["active"])
     if unknown:
         raise ValueError(f"plans name channels not in this world: {sorted(unknown)}")
+    check_plans(cfg, plans)
     incr = np.zeros((len(plans), len(runs)))
     spend = np.zeros((len(plans), len(runs)))
     for j, (seed, iv) in enumerate(runs):
