@@ -1,4 +1,4 @@
-# Geo-test design of world-v1 (Task 5; rulings R5, R10, R30, R31, R32).
+# Geo-test design of world-v1 (Task 5; rulings R5, R10, R30, R31, R32, R33, R35).
 #
 # Usage, after `python -X utf8 -m scripts.design_world` in the repo root:
 #   cd r && Rscript design_tests.R [--workers N] [--n-sim N] [--grid-n-sim N]
@@ -12,7 +12,8 @@
 #      overlaps May to August 2024, the RS floods);
 #   T3 tv off, 2024-10-07 to 2024-11-17, the neighbours of the treated praças
 #      as buffer (public/uf_adjacency.csv, the adjacency mixsim reads for the
-#      tv spillover).
+#      tv spillover), RS in neither arm (the test follows the floods, whose
+#      months sit in its pre-period; ruling R35).
 # Each test's treated UFs are one draw under the rule of mixfit's geo.R
 # (k-means strata, pool cap, exclusions, buffer, minimum controls), from the
 # stream geo_design_<test> of the design seed. The null SD of a design comes
@@ -82,9 +83,16 @@ PRIORS <- list(
     "Shapiro et al. (2021): median TV elasticity, baseline specification (ASSUMPTIONS.md target 2);",
     "long run, so the part inside a 6-week window is smaller"))
 )
+# Naive search_brand iROAS a reader may hold (ruling R33): the pilot's
+# last-click ROAS and the value M3 implies. T1 reports how surely its 90%
+# interval leaves each out when the true iROAS is 0.
+NAIVE_T1 <- list(list(name = "pilot last-click ROAS of search_brand", iroas = 48),
+                 list(name = "M3-implied iROAS of search_brand", iroas = 200))
+# T2's RS exclusion is the brief's; ruling R35 extends it to every test that
+# overlaps or follows May to August 2024 (mixfit's SHOCKS, shock_exclusions).
 TESTS <- list(
   T1 = list(channel = "search_brand", scale = 0, start = "2024-03-04", weeks = 6L, n_treat = 6L,
-            exclude = character(), spill = FALSE),
+            exclude = character(), spill = FALSE, naive = NAIVE_T1),
   T2 = list(channel = "social", scale = 1.5, start = "2024-08-05", weeks = 8L, n_treat = NA_integer_,
             exclude = "RS", spill = FALSE),
   T3 = list(channel = "tv", scale = 0, start = "2024-10-07", weeks = 6L, n_treat = NA_integer_,
@@ -208,7 +216,9 @@ cells_2023 <- function(ufs, start, weeks, col) {
 designs <- list()
 for (id in names(TESTS)) {
   t <- TESTS[[id]]
-  rule <- geo_rule(panel, k = K, max_share = MAX_SHARE, exclude = t$exclude,
+  exclude <- union(t$exclude, shock_exclusions(t$start, t$weeks))
+  say(id, "excluded from both arms:", if (length(exclude)) paste(exclude, collapse = " ") else "none")
+  rule <- geo_rule(panel, k = K, max_share = MAX_SHARE, exclude = exclude,
                    adjacency = if (t$spill) adjacency else NULL, min_donors = MIN_DONORS)
   stream <- paste0("geo_design_", id)
   window <- placebo_window(t$start, t$weeks, events)
@@ -262,6 +272,12 @@ for (id in names(TESTS)) {
                      lift_rs_at_2023_cells = expected * changed, lift_share_of_cell_sales = expected * changed / sales)
   d$power <- geo_power(d$null_sd, expected, ALPHA)
   d$power_band_floor <- geo_power(d$null_sd, floor_iroas, ALPHA)
+  if (!is.null(t$naive)) {
+    d$naive <- lapply(t$naive, function(v) {
+      c(v, list(prob_interval_excludes = geo_prob_excludes(d$null_sd, v$iroas, truth = 0, alpha = ALPHA)))
+    })
+    for (v in d$naive) say(id, "P(90% interval excludes", v$iroas, "| true iROAS 0) =", signif(v$prob_interval_excludes, 6))
+  }
   d$cells_2023 <- list(window = c(format(placebo_start), format(placebo_start + 7 * (t$weeks - 1))),
                        sales = sales, spend_changed = changed, mde_rs = d$mde * changed)
   d$scan <- scan
@@ -326,6 +342,13 @@ experiments <- list(
     adjacency = "public/uf_adjacency.csv",
     min_donors = MIN_DONORS,
     max_tries = 10000L,
+    shock_exclusions = list(
+      rule = paste("ruling R35: the UFs listed are in neither arm (nor in the pool) of any test whose window",
+                   "overlaps or follows their shock, that is whose last day is on or after `from`; it extends",
+                   "the brief's RS exclusion for T2 to T3 and to every later test, Task 12's re-draws included"),
+      shocks = lapply(seq_len(nrow(mixfit:::SHOCKS)), function(i) list(
+        uf = as.character(mixfit:::SHOCKS$uf[i]), from = format(mixfit:::SHOCKS$from[i]),
+        to = format(mixfit:::SHOCKS$to[i]), why = as.character(mixfit:::SHOCKS$why[i]), ruling = "R35"))),
     stream = paste("each test draws from stream <stream> of the seed: design_seed for world-v1;",
                    "the Monte Carlo (Task 12) re-draws per rep from the rep seed")
   ),
@@ -345,7 +368,8 @@ header <- c(
   "# ufs are treated, controls are the donors; exclude and buffer are in neither arm (exclude_donors is",
   "# their union, as mixfit's geo_series reads it). The rule (ruling R30) drew the three sets once with",
   "# R's generator from each test's stream of design_seed; Python applies the same rule with its own",
-  "# generator (the two need not match).")
+  "# generator (the two need not match). rule.shock_exclusions (ruling R35) puts RS in neither arm of",
+  "# any test that overlaps or follows May to August 2024.")
 dir.create(file.path(repo, "configs"), showWarnings = FALSE)
 writeLines(c(header, yaml::as.yaml(experiments, indent.mapping.sequence = TRUE)),
            file.path(repo, "configs", "experiments.yaml"), useBytes = TRUE)
@@ -366,11 +390,15 @@ test_json <- lapply(designs, function(d) list(
   null_sd_iroas = d$null_sd, null_mean_iroas = d$null_mean, null_sd_rel = d$null_sd_rel,
   mde_iroas = d$mde, mde_rel = d$mde_rel, expected = d$expected,
   power_at_expected = d$power, power_at_band_floor = d$power_band_floor,
+  naive_iroas_check = if (is.null(d$naive)) NA else list(
+    ruling = "R33", truth_iroas = 0, alpha = ALPHA,
+    what = "probability that the test's 1 - alpha interval leaves out each naive iROAS when the true iROAS is 0",
+    values = d$naive),
   cells_2023 = d$cells_2023[c("sales", "spend_changed", "mde_rs")],
   power_by_lift = d$power_grid, n_treat_scan = d$scan))
 names(test_json) <- names(designs)
 design_json <- list(
-  task = "Task 5: geo-test design on the pre-period (rulings R5, R10, R30, R31, R32)",
+  task = "Task 5: geo-test design on the pre-period (rulings R5, R10, R30, R31, R32, R33, R35)",
   written = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
   design_world = experiments$design_world,
   settings = list(

@@ -162,6 +162,8 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
 # - strata: the k-means groups of geo_groups;
 # - pool: every UF except `exclude`, the fixed `buffer` and the UFs whose share
 #   of pre-period sales is above `max_share` (those stay controls);
+# - geo_design adds to `exclude` the UFs of SHOCKS when the test overlaps or
+#   follows their shock (ruling R35: RS for tests from May 2024 on);
 # - allocation of n_treat to strata, by the pool UFs each stratum holds: one per
 #   stratum when n_treat >= k, then one at a time to the stratum furthest below
 #   its proportional share (ties: the larger stratum, then the lower group);
@@ -178,6 +180,30 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
 DESIGN_SEED <- 20261216
 PRE_END <- as.Date("2024-01-01")
 MIN_SPEND <- 1000   # R$; less spend changed in a cell gives no iROAS (Global Constraints)
+
+# UFs out of both arms of any test whose window overlaps or follows a local
+# shock (ruling R35): the RS floods of May to August 2024 bring flood-period
+# demand and a local spend push into a later test's pre-period, which no
+# 2023 placebo can show.
+SHOCKS <- data.frame(uf = "RS", from = as.Date("2024-05-01"), to = as.Date("2024-08-31"),
+                     why = "floods of May to August 2024 (ruling R35)")
+
+#' UFs a test from `start` for `weeks` weeks must leave out of both arms
+#' (ruling R35): those whose shock starts on or before the test's last day.
+shock_exclusions <- function(start, weeks, shocks = SHOCKS) {
+  last_day <- as.Date(start) + 7 * weeks - 1
+  sort(unique(as.character(shocks$uf[shocks$from <= last_day])))
+}
+
+# `rule` with `ufs` (those in its panel) added to its exclusions: out of the
+# pool and of the controls.
+rule_excluding <- function(rule, ufs) {
+  ufs <- intersect(setdiff(ufs, rule$exclude), rule$units)
+  if (!length(ufs)) return(rule)
+  rule$exclude <- sort(c(rule$exclude, ufs))
+  rule$pool <- setdiff(rule$pool, ufs)
+  rule
+}
 
 check_pre_period <- function(panel) {
   if (any(as.Date(panel$week) >= PRE_END)) {
@@ -429,13 +455,27 @@ geo_mde <- function(null_sd, power = 0.80, alpha = 0.10) {
   (stats::qnorm(1 - alpha / 2) + stats::qnorm(power)) * null_sd
 }
 
+#' Probability that the two-sided 1 - alpha interval of a normal estimate
+#' with SD `null_sd` around `truth` leaves out `value` (ruling R33: can the
+#' test tell the truth from a naive iROAS?).
+geo_prob_excludes <- function(null_sd, value, truth = 0, alpha = 0.10) {
+  h <- stats::qnorm(1 - alpha / 2) * null_sd
+  a <- (value - h - truth) / null_sd
+  b <- (value + h - truth) / null_sd
+  inside <- ifelse(a > 0, stats::pnorm(a, lower.tail = FALSE) - stats::pnorm(b, lower.tail = FALSE),
+                   stats::pnorm(b) - stats::pnorm(a))
+  1 - inside
+}
+
 #' Design of one geo test: the treated UFs drawn under the rule from stream
 #' `stream`, its controls and buffer, and the null SD, MDE and power of the
 #' rule from placebos in the same weeks a year earlier, placed by
 #' placebo_window on the calendar `events` (ruling R32), which the pre-period
 #' holds. `exclude`, `buffer` and `adjacency` build the default rule; pass
-#' `rule` for other settings. A tv design must have the adjacency (tv spills
-#' over). Returns treat, control, buffer, the window and the placebo window,
+#' `rule` for other settings. UFs of SHOCKS join the exclusions when the
+#' test overlaps or follows their shock (ruling R35). A tv design must have
+#' the adjacency (tv spills over). Returns treat, control, buffer, the window
+#' and the placebo window,
 #' null_sd and null_mean (iROAS units), null_sd_rel (gap over cell sales),
 #' mde, mde_rel, power_grid (power by lift in iROAS units) and the placebos.
 geo_design <- function(panel_pre, channel, n_treat, weeks, start, exclude = character(), buffer = character(),
@@ -451,6 +491,7 @@ geo_design <- function(panel_pre, channel, n_treat, weeks, start, exclude = char
     stop("tv spills over to adjacent UFs: a tv design needs the UF adjacency for its buffer")
   }
   start <- as.Date(start)
+  rule <- rule_excluding(rule, shock_exclusions(start, weeks))
   d <- geo_draw(rule, n_treat, seed, stream)
   window <- placebo_window(start, weeks, events)
   if (is.null(placebos)) {

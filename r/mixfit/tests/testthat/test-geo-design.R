@@ -113,6 +113,33 @@ test_that("test_placebo_window_keeps_weeks_to_black_friday", {
   expect_equal(placebo_window(as.Date("2024-10-07"), 6)$start, as.Date("2024-10-07") - 364)
 })
 
+test_that("test_rs_out_of_both_arms_after_the_2024_floods", {
+  p <- design_toy_panel()
+  p$uf[p$uf == "U07"] <- "RS"
+  rule <- geo_rule(p, k = 2)
+  # a window that follows May to August 2024 (T3's) and one that overlaps it
+  for (start in c("2024-10-07", "2024-04-15")) {
+    d <- geo_design(p, "social", n_treat = 3, weeks = 6, start = start, rule = rule, n_sim = 5)
+    expect_false("RS" %in% c(d$treat, d$control))
+    expect_true("RS" %in% d$exclude)
+    for (i in seq_len(nrow(d$placebos))) {
+      expect_false("RS" %in% c(d$placebos$treat[[i]], d$placebos$control[[i]]))
+    }
+  }
+  # a test that ends before May 2024 (T1's window) keeps RS
+  d1 <- geo_design(p, "social", n_treat = 3, weeks = 6, start = "2024-03-04", rule = rule, n_sim = 5)
+  expect_true("RS" %in% c(d1$treat, d1$control))
+})
+
+test_that("test_prob_interval_excludes_naive_value", {
+  # the 90% interval excludes the true value with probability alpha
+  expect_equal(geo_prob_excludes(2, value = 0), 0.10, tolerance = 1e-12)
+  expect_equal(geo_prob_excludes(1, value = 3, alpha = 0.05),
+               1 - (stats::pnorm(3 + 1.959964) - stats::pnorm(3 - 1.959964)), tolerance = 1e-6)
+  expect_gt(geo_prob_excludes(9, value = 200), 1 - 1e-12)
+  expect_equal(geo_prob_excludes(2, value = 5), geo_prob_excludes(2, value = -5))
+})
+
 test_that("test_placebo_iroas_na_when_spend_too_small", {
   pl <- tibble::tibble(gap = c(-5000, 3000, 100), sales = 1e6, spend_tv = c(2000, 1500, 999))
   expect_equal(placebo_iroas(pl, "tv"), c(2.5, -2, NA))

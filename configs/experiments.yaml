@@ -5,7 +5,8 @@
 # ufs are treated, controls are the donors; exclude and buffer are in neither arm (exclude_donors is
 # their union, as mixfit's geo_series reads it). The rule (ruling R30) drew the three sets once with
 # R's generator from each test's stream of design_seed; Python applies the same rule with its own
-# generator (the two need not match).
+# generator (the two need not match). rule.shock_exclusions (ruling R35) puts RS in neither arm of
+# any test that overlaps or follows May to August 2024.
 design_seed: 20261216
 design_world:
   scenario: a
@@ -84,6 +85,17 @@ rule:
   adjacency: public/uf_adjacency.csv
   min_donors: 8
   max_tries: 10000
+  shock_exclusions:
+    rule: 'ruling R35: the UFs listed are in neither arm (nor in the pool) of any
+      test whose window overlaps or follows their shock, that is whose last day is
+      on or after `from`; it extends the brief''s RS exclusion for T2 to T3 and to
+      every later test, Task 12''s re-draws included'
+    shocks:
+      - uf: RS
+        from: '2024-05-01'
+        to: '2024-08-31'
+        why: floods of May to August 2024 (ruling R35)
+        ruling: R35
   stream: 'each test draws from stream <stream> of the seed: design_seed for world-v1;
     the Monte Carlo (Task 12) re-draws per rep from the rep seed'
 tests:
@@ -231,46 +243,45 @@ tests:
     weeks: 6
     n_treat: 10
     ufs:
-      - DF
-      - ES
-      - MA
-      - PB
-      - PE
-      - PI
-      - RN
-      - RS
-      - SE
-      - TO
-    controls:
-      - AC
+      - AL
       - AM
       - AP
+      - CE
+      - MA
+      - PA
+      - PB
+      - PI
+      - RO
+      - SE
+    controls:
+      - DF
+      - ES
+      - GO
+      - MG
       - MS
       - PR
-      - RO
-      - RR
+      - RJ
+      - SC
       - SP
-    exclude: []
+    exclude:
+      - RS
     buffer:
-      - AL
+      - AC
       - BA
-      - CE
-      - GO
-      - MG
       - MT
-      - PA
-      - RJ
-      - SC
+      - PE
+      - RN
+      - RR
+      - TO
     exclude_donors:
-      - AL
+      - AC
       - BA
-      - CE
-      - GO
-      - MG
       - MT
-      - PA
-      - RJ
-      - SC
+      - PE
+      - RN
+      - RR
+      - RS
+      - TO
     pool:
       - AC
       - AL
@@ -294,7 +305,6 @@ tests:
       - RN
       - RO
       - RR
-      - RS
       - SC
       - SE
       - TO
