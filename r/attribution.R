@@ -17,7 +17,7 @@
 # and ../results/truth/world-v1/E5.json (rows with quantity incr_purchases).
 #
 # Arms: none (oracle), observed (the mart), heavy (design arm: the world's tracking rule with its
-# schedule scaled to 70% of journey rows untracked). Privacy: each arm raw, then released from the clean room with at least
+# schedule scaled to 70% of purchases untracked, ruling R60). Privacy: each arm raw, then released from the clean room with at least
 # 50 people per cell and Laplace noise at epsilon Inf (no noise), 1 and 0.1; 20 noise draws per
 # level, the first is the release shown. Its interval: the release plus or minus, in quadrature,
 # the sampling half-width of the epsilon-Inf release and half the 2.5% to 97.5% range of the draws.
@@ -232,16 +232,19 @@ res_none$info$panel_over_journey_impressions <- served_impr / impr_full   # chec
 
 # ---- arm heavy: a DESIGN arm under the same oracle exception (ruling R57). The world's loss rule
 # (mixsim journeys `finish`, world `channel_untracked`) is applied to the oracle rows with a fresh
-# seeded person-level consent and the world's schedule scaled so 70% of the journey rows are
-# untracked; untracked_mult and the schedule are read from configs/world.yaml. The estimators see
-# only the rows it marks tracked.
+# seeded person-level consent and the world's schedule scaled so 70% of the purchases are
+# untracked (ruling R60: the schedule is the untracked share of conversions; the row share is
+# reported beside it); untracked_mult and the schedule are read from configs/world.yaml. The
+# estimators see only the rows it marks tracked.
 mults <- vapply(ATTR_CHANNELS, function(ch) cfg$channel_params[[ch]]$untracked_mult, numeric(1))
 x <- timed(signal_arm(ev_full, NULL, "heavy", loss = LOSS, seed = SEED, untracked_mult = mults,
                       tracking = cfg$tracking$untracked))
 ev_heavy <- x$value
 heavy_design <- list(rule = "tracked = U >= min(s_heavy[week] x untracked_mult[channel], 1), multiplier 1 for site rows",
                      consent_seed = SEED, untracked_mult = as.list(mults), schedule = cfg$tracking$untracked,
-                     scale = attr(ev_heavy, "scale"), scale_for_70pct_purchases = attr(ev_heavy, "scale_purchases"),
+                     target = attr(ev_heavy, "target"), loss = LOSS, scale = attr(ev_heavy, "scale"),
+                     scale_for_70pct_purchases = attr(ev_heavy, "scale_purchases"),
+                     scale_for_70pct_rows = attr(ev_heavy, "scale_rows"),
                      untracked_rows = attr(ev_heavy, "untracked_rows"),
                      untracked_purchases = attr(ev_heavy, "untracked_purchases"),
                      untracked_by_channel = as.list(attr(ev_heavy, "untracked_by_channel")),
@@ -249,7 +252,8 @@ heavy_design <- list(rule = "tracked = U >= min(s_heavy[week] x untracked_mult[c
                      build_s = x$seconds)
 n_full_rows <- nrow(ev_full)
 n_full_purchases <- sum(ev_full$event == "purchase")
-log_step("heavy arm: scale %.3f, untracked rows %.3f, purchases %.3f (%.0f s)", heavy_design$scale,
+log_step("heavy arm (target %s): scale %.3f, untracked rows %.3f, purchases %.3f (%.0f s)",
+         heavy_design$target, heavy_design$scale,
          heavy_design$untracked_rows, heavy_design$untracked_purchases, x$seconds)
 rm(ev_full)
 invisible(gc())

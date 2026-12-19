@@ -609,14 +609,17 @@ attr_ghost <- function(j, scale = 1) {
 #' is tracked when U >= min(s_heavy[week] x untracked_mult[channel], 1), with
 #' multiplier 1 for site rows (visits and purchases). s_heavy is the world's
 #' schedule (`tracking`: start, end, rise_from, rise_to) times one scale,
-#' chosen so that `loss` of the journey rows is untracked. The estimators see
-#' only the rows it marks tracked. Attributes: scale, untracked_rows,
-#' untracked_purchases, untracked_by_channel (share of media rows lost), loss,
-#' and scale_purchases (the scale that would leave `loss` of the purchases
-#' untracked instead, for reference).
+#' chosen so that `loss` of the purchases is untracked (`target = "purchases"`,
+#' the default, ruling R60: the schedule is the untracked share of conversions)
+#' or `loss` of the journey rows (`target = "rows"`, which TV impressions
+#' dominate). The estimators see only the rows it marks tracked. Attributes:
+#' target, scale (the one used), scale_purchases and scale_rows (both targets),
+#' untracked_rows, untracked_purchases, untracked_by_channel (share of media
+#' rows lost), loss.
 signal_arm <- function(j_full, j_obs, arm = c("none", "observed", "heavy"), loss = 0.70, seed = 20261219,
-                       untracked_mult = NULL, tracking = NULL) {
+                       untracked_mult = NULL, tracking = NULL, target = c("purchases", "rows")) {
   arm <- match.arg(arm)
+  target <- match.arg(target)
   if (arm == "none") return(j_full)
   if (arm == "observed") return(j_obs)
   if (is.null(untracked_mult) || is.null(tracking)) {
@@ -637,9 +640,14 @@ signal_arm <- function(j_full, j_obs, arm = c("none", "observed", "heavy"), loss
   mult[is.na(mult) | ev_t %in% c("visit", "purchase")] <- 1
   base <- sched[week + 1] * mult
   u <- with_seed(seed, stats::runif(max(ev$person_id) + 1))[ev$person_id + 1]
-  # U < min(c x base, 1) iff U / base < c (U < 1), so the scale c giving the row
-  # share `loss` is that quantile of U / base
-  scale <- stats::quantile(u / base, loss, type = 1, names = FALSE)
+  # U < min(c x base, 1) iff U / base < c (U < 1), so the scale c leaving `loss`
+  # of the purchases (or of the rows) untracked is that quantile of U / base
+  # over the purchase rows (or over all rows)
+  is_p <- ev_t == "purchase"
+  if (!any(is_p)) stop("the heavy arm needs purchase rows in the oracle journeys")
+  scale_p <- stats::quantile((u / base)[is_p], loss, type = 1, names = FALSE)
+  scale_r <- stats::quantile(u / base, loss, type = 1, names = FALSE)
+  scale <- if (target == "purchases") scale_p else scale_r
   tracked <- u >= pmin(scale * base, 1)
   media <- !ev_t %in% c("visit", "purchase", "ghost")
   lost <- vapply(names(untracked_mult), function(c) {
@@ -647,12 +655,14 @@ signal_arm <- function(j_full, j_obs, arm = c("none", "observed", "heavy"), loss
     if (any(m)) 1 - mean(tracked[m]) else NA_real_
   }, numeric(1))
   out <- j_full[tracked, , drop = FALSE]
+  attr(out, "target") <- target
   attr(out, "scale") <- scale
+  attr(out, "scale_purchases") <- scale_p
+  attr(out, "scale_rows") <- scale_r
   attr(out, "untracked_rows") <- 1 - mean(tracked)
-  attr(out, "untracked_purchases") <- 1 - mean(tracked[ev_t == "purchase"])
+  attr(out, "untracked_purchases") <- 1 - mean(tracked[is_p])
   attr(out, "untracked_by_channel") <- lost
   attr(out, "loss") <- loss
-  attr(out, "scale_purchases") <- stats::quantile((u / base)[ev_t == "purchase"], loss, type = 1, names = FALSE)
   out
 }
 

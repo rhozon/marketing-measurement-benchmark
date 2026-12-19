@@ -290,16 +290,24 @@ test_that("signal arms: oracle and observed pass through", {
   expect_error(signal_arm(full, NULL, "heavy"), "untracked_mult")
 })
 
-test_that("the heavy arm follows the world's loss rule and keeps the channel gradient (ruling R57)", {
+test_that("the heavy arm follows the world's loss rule and keeps the channel gradient (rulings R57, R60)", {
   full <- full_toy()
   heavy <- signal_arm(full, NULL, "heavy", loss = 0.70, seed = 3, untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
-  # the estimators see a subset of the oracle rows, untracked share of rows at the target
+  # the estimators see a subset of the oracle rows; by default (ruling R60) the target is the
+  # untracked share of purchases, the quantity of the world's schedule; the row share is reported
   expect_true(all(c("person_id", "t", "event", "channel") %in% names(heavy)))
   expect_lte(nrow(heavy), nrow(full))
-  expect_equal(1 - nrow(heavy) / nrow(full), 0.70, tolerance = 1e-3)
-  expect_equal(attr(heavy, "untracked_rows"), 1 - nrow(heavy) / nrow(full))
+  expect_identical(attr(heavy, "target"), "purchases")
   kept_p <- sum(heavy$event == "purchase") / sum(full$event == "purchase")
+  expect_equal(1 - kept_p, 0.70, tolerance = 1e-3)
   expect_equal(attr(heavy, "untracked_purchases"), 1 - kept_p)
+  expect_equal(attr(heavy, "untracked_rows"), 1 - nrow(heavy) / nrow(full))
+  expect_identical(attr(heavy, "scale"), attr(heavy, "scale_purchases"))
+  # target = "rows" puts 70% of the journey rows untracked instead
+  by_rows <- signal_arm(full, NULL, "heavy", loss = 0.70, seed = 3, untracked_mult = WORLD_MULT,
+                        tracking = WORLD_TRACKING, target = "rows")
+  expect_equal(1 - nrow(by_rows) / nrow(full), 0.70, tolerance = 1e-3)
+  expect_identical(attr(by_rows, "scale"), attr(heavy, "scale_rows"))
   # TV, video and social lose a larger share of their touches than search
   lost <- vapply(ATTR_CHANNELS, function(ch) {
     is_m <- function(d) d$channel == ch & d$event %in% c("impression", "click")
@@ -312,14 +320,16 @@ test_that("the heavy arm follows the world's loss rule and keeps the channel gra
   # mult 1.30 loses about min(scale x 0.54 x 1.30, 1) of its touches (schedule 0.535 to 0.55 in Q4 2024)
   sc <- attr(heavy, "scale")
   expect_gt(sc, 1)
-  # when TV impressions dominate the rows (as in the world), purchases (multiplier 1) lose less
-  # than 70%, and a 70% purchase target would need a larger scale
+  # purchases carry multiplier 1, so the purchase target is the scale 0.70 / s; when TV
+  # impressions dominate the rows (as in the world), the rows then lose more than 70%, and a
+  # 70% row target would leave fewer purchases untracked
+  expect_equal(sc, 0.70 / 0.545, tolerance = 0.02)
   tv_more <- full[rep(which(full$channel == "tv" & full$event == "impression"), 5), ]
   tv_heavy <- signal_arm(rbind(full, tv_more), NULL, "heavy", loss = 0.70, seed = 3,
                          untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
-  expect_lt(attr(tv_heavy, "untracked_purchases"), 0.65)
-  expect_gt(attr(tv_heavy, "scale_purchases"), attr(tv_heavy, "scale"))
-  expect_equal(attr(tv_heavy, "scale_purchases"), 0.70 / 0.545, tolerance = 0.02)
+  expect_equal(attr(tv_heavy, "untracked_purchases"), 0.70, tolerance = 1e-3)
+  expect_gt(attr(tv_heavy, "untracked_rows"), 0.75)
+  expect_lt(attr(tv_heavy, "scale_rows"), attr(tv_heavy, "scale"))
   expect_equal(lost[["tv"]], min(sc * 0.545 * 1.30, 1), tolerance = 0.02)
   expect_equal(lost[["search_generic"]], min(sc * 0.545 * 0.75, 1), tolerance = 0.02)
   # site rows use multiplier 1
