@@ -5,8 +5,8 @@ Usage (from the repo root):
 
 `--world` is a directory written by `World.write` (panel.parquet, campaigns.parquet,
 world.json). The exports go to `--out`, with the defect-free reference copy in
-`--out/_truth` unless `--no-truth`. The defect log is printed as a count by defect
-and source and saved as `--out/defect_log.csv`.
+`<out>/../_oracle/` (labels, oracle channel mapping, defect log) unless `--no-truth`. The
+defect log is printed as a count by defect and source.
 """
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--no-truth", action="store_true")
     a = ap.parse_args(argv)
     log = write_raw(load_world(a.world), a.out, a.seed, careful_truth=not a.no_truth)
-    log.to_csv(a.out / "defect_log.csv", index=False)
     print(log.groupby(["defect", "source"]).size().to_string())
 
 

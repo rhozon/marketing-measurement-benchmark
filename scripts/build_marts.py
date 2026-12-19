@@ -1,15 +1,24 @@
 """Build the dbt marts on DuckDB from the raw exports of `mixraw.write_raw`.
 
 Usage (from the repo root):
-    python -X utf8 scripts/build_marts.py --raw <dir> --duckdb <file> [--careless]
-                                          [--world <dir>] [--design <yaml>] [--with-oracle]
-                                          [--full-refresh]
+    python -X utf8 scripts/build_marts.py --raw <dir> --duckdb <file> --mapping <csv> [--careless]
+                                          [--mapping-arm <name>] [--world <dir>] [--design <yaml>]
+                                          [--with-oracle] [--incremental]
 
 The careful arm writes the schemas staging, intermediate and marts of the DuckDB
 file. `--careless` sets the dbt var `careless`: dedup, the unit fix and the
 timezone fix are skipped, and the same models are written under `careless_*`
 schemas of the same file, so both arms sit side by side (Task 11). The careless
 arm has no `journeys` mart, which does not depend on those fixes.
+
+`--mapping` is the campaign-to-channel file (columns `campaign_id`, `channel`) that gives the
+channel of the search and display campaigns, which the exports do not say. It comes from the
+classification (rules or embeddings, Task 8) or, for the oracle arm,
+`_oracle/oracle_channel_mapping.csv`; `--mapping-arm` names the source (default `unspecified`).
+
+The build is a full refresh unless `--incremental` is given, which loads only the batches whose
+`loaded_at` is newer than what staging holds (late restatements); a regenerated raw directory
+needs the default.
 
 `--world` is the world directory with controls.parquet, journeys.parquet and
 journeys_full.parquet. Controls and journeys are built when their files exist.
@@ -62,8 +71,8 @@ def write_design(design: Path, scenario: str, out: Path) -> None:
 
 
 def build(raw: Path, duckdb: Path, careless: bool = False, world_dir: Path | None = None,
-          design: Path | None = None, with_oracle: bool = False, full_refresh: bool = False,
-          target_path: Path | None = None) -> dict:
+          design: Path | None = None, with_oracle: bool = False, incremental: bool = False,
+          target_path: Path | None = None, *, mapping: Path, mapping_arm: str = "unspecified") -> dict:
     """Run `dbt build` on the raw exports; return {"ok", "target", "compiled"}.
     Raises RuntimeError naming the failed nodes when a model or test fails."""
     from dbt.adapters.duckdb.connections import DuckDBConnectionManager
@@ -81,7 +90,7 @@ def build(raw: Path, duckdb: Path, careless: bool = False, world_dir: Path | Non
     write_design(Path(design) if design else ROOT / "configs" / "experiments.yaml", scenario, design_dir)
     wd = Path(world_dir) if world_dir else None
     variables = {
-        "raw_dir": _posix(raw), "world_dir": _posix(wd) if wd else "", "design_dir": _posix(design_dir),
+        "raw_dir": _posix(raw), "mapping_path": _posix(mapping), "mapping_arm": mapping_arm, "world_dir": _posix(wd) if wd else "", "design_dir": _posix(design_dir),
         "careless": careless, "with_oracle": with_oracle,
         "has_controls": bool(wd and (wd / "controls.parquet").exists()),
         "has_journeys": bool(wd and (wd / "journeys.parquet").exists()),
@@ -90,7 +99,7 @@ def build(raw: Path, duckdb: Path, careless: bool = False, world_dir: Path | Non
             "--target-path", str(target), "--log-path", str(target / "logs"), "--no-use-colors", "--log-level", "warn"]
     if careless:
         args += ["--exclude", "tag:careful_only"]
-    if full_refresh:
+    if not incremental:
         args += ["--full-refresh"]
     try:
         res = dbtRunner().invoke(args)
@@ -115,9 +124,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--world", type=Path)
     ap.add_argument("--design", type=Path)
     ap.add_argument("--with-oracle", action="store_true")
-    ap.add_argument("--full-refresh", action="store_true")
+    ap.add_argument("--mapping", required=True, type=Path)
+    ap.add_argument("--mapping-arm", default="unspecified")
+    ap.add_argument("--incremental", action="store_true")
     a = ap.parse_args(argv)
-    build(a.raw, a.duckdb, a.careless, a.world, a.design, a.with_oracle, a.full_refresh)
+    build(a.raw, a.duckdb, a.careless, a.world, a.design, a.with_oracle, a.incremental,
+          mapping=a.mapping, mapping_arm=a.mapping_arm)
 
 
 if __name__ == "__main__":

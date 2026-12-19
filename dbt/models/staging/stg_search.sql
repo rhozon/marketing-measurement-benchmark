@@ -2,7 +2,7 @@
 -- Search platform export, daily by UF and campaign; generic and brand campaigns.
 select
     'search' as source,
-    case campaign_type when 'brand' then 'search_brand' else 'search_generic' end as channel,
+    cast(null as varchar) as channel,    -- set from the campaign mapping in int_media_dedup
     cast(date as date) as date,
     state as uf,
     campaign_id,

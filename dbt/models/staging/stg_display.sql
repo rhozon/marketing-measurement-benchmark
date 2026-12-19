@@ -2,7 +2,7 @@
 -- Display network export, daily by UF and campaign; online video and remarketing.
 select
     'display' as source,
-    case ad_format when 'video' then 'video' else 'retarget' end as channel,
+    cast(null as varchar) as channel,    -- set from the campaign mapping in int_media_dedup
     cast(date as date) as date,
     state as uf,
     campaign_id,

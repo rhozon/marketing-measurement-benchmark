@@ -38,9 +38,14 @@ billed spend by platform (search, social, display, tv, affiliate) and month, in
 reais, from the world's true spend. No defect touches it; the log lists it as
 `invoice_clean`. The dbt reconciliation compares platform spend to it.
 
-The campaign labels (`channel_true`) are used only to decide which export a
-campaign appears in and go to `_truth/` with the clean copies when
-`careful_truth` is true. No export carries hidden state.
+The campaign labels (`channel_true`) only decide which export a campaign
+appears in. No export field is derived from them: a search export does not say
+whether a campaign is brand or generic, a display export not whether it is video
+or remarketing, so the channel of those campaigns comes from a campaign-to-channel
+mapping (classification rules or embeddings, or the oracle labels), see
+`scripts/build_marts.py --mapping`. With `careful_truth` the oracle files go to
+`_oracle/`, a folder beside `outdir`, never inside it: the clean copies, the
+labels, the oracle mapping and the defect log.
 """
 from __future__ import annotations
 
@@ -62,8 +67,6 @@ BOT_SOURCES = ("search", "social", "display")
 DUP_SOURCES = ("search", "social", "display", "tv_grp")
 CHANNEL_SOURCE = {"search_generic": "search", "search_brand": "search", "social": "social",
                   "video": "display", "retarget": "display", "affiliate": "affiliate"}
-SEARCH_TYPE = {"search_generic": "generic", "search_brand": "brand"}
-DISPLAY_FORMAT = {"video": "video", "retarget": "remarketing"}
 DAY_PROFILE = np.array([1.05, 1.00, 0.98, 0.97, 1.00, 0.93, 1.07])           # Monday to Sunday
 ERP_DAY_PROFILE = np.array([1.10, 1.00, 0.97, 0.97, 1.00, 0.92, 1.04])
 HOUR_PROFILE = np.array([0.3, 0.2, 0.15, 0.1, 0.1, 0.15, 0.3, 0.6, 0.9, 1.1, 1.2, 1.2, 1.1, 1.1, 1.1, 1.1,
@@ -261,7 +264,6 @@ def _media_export(src: str, x: pd.DataFrame, conv: np.ndarray, loaded: str) -> p
                          "campaign_name": x.name_x.to_numpy()})
     cost = _brl(x.spend_cents.to_numpy())
     if src == "search":
-        base["campaign_type"] = x.channel.map(SEARCH_TYPE).to_numpy()
         base["cost"] = cost
         base["impressions"] = x.impressions.to_numpy()
         base["clicks"] = x.clicks_x.to_numpy()
@@ -272,7 +274,6 @@ def _media_export(src: str, x: pd.DataFrame, conv: np.ndarray, loaded: str) -> p
         base["link_clicks"] = x.clicks_x.to_numpy()
         base["results"] = conv
     elif src == "display":
-        base["ad_format"] = x.channel.map(DISPLAY_FORMAT).to_numpy()
         base["spend"] = cost
         base["impressions"] = x.impressions.to_numpy()
         base["clicks"] = x.clicks_x.to_numpy()
@@ -297,8 +298,9 @@ def write_raw(world: World, outdir: Path, seed: int, careful_truth: bool = False
     and return the defect log (`LOG_COLUMNS`, one row per spoiled export row,
     or per UF-day or UF-week for the ERP and tracking defects).
 
-    `careful_truth=True` also writes `outdir/_truth/`: the defect-free copy of
-    every export at its own grain, the campaign labels and the log, which the
+    `careful_truth=True` also writes `outdir.parent/_oracle/`: the defect-free copy of
+    every export at its own grain, the campaign labels, the oracle channel mapping (`campaign_id, channel`) and the
+    log, which the
     tests use to score how much of each defect a pipeline restores. The
     exports never carry any of it. `world` is the generator's world: its
     campaigns hold `channel_true`, which only picks the export a campaign is
@@ -456,7 +458,7 @@ def _write(world: World, outdir: Path, seed: int, careful_truth: bool, rate: flo
     defect_log = defect_log.sort_values(["defect", "source", "uf", "date", "campaign_id"], kind="stable").reset_index(drop=True)
 
     if careful_truth:
-        _write_truth(outdir / "_truth", m, tv, erp, panel, web, camps, defect_log)
+        _write_oracle(outdir.parent / "_oracle", m, tv, erp, panel, web, camps, defect_log)
     return defect_log
 
 
@@ -476,21 +478,23 @@ def _invoice(m: pd.DataFrame, tv: pd.DataFrame, loaded: str) -> pd.DataFrame:
     return out
 
 
-def _write_truth(tdir: Path, m: pd.DataFrame, tv: pd.DataFrame, erp: dict, panel: pd.DataFrame,
+def _write_oracle(tdir: Path, m: pd.DataFrame, tv: pd.DataFrame, erp: dict, panel: pd.DataFrame,
                  web: pd.DataFrame, camps: pd.DataFrame, log: pd.DataFrame) -> None:
     tdir.mkdir(parents=True, exist_ok=True)
     cm = m[["source", "channel", "date", "uf", "campaign_id", "impressions", "clicks", "conversions"]].copy()
     cm["spend"] = m.spend_cents.to_numpy() / 100.0
-    cm.to_parquet(tdir / "media_daily.parquet", index=False)
+    cm.to_parquet(tdir / "oracle_clean_media_daily.parquet", index=False)
     t = tv[["week", "uf", "campaign_id", "grp"]].copy()
     t["spend"] = tv.spend_cents.to_numpy() / 100.0
-    t.to_parquet(tdir / "tv_weekly.parquet", index=False)
+    t.to_parquet(tdir / "oracle_clean_tv_weekly.parquet", index=False)
     n = len(panel)
     days = panel.week.to_numpy("datetime64[D]")[:, None] + np.arange(7).astype("timedelta64[D]")[None, :]
     o = erp["orders"].reshape(n, 7, 24).sum(axis=2)
     c = erp["cents"].reshape(n, 7, 24).sum(axis=2)
     pd.DataFrame({"uf": np.repeat(panel.uf.to_numpy(), 7), "date": pd.to_datetime(days.ravel()),
-                  "orders": o.ravel(), "sales": c.ravel() / 100.0}).to_parquet(tdir / "erp_daily.parquet", index=False)
-    web.to_parquet(tdir / "web_daily.parquet", index=False)
-    camps.to_csv(tdir / "campaign_labels.csv", index=False)
-    log.to_csv(tdir / "defect_log.csv", index=False)
+                  "orders": o.ravel(), "sales": c.ravel() / 100.0}).to_parquet(tdir / "oracle_clean_erp_daily.parquet", index=False)
+    web.to_parquet(tdir / "oracle_clean_web_daily.parquet", index=False)
+    camps.to_csv(tdir / "oracle_campaign_labels.csv", index=False)
+    camps[["campaign_id", "channel_true"]].rename(columns={"channel_true": "channel"}).to_csv(
+        tdir / "oracle_channel_mapping.csv", index=False)
+    log.to_csv(tdir / "oracle_defect_log.csv", index=False)

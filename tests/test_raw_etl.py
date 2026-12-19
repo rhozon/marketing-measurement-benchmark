@@ -8,7 +8,7 @@ prefixed `careless_`) and every test reads that file.
 
 Recovery of a defect (rate 0.05): the share of the injected defect rows, as the
 defect log lists them, that the build puts back to the clean value of the
-reference copy written by `careful_truth=True`. For tracking breaks the platform
+reference copy written by `careful_truth=True` (to `_oracle/`, beside the raw dir). For tracking breaks the platform
 conversions cannot be restored, so the share is of the broken UF-weeks the mart
 flags (and sets to NULL). A bot click row counts as restored when it is flagged
 and its cleaned clicks are within max(30%, 5 clicks) of the clean value.
@@ -81,7 +81,8 @@ def built(tmp_path_factory):
         "test_id": "TX", "channel": "social", "scale": 0.0, "start": "2022-03-07", "end": "2022-04-04",
         "ufs": ["SP"], "controls": ["RJ", "BA"], "exclude": ["RS"], "buffer": ["AC"]}]}))
     db = base / "m.duckdb"
-    kw = dict(raw=raw, duckdb=db, world_dir=wdir, design=design)
+    mapping = base / "_oracle" / "oracle_channel_mapping.csv"      # the oracle arm of the classification
+    kw = dict(raw=raw, duckdb=db, world_dir=wdir, design=design, mapping=mapping, mapping_arm="oracle")
     out = {"careful": build(**kw, target_path=base / "t1"), "careless": build(**kw, careless=True, target_path=base / "t2")}
     return {"world": world, "raw": raw, "log": log, "db": db, "base": base, "wdir": wdir, "design": design,
             "kw": kw, "out": out}
@@ -96,7 +97,7 @@ def q(b, sql: str) -> pd.DataFrame:
 
 
 def clean(b, name: str) -> pd.DataFrame:
-    return pd.read_parquet(b["raw"] / "_truth" / f"{name}.parquet")
+    return pd.read_parquet(b["raw"].parent / "_oracle" / f"oracle_clean_{name}.parquet")
 
 
 def _prefix(arm: str) -> str:
@@ -247,7 +248,7 @@ def test_write_raw_is_deterministic_and_keeps_hidden_state_out(built, tmp_path):
     pd.testing.assert_frame_equal(a.reset_index(drop=True), built["log"].reset_index(drop=True))
     for s in SOURCES:
         assert (tmp_path / "again" / s / "batch_0000.csv").read_bytes() == (built["raw"] / s / "batch_0000.csv").read_bytes()
-    assert not (tmp_path / "again" / "_truth").exists()
+    assert not (tmp_path / "_oracle").exists() and not (tmp_path / "again" / "_truth").exists()
     cols = " ".join(pd.read_csv(p, nrows=1).columns.str.cat(sep=" ") for p in built["raw"].glob("*/batch_0000.csv"))
     for h in ("base_demand", "competitor", "brand_memory", "channel_true"):
         assert h not in cols
@@ -352,23 +353,93 @@ def test_late_data_restatement_idempotent(built, tmp_path):
         (raw / s).mkdir()
         shutil.copy(built["raw"] / s / "batch_0000.csv", raw / s / "batch_0000.csv")
     kw = dict(built["kw"], raw=raw, duckdb=tmp_path / "inc.duckdb")
-    build(**kw, target_path=tmp_path / "t")
+    build(**kw, incremental=True, target_path=tmp_path / "t")
     before = q({"db": kw["duckdb"]}, "select * from marts.mmm_geo_week order by uf, week")
     restated = [s for s in SOURCES if (built["raw"] / s / "batch_0001.csv").exists()]
     assert {"search", "erp_sales"} <= set(restated)
     for s in restated:
         shutil.copy(built["raw"] / s / "batch_0001.csv", raw / s / "batch_0001.csv")
-    build(**kw, target_path=tmp_path / "t")                  # incremental
+    build(**kw, incremental=True, target_path=tmp_path / "t")                  # incremental
     after = q({"db": kw["duckdb"]}, "select * from marts.mmm_geo_week order by uf, week")
     full = q(built, "select * from marts.mmm_geo_week order by uf, week")
     pd.testing.assert_frame_equal(after, full)
     assert not before.equals(after)                          # the restatement did change weeks
-    build(**kw, target_path=tmp_path / "t")                  # nothing new: nothing moves
+    build(**kw, incremental=True, target_path=tmp_path / "t")                  # nothing new: nothing moves
     again = q({"db": kw["duckdb"]}, "select * from marts.mmm_geo_week order by uf, week")
     pd.testing.assert_frame_equal(again, full)
-    rebuilt = build(**dict(kw, duckdb=tmp_path / "full.duckdb"), target_path=tmp_path / "t")
+    rebuilt = build(**dict(kw, duckdb=tmp_path / "full.duckdb"), target_path=tmp_path / "t")   # default: full refresh
     assert rebuilt["ok"]
     pd.testing.assert_frame_equal(q({"db": tmp_path / "full.duckdb"}, "select * from marts.mmm_geo_week order by uf, week"), full)
+
+
+# ---------------------------------------------------------------- classification seam (ruling R48)
+
+def test_no_export_column_reproduces_the_true_channel(built):
+    """Value level: an export column that is constant per campaign and takes few values must not
+    split the campaigns of one export the way channel_true does."""
+    labels = dict(zip(built["world"].campaigns.campaign_id, built["world"].campaigns.channel_true))
+    checked = 0
+    for src in SOURCES:
+        df = pd.concat([pd.read_csv(f, dtype=str) for f in sorted((built["raw"] / src).glob("batch_*.csv"))])
+        if "campaign_id" not in df:
+            continue
+        df["true"] = df.campaign_id.map(labels)
+        assert df.true.notna().all()
+        for col in df.columns.difference(["campaign_id", "campaign_name", "true"]):
+            if df[col].nunique() > 4:
+                continue
+            per = df.groupby(col).true.nunique()
+            if df.true.nunique() > 1 and df.groupby("campaign_id")[col].nunique().max() == 1:
+                assert not (per == 1).all(), (src, col)       # value -> channel would be a function
+            checked += 1
+    assert checked > 5
+    for h in ("campaign_type", "ad_format"):
+        assert not any(h in pd.read_csv(f, nrows=1).columns for f in built["raw"].glob("*/batch_0000.csv"))
+    assert not any((built["raw"]).rglob("*oracle*")) and not (built["raw"] / "_truth").exists()
+
+
+def test_a_different_mapping_changes_the_mart(built, tmp_path):
+    """The channel of a search or display campaign comes from the mapping file alone."""
+    m = pd.read_csv(built["kw"]["mapping"])
+    gen = m[m.channel == "search_generic"].campaign_id.iloc[0]
+    brand = m[m.channel == "search_brand"].campaign_id.iloc[0]
+    swapped = m.copy()
+    swapped.loc[swapped.campaign_id == gen, "channel"] = "search_brand"
+    swapped.loc[swapped.campaign_id == brand, "channel"] = "search_generic"
+    path = tmp_path / "swapped.csv"
+    swapped.to_csv(path, index=False)
+    db = tmp_path / "s.duckdb"
+    build(**dict(built["kw"], duckdb=db, mapping=path, mapping_arm="swapped"), target_path=tmp_path / "t")
+    a = q(built, "select uf, week, spend_search_generic g, spend_search_brand b from marts.mmm_geo_week order by 1, 2")
+    b = q({"db": db}, "select uf, week, spend_search_generic g, spend_search_brand b from marts.mmm_geo_week order by 1, 2")
+    assert not np.allclose(a.g, b.g) and not np.allclose(a.b, b.b)
+    assert np.allclose(a.g + a.b, b.g + b.b)                 # the same money, booked to the other channel
+    # and the careful build with the oracle mapping is the world panel (test_mart_equals_the_world_panel_after_the_fixes)
+
+
+def test_full_refresh_is_the_default_and_regenerated_raw_is_rebuilt(built, tmp_path):
+    raw = tmp_path / "raw"
+    world = built["world"]
+    write_raw(world, raw, SEED, careful_truth=True)
+    kw = dict(built["kw"], raw=raw, mapping=tmp_path / "_oracle" / "oracle_channel_mapping.csv")
+    db = tmp_path / "r.duckdb"
+    build(**dict(kw, duckdb=db), target_path=tmp_path / "t")
+    write_raw(world, raw, SEED + 1, careful_truth=True)       # regenerated raw data, same loaded_at
+    build(**dict(kw, duckdb=db), target_path=tmp_path / "t")
+    build(**dict(kw, duckdb=tmp_path / "fresh.duckdb"), target_path=tmp_path / "t")
+    sql = "select * from marts.mmm_geo_week order by uf, week"
+    pd.testing.assert_frame_equal(q({"db": db}, sql), q({"db": tmp_path / "fresh.duckdb"}, sql))
+
+
+def test_design_uf_missing_from_the_panel_fails_the_build(built, tmp_path):
+    """dbt relationships test of ruling R50: a design UF the panel lacks would be dropped silently by
+    the inner join of the experiments mart."""
+    design = tmp_path / "bad.yaml"
+    design.write_text(yaml.safe_dump({"tests": [{
+        "test_id": "TX", "channel": "social", "scale": 0.0, "start": "2022-03-07", "end": "2022-04-04",
+        "ufs": ["SP"], "controls": ["RJ", "ZZ"], "exclude": [], "buffer": []}]}))
+    with pytest.raises(RuntimeError, match="relationships"):
+        build(**dict(built["kw"], duckdb=tmp_path / "b.duckdb", design=design), target_path=tmp_path / "t")
 
 
 # ---------------------------------------------------------------- invoice reconciliation (ruling R47)
@@ -441,7 +512,7 @@ def test_journeys_mart_is_tracked_only_and_never_reads_the_oracle(built):
             assert not any(u.endswith("stg_journeys_oracle") for u in upstream(uid)), node["name"]
     # the oracle is built only on request, into staging, and holds the untracked rows too
     assert "stg_journeys_oracle" not in set(q(built, "select table_name from information_schema.tables").table_name)
-    withor = built["base"] / "oracle.duckdb"
+    withor = built["base"] / "oracle.duckdb"          # the untracked-journey oracle, not the channel mapping
     build(**dict(built["kw"], duckdb=withor), with_oracle=True, target_path=built["base"] / "t3")
     o = q({"db": withor}, "select count(*) n, sum((not tracked)::int) u from staging.stg_journeys_oracle")
     assert o.n[0] == n_full and o.u[0] > 0

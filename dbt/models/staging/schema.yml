@@ -5,14 +5,15 @@ models:
     columns:
       - name: uf
         tests: [not_null]
-      - name: channel
-        tests:
-          - accepted_values: {arguments: {values: [search_generic, search_brand]}}
-  - name: stg_display
+  - name: stg_campaign_map
     columns:
-      - name: channel
+      - name: campaign_id
+        tests: [unique, not_null]
+  - name: stg_design_tests
+    columns:
+      - name: uf
         tests:
-          - accepted_values: {arguments: {values: [video, retarget]}}
+          - relationships: {arguments: {to: "ref('mmm_geo_week')", field: uf}}
   - name: stg_affiliate
     columns:
       - name: unit

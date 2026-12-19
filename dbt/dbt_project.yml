@@ -14,6 +14,8 @@ vars:
   raw_dir: ""            # exports written by mixraw.write_raw
   world_dir: ""          # panel controls and journeys (observed and oracle) of the world
   design_dir: ""         # geo test arms and the team plan, written by scripts/build_marts.py
+  mapping_path: ""       # campaign_id,channel file: classification arm or oracle
+  mapping_arm: unspecified
   careless: false        # skip dedup, the unit fix and the timezone fix
   has_controls: false
   has_journeys: false

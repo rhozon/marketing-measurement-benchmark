@@ -38,11 +38,14 @@ these files.
 social, display, tv_grp, affiliate, erp_sales, web_analytics) with the field defects of
 spec 6.1: duplicated spend, centavos against reais, UTC against Brasilia time, tracking
 broken in two UFs for three weeks, bot clicks, messy campaign names and late restated
-data. `scripts/build_marts.py --raw <dir> --duckdb <file> --world <dir>` runs the dbt
+data. The exports do not say whether a search campaign is brand or generic or a display
+campaign video or remarketing: `scripts/build_marts.py --raw <dir> --duckdb <file> --world <dir>
+--mapping <csv>` takes that split from a `campaign_id,channel` file (the oracle one is in
+`_oracle/`, beside the raw dir, with the clean reference copies and the defect log). It runs the dbt
 project in `dbt/` and writes the marts `mmm_geo_week`, `journeys`, `experiments` and
 `spend_plan`; `--careless` builds the same names under `careless_*` schemas without the
 dedup, unit and timezone fixes. Do not name the DuckDB file `marts.duckdb`: the file name
-becomes a catalog and clashes with the schema `marts`. `mixraw/` holds the raw layer;
+becomes a catalog and clashes with the schema `marts`. The build is a full refresh unless `--incremental`. `mixraw/` holds the raw layer;
 `mixsim/` is frozen under `world-v1`.
 
 Anchor sources and licences: `public/SOURCES.md`. Assumptions: `ASSUMPTIONS.md`.
