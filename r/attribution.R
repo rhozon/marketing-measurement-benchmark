@@ -12,8 +12,11 @@
 #                              no-signal-loss arm ("none"), for the heavy design arm (ruling R57:
 #                              the world's loss rule re-applied to these rows with a fresh consent,
 #                              the estimators seeing only the rows it marks tracked) and for the
-#                              pre-check, which pins the journey layer to the panel. No estimator
-#                              input of the observed arm comes from it.
+#                              pre-check, which pins the journey layer to the panel (a data check,
+#                              ruling R62). No estimator input of the observed arm comes from it.
+#   rep_0/journeys.parquet     the observed export (tracked rows): only its metadata is read, the
+#                              people sampled per UF (design metadata, ruling R62), which scale the
+#                              panel's served retargeting impressions for A9 and the pre-check.
 # and ../results/truth/world-v1/E5.json (rows with quantity incr_purchases).
 #
 # Arms: none (oracle), observed (the mart), heavy (design arm: the world's tracking rule with its
@@ -53,6 +56,7 @@ mix_data <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE", Sys.geten
 world <- file.path(mix_data, "world-v1", "a")
 marts <- file.path(world, "mixmarts.duckdb")
 full_path <- file.path(world, "rep_0", "journeys_full.parquet")    # ORACLE, see the header
+obs_export <- file.path(world, "rep_0", "journeys.parquet")         # observed export: metadata only
 out_dir <- if (QUICK) Sys.getenv("MIX_ATTR_OUT") else file.path("..", "results", "attribution")
 stopifnot(nzchar(out_dir))
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -75,7 +79,9 @@ panel <- DBI::dbGetQuery(con, "select * from marts.mmm_geo_week")
 mapping_arm <- DBI::dbGetQuery(con, "select distinct mapping_arm from staging.stg_campaign_map")$mapping_arm
 DBI::dbDisconnect(con, shutdown = TRUE)
 panel$week <- as.Date(panel$week)
-sample <- journey_sample(full_path)
+# People sampled per UF: design metadata of the journey sample, read from the observed export
+# (ruling R62); the oracle file carries the same counts.
+sample <- journey_sample(obs_export)
 
 # ---- pre-check: journeys against the weekly panel, per channel
 measures <- journey_measures(full_path, FULL_WEEKS[1], FULL_WEEKS[2])

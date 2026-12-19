@@ -78,9 +78,19 @@ events_frame <- function(ev) {
 #' `horizon` for the open one). Touches older than `lookback_days` before t_end
 #' are left out. Every person with an event has an open journey; a journey
 #' without a touch is one row with channel, t, click and run NA.
-journey_touches <- function(ev, lookback_days = 30, horizon = JOURNEY_DAYS) {
+#'
+#' The open journeys ending at `horizon` is the main convention: it is how an
+#' export truncated at the extract date looks, and it puts every non-converting
+#' journey's lookback in the last 30 days of the window (the December TV peak),
+#' while converting journeys end at purchases spread over the quarter. With
+#' `reanchor_seed` (the sensitivity of ruling R61) each open journey ends instead
+#' at a seeded day drawn from the converting journeys' end days (reanchor_ends);
+#' the lookback is the same. The result then has attribute `reanchored` TRUE.
+journey_touches <- function(ev, lookback_days = 30, horizon = JOURNEY_DAYS, reanchor_seed = NULL) {
   ev <- events_frame(ev)
   ev <- ev[, c("person_id", "uf", "t", "event", "channel")]
+  opn <- if (is.null(reanchor_seed)) data.frame(person_id = integer(0), t_end = numeric(0)) else
+    reanchor_ends(ev, reanchor_seed, horizon)
   sql <- sprintf("
     with e as (
       select cast(person_id as integer) as person_id, cast(uf as varchar) as uf, cast(t as double) as t,
@@ -95,8 +105,9 @@ journey_touches <- function(ev, lookback_days = 30, horizon = JOURNEY_DAYS) {
     jr0 as (select person_id, uf, unnest(generate_series(0, n_p)) as k from people),
     jr as (
       select jr0.person_id, jr0.uf, cast(jr0.k as bigint) as k, b.t is not null as converted,
-             coalesce(b.t, %1$.10g) as t_end
-      from jr0 left join buys b on b.person_id = jr0.person_id and b.k = jr0.k),
+             coalesce(b.t, cast(o.t_end as double), %1$.10g) as t_end
+      from jr0 left join buys b on b.person_id = jr0.person_id and b.k = jr0.k
+               left join opn o on cast(o.person_id as integer) = jr0.person_id),
     seg as (
       select person_id, t, event, channel,
              cast(coalesce(sum(case when event = 'purchase' then 1 else 0 end) over (
@@ -119,9 +130,38 @@ journey_touches <- function(ev, lookback_days = 30, horizon = JOURNEY_DAYS) {
            jr.person_id, jr.uf, r.t, r.channel, r.click, cast(r.run as integer) as run, jr.converted, jr.t_end
     from jr left join runs r on r.person_id = jr.person_id and r.k = jr.k
     order by journey_id, r.t, r.channel, r.click", horizon, sql_list(ATTR_CHANNELS), lookback_days)
-  out <- duck_query(sql, ev = ev)
+  out <- duck_query(sql, ev = ev, opn = opn)
   class(out) <- c("mix_touches", class(out))
+  if (!is.null(reanchor_seed)) attr(out, "reanchored") <- TRUE
   out
+}
+
+#' End days of the open journeys under re-anchoring (sensitivity, ruling R61).
+#'
+#' Every person in `ev` has one open journey (after their last purchase, or
+#' their only one). It ends at a day drawn from the converting journeys' end
+#' days (the purchase days in `ev`, up to `horizon`), by inverse CDF with one
+#' seeded U ~ Uniform(0, 1) per person_id, so the draws do not depend on the
+#' row order. After a purchase the draw is truncated to later end days; a person
+#' with no later end day keeps `horizon`. Returns person_id, t_end. signal_arm
+#' draws its consent the same way: give the two different seeds, or the people
+#' the heavy arm tracks (high U) also get the late end days.
+reanchor_ends <- function(ev, seed, horizon = JOURNEY_DAYS) {
+  ev <- events_frame(ev)
+  pid <- as.integer(ev$person_id)
+  is_p <- as.character(ev$event) == "purchase"
+  ends <- sort(ev$t[is_p & ev$t <= horizon])
+  if (!length(ends)) stop("re-anchoring needs converting journeys (purchase rows)")
+  people <- sort(unique(pid))
+  last_p <- rep(-Inf, length(people))
+  lp <- tapply(ev$t[is_p], pid[is_p], max)
+  last_p[match(as.integer(names(lp)), people)] <- lp
+  u <- with_seed(seed, stats::runif(max(people) + 1))[people + 1]
+  n_le <- findInterval(last_p, ends)                  # end days at or before the last purchase
+  idx <- pmax(ceiling(n_le + u * (length(ends) - n_le)), n_le + 1)
+  t_end <- ends[pmin(idx, length(ends))]
+  t_end[n_le >= length(ends)] <- horizon
+  tibble::tibble(person_id = people, t_end = t_end)
 }
 
 as_touches <- function(j) if (inherits(j, "mix_touches")) j else journey_touches(j)

@@ -68,6 +68,64 @@ test_that("journeys split at purchases and keep 30 days of touches", {
   expect_false(j2$converted)
 })
 
+test_that("re-anchored open journeys: seeded, within the horizon, the converters' end days (ruling R61)", {
+  set.seed(11)
+  n_c <- 3000
+  n_n <- 30000
+  conv_t <- 0.5 + 91 * stats::rbeta(n_c, 2, 1)                 # purchases lean to December
+  ev <- rbind(
+    data.frame(person_id = 0:(n_c - 1), uf = "SP", t = conv_t, event = "purchase", channel = "direct"),
+    data.frame(person_id = n_c + 0:(n_n - 1), uf = "SP", t = 50, event = "visit", channel = "direct"),
+    # bought on day 60, visits later: the open journey starts after day 60
+    data.frame(person_id = n_c + n_n + 0:99, uf = "RJ", t = 60, event = "purchase", channel = "direct"),
+    data.frame(person_id = n_c + n_n + 0:99, uf = "RJ", t = 70, event = "visit", channel = "direct"),
+    # bought after every other purchase day: no end day left, keeps the horizon
+    data.frame(person_id = 99999L, uf = "RJ", t = 91.99, event = "purchase", channel = "direct"))
+  e1 <- reanchor_ends(ev, seed = 5)
+  expect_named(e1, c("person_id", "t_end"))
+  expect_setequal(e1$person_id, unique(ev$person_id))          # one open journey per person
+  expect_identical(reanchor_ends(ev, seed = 5), e1)             # seeded
+  expect_false(identical(reanchor_ends(ev, seed = 6)$t_end, e1$t_end))
+  # the same draws whatever the row order
+  expect_identical(reanchor_ends(ev[rev(seq_len(nrow(ev))), ], seed = 5), e1)
+  expect_true(all(e1$t_end <= JOURNEY_DAYS))
+  expect_true(all(e1$t_end %in% c(ev$t[ev$event == "purchase"], JOURNEY_DAYS)))
+  # people without a purchase follow the converters' end-day distribution
+  ends <- ev$t[ev$event == "purchase"]
+  free <- e1$t_end[e1$person_id %in% (n_c + 0:(n_n - 1))]
+  qs <- c(0.1, 0.25, 0.5, 0.75, 0.9)
+  expect_equal(stats::quantile(free, qs, names = FALSE), stats::quantile(ends, qs, names = FALSE), tolerance = 0.02)
+  # after a purchase, the draw is truncated to later end days
+  after <- e1$t_end[e1$person_id %in% (n_c + n_n + 0:99)]
+  expect_true(all(after > 60))
+  expect_equal(stats::median(after), stats::quantile(ends[ends > 60], 0.5, names = FALSE), tolerance = 0.03)
+  expect_equal(e1$t_end[e1$person_id == 99999L], JOURNEY_DAYS)
+  # journey_touches uses them for the open journeys only
+  tch <- journey_touches(ev, reanchor_seed = 5)
+  open <- tch[!tch$converted, ]
+  expect_equal(open$t_end, e1$t_end[match(open$person_id, e1$person_id)])
+  expect_equal(sort(tch$t_end[tch$converted]), sort(ends))
+  expect_true(isTRUE(attr(tch, "reanchored")))
+})
+
+test_that("window-end and re-anchored open journeys give different A7 credit (ruling R61)", {
+  # 100 converters with search_generic, 50 with tv then search_generic, all buying on day 20;
+  # 300 non-converters with search_generic on day 15 and tv on day 80 (the December peak)
+  mk <- function(ids, t, event, channel) data.frame(person_id = ids, uf = "SP", t = t, event = event, channel = channel)
+  a <- 1:100; b <- 101:150; n <- 151:450
+  ev <- rbind(mk(a, 10, "click", "search_generic"), mk(a, 20, "purchase", "direct"),
+              mk(b, 12, "impression", "tv"), mk(b, 14, "click", "search_generic"), mk(b, 20, "purchase", "direct"),
+              mk(n, 15, "click", "search_generic"), mk(n, 80, "impression", "tv"))
+  # window end (day 92): the open journeys keep tv only, a TV-only set that never converts
+  win <- attr_shapley(journey_paths(journey_touches(ev, lookback_days = 30)), n_boot = 0)
+  expect_equal(credit(win)[c("tv", "search_generic")], c(tv = 0, search_generic = 150))
+  # re-anchored: the open journeys end on day 20 (the converters' only end day) and keep search_generic
+  # v({sg}) = 400 x 0.25 + 50 x 0.25 = 112.5, v({tv}) = 0, v(all) = 150: tv 0.5 x 37.5, sg 0.5 x 112.5 + 0.5 x 150
+  re <- attr_shapley(journey_paths(journey_touches(ev, lookback_days = 30, reanchor_seed = 1)), n_boot = 0)
+  expect_equal(credit(re)[c("tv", "search_generic")], c(tv = 18.75, search_generic = 131.25))
+  expect_equal(sum(credit(re)), sum(credit(win)))
+})
+
 test_that("test_last_click_toy", {
   ev <- ev_paths(list(c("tv", "social*", "search_brand*"),   # last click search_brand, first social
                       c("video", "affiliate*", "tv"),         # last click affiliate (tv was not clicked)
