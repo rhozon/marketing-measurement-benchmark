@@ -1,0 +1,226 @@
+{
+  "world": "world-v1",
+  "scenario": "a",
+  "seed": 20261216,
+  "n_rep": 20,
+  "seeds": [
+    20261216,
+    20261235
+  ],
+  "base_interventions": [
+    {
+      "test_id": "T1",
+      "channel": "search_brand",
+      "ufs": [
+        "BA",
+        "ES",
+        "PI",
+        "PR",
+        "RR",
+        "SC"
+      ],
+      "start": "2024-03-04",
+      "end": "2024-04-08",
+      "scale": 0.0
+    },
+    {
+      "test_id": "T2",
+      "channel": "social",
+      "ufs": [
+        "AC",
+        "AP",
+        "CE",
+        "GO",
+        "MS",
+        "MT",
+        "PE",
+        "PI",
+        "PR",
+        "RO"
+      ],
+      "start": "2024-08-05",
+      "end": "2024-09-23",
+      "scale": 1.5
+    },
+    {
+      "test_id": "T3",
+      "channel": "tv",
+      "ufs": [
+        "AL",
+        "AM",
+        "AP",
+        "CE",
+        "MA",
+        "PA",
+        "PB",
+        "PI",
+        "RO",
+        "SE"
+      ],
+      "start": "2024-10-07",
+      "end": "2024-11-11",
+      "scale": 0.0
+    }
+  ],
+  "conventions": {
+    "value": "mean over the reps of expected (noiseless) sales, common random numbers within each rep",
+    "rep0": "the canonical world's own value (seed 20261216)",
+    "spend": "realised spend of the panel (ruling R26)",
+    "spend_floor": "ratios with a spend denominator below R$ 1,000 are null, note 'spend too small' (ruling R36): spend in the window for an iROAS, spend changed for a marginal ROAS or test",
+    "E1": "channel off in every UF and week of 2024 against the canonical world (its geo tests on); horizons ['short13', 'total']: lost sales from the first week of 2024 to 13 weeks after its last, or to the last week of the grid (2025-12-29)",
+    "E2": "2024 sales from 10% more of the channel's buying in every week, over the realised 2024 spend it adds (steady state, slope of E3 at 1)",
+    "E3": "2024 sales with the channel's buying times mult in every week minus with it off; brand search stops at its coverage cap (1.25x)",
+    "E4": "each test's lift in its treated UFs and weeks, the world with all three tests against the same world without that test; lift_pct over the lower-spend arm; iroas over the spend changed",
+    "E5": "purchases and sales a channel brings inside the journey window, channel off in the weeks touching it, in a sample of 2,000,000 people; partial weeks ['2024-09-30', '2024-12-30'] count by their days in the window",
+    "E6": "best 2025 plan (Interventions.plan_2025 units) for the mean of the reps, total fixed at the team's plan, every channel within +-30%, tv_min 0 (ruling R41), brand search at most 1.25x (coverage cap); SLSQP from the current plan and 3 random starts",
+    "E7": "expected national sales of each 2025 week under the current and the oracle plans",
+    "scenario_f": "the truth covers every grid week in the scenario's UFs; for scenario f, whose observed weeks end in 2024, 2025 is a hold-out only the truth sees"
+  },
+  "versions": {
+    "python": "3.12.5",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1"
+  },
+  "runtime_s": {
+    "E1": 54.6,
+    "E2": 48.6,
+    "E3": 389.8,
+    "E4": 23.4,
+    "E5": 47.6,
+    "E6": 524.6,
+    "E7": 12.2
+  },
+  "canonical_world": {
+    "path": "C:\\Users\\rodri\\data\\marketing-measurement\\world-v1\\a\\rep_0",
+    "seed": 20261216,
+    "journey_people": 2000000,
+    "panel_rows": 5643,
+    "panel_digest": "6e45aed3e8ec5dcbecca92265ca1e05f0dba43d8dd2f29be032dfa794a958693",
+    "journey_rows_observed": 12760840,
+    "journey_rows_full": 39040207,
+    "seconds": 146.1
+  },
+  "seconds_per_world": 1.403,
+  "sha256": {
+    "mixsim/__init__.py": "8806a046ba54a83ec0a1cc8f2824810fff51df4942652d52e969164a0e8c65ff",
+    "mixsim/anchors.py": "bc8ad5fb470788ecbd6585a6ed23209b09a3bcc029b85e712139b1668af6eaf0",
+    "mixsim/campaigns.py": "310ca90e87eb7c59782499671227699a1486d2071f151c8f1ce3af7034df3059",
+    "mixsim/demand.py": "b7ea59972eed20050d0696231566307f56bb44f144dcb4b494847959ca2fb811",
+    "mixsim/interventions.py": "c748b2e8ebfea48206223fd70c4beea1a55467b3c2624e11e838988be0306c72",
+    "mixsim/journeys.py": "d6debf0fb63bedaedb5d04f27cc06c368d068ec318f49468ea16a03d79b3d219",
+    "mixsim/media.py": "7a30092ea5f810ffa8f423aa631ea4ba36380bba97e9f04b362c33bf54e686eb",
+    "mixsim/response.py": "9bf0c8a28871b7db3b5784f4d0a4301a747dcf92bbd8a694b41be6e15843ddae",
+    "mixsim/truth.py": "57d0732e789ae38a56df5ce6605e81b48e405bea55eb7a08f7fdebff7333953c",
+    "mixsim/types.py": "5e58ab036ed02762e9418f5cf42bb4ed489732184c81d461ff1e244c591c07f0",
+    "mixsim/world.py": "b15414aebe7c7804dabebc237bf469c174d0755e7e6b54c6ca86b7e3335f2c0a",
+    "configs/world.yaml": "e3922599e24c1f9e8828efc95b3e14b6a9969d294ccf3a67b6cccd6630567c1e",
+    "configs/experiments.yaml": "89f65ffc44c8a5cc6fce964a5ec0e76c10ef6aacdcf30c0f3806d31c0509ec4b"
+  },
+  "created": "2026-12-18",
+  "e6": {
+    "total": 124800000.0,
+    "max_change": 0.3,
+    "tv_min": 0.0,
+    "tv_floor": 26208000.0,
+    "tv_at_floor": false,
+    "starts": [
+      {
+        "x0": {
+          "tv": 37440000.0,
+          "video": 14976000.0,
+          "social": 18720000.0,
+          "retarget": 9984000.0,
+          "search_generic": 14976000.0,
+          "search_brand": 9984000.0,
+          "affiliate": 18720000.0
+        },
+        "plan": {
+          "tv": 28454400.000546847,
+          "video": 19468800.0,
+          "social": 24335999.999738444,
+          "retarget": 12979200.0,
+          "search_generic": 19468800.0,
+          "search_brand": 6988800.0,
+          "affiliate": 13104000.0
+        },
+        "gain_mean_sales": 61650066.76019287,
+        "nit": 3,
+        "success": true,
+        "message": "Optimization terminated successfully"
+      },
+      {
+        "x0": {
+          "tv": 35957599.22618038,
+          "video": 13410298.06442127,
+          "social": 20207007.600478746,
+          "retarget": 9132974.867408333,
+          "search_generic": 19468800.0,
+          "search_brand": 9463890.251298223,
+          "affiliate": 17159429.990213044
+        },
+        "plan": {
+          "tv": 28454400.00007906,
+          "video": 19468800.0,
+          "social": 24336000.0,
+          "retarget": 12979199.999965215,
+          "search_generic": 19468800.0,
+          "search_brand": 6988800.0,
+          "affiliate": 13104000.0
+        },
+        "gain_mean_sales": 61650066.76202154,
+        "nit": 3,
+        "success": true,
+        "message": "Optimization terminated successfully"
+      },
+      {
+        "x0": {
+          "tv": 40813183.62921922,
+          "video": 11589744.70390611,
+          "social": 17726193.208618574,
+          "retarget": 8521908.521294521,
+          "search_generic": 14852880.260160238,
+          "search_brand": 10725889.358181613,
+          "affiliate": 20570200.31861972
+        },
+        "plan": {
+          "tv": 28454400.000108913,
+          "video": 19468800.0,
+          "social": 24335999.999964952,
+          "retarget": 12979199.999987358,
+          "search_generic": 19468800.0,
+          "search_brand": 6988800.0,
+          "affiliate": 13104000.0
+        },
+        "gain_mean_sales": 61650066.762097836,
+        "nit": 3,
+        "success": true,
+        "message": "Optimization terminated successfully"
+      },
+      {
+        "x0": {
+          "tv": 31018808.206135258,
+          "video": 13322965.05415961,
+          "social": 19009698.150841597,
+          "retarget": 10034573.444873847,
+          "search_generic": 14597955.143989686,
+          "search_brand": 12480000.0,
+          "affiliate": 24336000.0
+        },
+        "plan": {
+          "tv": 28454400.00106343,
+          "video": 19468799.999514814,
+          "social": 24335999.999501944,
+          "retarget": 12979199.999693526,
+          "search_generic": 19468799.999676224,
+          "search_brand": 6988800.000206234,
+          "affiliate": 13104000.00034383
+        },
+        "gain_mean_sales": 61650066.75959396,
+        "nit": 2,
+        "success": true,
+        "message": "Optimization terminated successfully"
+      }
+    ]
+  }
+}

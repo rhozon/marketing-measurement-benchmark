@@ -258,6 +258,19 @@ def expected_orders(cfg: dict, seed: int, iv: Interventions = Interventions()) -
     return out[_window(out, cfg)].reset_index(drop=True)
 
 
+def expected_panel(cfg: dict, seed: int, iv: Interventions = Interventions()) -> pd.DataFrame:
+    """One run's noiseless expected orders, the promotion depth and the realised
+    spend of every active channel (uf, week, orders, promo_depth, spend_<c>), in
+    the scenario's UFs and every week of the grid. The truth is the simulated
+    world's: a scenario whose observed weeks stop early (f) still has the later
+    weeks here. Hidden, for truth and tests; never for an estimator."""
+    run = _run(cfg, seed, iv)
+    cols = {**run["cols"], "orders": run["expected_orders"]}
+    order = ["orders", "promo_depth"] + [f"spend_{c}" for c in run["channels"]]
+    out = _long(run["ufs"], run["weeks"], cols, order)
+    return out[out.uf.isin(cfg["ufs"]).to_numpy()].reset_index(drop=True)
+
+
 def untracked_share(weeks: pd.DatetimeIndex, p: dict) -> np.ndarray:
     """Untracked share of conversions by week (T,): rises linearly from `start`
     at week `rise_from` to `end` at week `rise_to`, flat before and after.
@@ -563,6 +576,11 @@ def _brand_search(ctx: Ctx, c: str, p: dict, queries: np.ndarray, q_mean: np.nda
                   market: dict, out: _Outputs, state: dict) -> np.ndarray:
     """Paid ads on brand queries; returns the brand visits (organic and paid)."""
     mult = ctx.multiplier(c)
+    top = float((p["coverage"] * mult).max())
+    if top > 1.0 + 1e-12:
+        # the team's own bursts may saturate coverage (scenario c); an intervention may not, silently
+        raise ValueError(f"{c}: interventions put the paid ad on {top:.2f} of brand queries; coverage "
+                         f"{p['coverage']} allows a scale of at most {1.0 / p['coverage']:.4g}")
     if c in state["burst"]:
         mult = mult * state["burst"][c]
     coverage = media.brand_coverage(p["coverage"], mult)

@@ -376,6 +376,8 @@ class _Events:
         host_ch = np.full(len(i), self.ch["direct"], np.int8)
         for subset in ([vch == self.ch[affiliate]] if affiliate else []) + [np.ones(len(vkey), bool)]:
             kk, tt, cc = vkey[subset], vts[subset], vch[subset]
+            if not len(kk):          # a small block may have no affiliate visit at all
+                continue
             order = np.lexsort((tt, kk))
             kk, tt, cc = kk[order], tt[order], cc[order]
             last = np.r_[kk[1:] != kk[:-1], True]
