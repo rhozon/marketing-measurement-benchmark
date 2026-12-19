@@ -33,6 +33,11 @@ Defects, each injected at `RATE` of the rows unless noted:
 - `late_restatement`: platform conversions and ERP weeks first exported
   low (batch 0) and corrected by a later batch (batch 1, later `loaded_at`).
 
+An eighth file, `invoice` (not a platform export), is the finance record of the
+billed spend by platform (search, social, display, tv, affiliate) and month, in
+reais, from the world's true spend. No defect touches it; the log lists it as
+`invoice_clean`. The dbt reconciliation compares platform spend to it.
+
 The campaign labels (`channel_true`) are used only to decide which export a
 campaign appears in and go to `_truth/` with the clean copies when
 `careful_truth` is true. No export carries hidden state.
@@ -436,7 +441,12 @@ def _write(world: World, outdir: Path, seed: int, careful_truth: bool, rate: flo
                        "brand_queries": web.brand_queries.to_numpy(), "loaded_at": loaded[0]})
     exports["web_analytics"] = [wx]
 
+    inv = _invoice(m, tv, loaded[0])
+    logs.append(pd.DataFrame({"defect": "invoice_clean", "source": "invoice", "channel": inv.platform.to_numpy(),
+                              "uf": None, "date": pd.to_datetime(inv.month).to_numpy(), "campaign_id": None,
+                              "detail": "finance record, no defect"})[LOG_COLUMNS])
     outdir.mkdir(parents=True, exist_ok=True)
+    _write_csv(inv, outdir / "invoice" / "batch_0000.csv")
     for src in SOURCES:
         for k, df in enumerate(exports[src]):
             _write_csv(df, outdir / src / f"batch_{k:04d}.csv")
@@ -448,6 +458,22 @@ def _write(world: World, outdir: Path, seed: int, careful_truth: bool, rate: flo
     if careful_truth:
         _write_truth(outdir / "_truth", m, tv, erp, panel, web, camps, defect_log)
     return defect_log
+
+
+def _invoice(m: pd.DataFrame, tv: pd.DataFrame, loaded: str) -> pd.DataFrame:
+    """Billed spend by platform and month (reais), from the clean spend, one row for every month
+    of the world and every platform."""
+    a = pd.DataFrame({"platform": m.source.to_numpy(), "month": m.date.dt.strftime("%Y-%m-01").to_numpy(),
+                      "cents": m.spend_cents.to_numpy()})
+    b = pd.DataFrame({"platform": "tv", "month": tv.week.dt.strftime("%Y-%m-01").to_numpy(),
+                      "cents": tv.spend_cents.to_numpy()})
+    both = pd.concat([a, b], ignore_index=True)
+    months = sorted(both.month.unique())
+    full = pd.MultiIndex.from_product([sorted(set(both.platform) | {"tv"}), months], names=["platform", "month"])
+    g = both.groupby(["platform", "month"]).cents.sum().reindex(full, fill_value=0).reset_index()
+    out = pd.DataFrame({"platform": g.platform, "month": g.month, "billed_spend": _brl(g.cents.to_numpy()),
+                        "loaded_at": loaded})
+    return out
 
 
 def _write_truth(tdir: Path, m: pd.DataFrame, tv: pd.DataFrame, erp: dict, panel: pd.DataFrame,

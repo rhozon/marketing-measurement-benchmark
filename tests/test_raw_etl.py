@@ -202,7 +202,7 @@ def test_raw_exports_are_the_seven_generic_sources(built):
         assert brand not in text.lower()
     assert set(built["log"].defect) == {
         "duplicate_spend", "cents_vs_reais", "utc_shift", "tracking_break", "bot_clicks", "messy_names",
-        "late_restatement"}
+        "late_restatement", "invoice_clean"}
 
 
 def test_clean_reference_sums_to_the_world_panel_exactly(built):
@@ -348,7 +348,7 @@ def test_late_data_restatement_idempotent(built, tmp_path):
     """An incremental run that picks up the restated batch equals a full rebuild."""
     raw = tmp_path / "raw"
     (raw).mkdir()
-    for s in SOURCES:
+    for s in (*SOURCES, "invoice"):
         (raw / s).mkdir()
         shutil.copy(built["raw"] / s / "batch_0000.csv", raw / s / "batch_0000.csv")
     kw = dict(built["kw"], raw=raw, duckdb=tmp_path / "inc.duckdb")
@@ -369,6 +369,31 @@ def test_late_data_restatement_idempotent(built, tmp_path):
     rebuilt = build(**dict(kw, duckdb=tmp_path / "full.duckdb"), target_path=tmp_path / "t")
     assert rebuilt["ok"]
     pd.testing.assert_frame_equal(q({"db": tmp_path / "full.duckdb"}, "select * from marts.mmm_geo_week order by uf, week"), full)
+
+
+# ---------------------------------------------------------------- invoice reconciliation (ruling R47)
+
+PLATFORMS = {"search", "social", "display", "tv", "affiliate"}
+
+
+def test_invoice_reconciliation_passes_in_the_careful_build(built):
+    """Platform spend after staging, per platform and month, matches the finance invoice within
+    0.5%. The invoice is clean in the raw layer and the dbt singular test runs in the careful build."""
+    inv = pd.read_csv(built["raw"] / "invoice" / "batch_0000.csv")
+    assert set(inv.platform) == PLATFORMS and len(inv) == 5 * inv.month.nunique() == 65   # 12 months and January 2023, where the last week spills
+    assert set(built["log"][built["log"].defect == "invoice_clean"].source) == {"invoice"}
+    r = q(built, "select * from intermediate.int_recon_spend_invoice")
+    assert len(r) == len(inv) and not r.flag.any()
+    assert (r.platform_spend - r.billed_spend).abs().max() < TOL
+    clean_total = clean(built, "media_daily").spend.sum() + clean(built, "tv_weekly").spend.sum()
+    assert abs(inv.billed_spend.sum() - clean_total) < 1.0   # the invoice is the world's true spend
+
+
+def test_invoice_reconciliation_flags_the_careless_build(built):
+    r = q(built, "select * from careless_intermediate.int_recon_spend_invoice")
+    assert set(r[r.flag].platform) == PLATFORMS              # duplicates (4 exports) and centavos (affiliate)
+    aff = r[r.platform == "affiliate"]
+    assert (aff.platform_spend / aff.billed_spend).between(95, 120).all()
 
 
 # ---------------------------------------------------------------- marts
