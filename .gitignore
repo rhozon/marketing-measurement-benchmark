@@ -9,3 +9,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml

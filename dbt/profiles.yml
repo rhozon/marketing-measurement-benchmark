@@ -1,0 +1,11 @@
+mixmarts:
+  target: duckdb
+  outputs:
+    duckdb:
+      type: duckdb
+      path: "{{ env_var('MIX_DUCKDB') }}"
+      threads: 1
+      # Python's duckdb 2.x writes a storage format that R's duckdb 1.5 cannot open;
+      # the marts file is read by R (spec 6.2), so write the LTS format.
+      config_options:
+        storage_compatibility_version: v1.4.0

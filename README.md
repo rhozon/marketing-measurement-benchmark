@@ -32,5 +32,18 @@ says so (`mixsim.view`). Hidden state (base demand, competitor promotions,
 brand memory, true campaign channels, response parameters) stays out of all
 these files.
 
+## Raw layer and marts
+
+`scripts/make_raw.py --world <dir> --out <dir>` writes seven generic exports (search,
+social, display, tv_grp, affiliate, erp_sales, web_analytics) with the field defects of
+spec 6.1: duplicated spend, centavos against reais, UTC against Brasilia time, tracking
+broken in two UFs for three weeks, bot clicks, messy campaign names and late restated
+data. `scripts/build_marts.py --raw <dir> --duckdb <file> --world <dir>` runs the dbt
+project in `dbt/` and writes the marts `mmm_geo_week`, `journeys`, `experiments` and
+`spend_plan`; `--careless` builds the same names under `careless_*` schemas without the
+dedup, unit and timezone fixes. Do not name the DuckDB file `marts.duckdb`: the file name
+becomes a catalog and clashes with the schema `marts`. `mixraw/` holds the raw layer;
+`mixsim/` is frozen under `world-v1`.
+
 Anchor sources and licences: `public/SOURCES.md`. Assumptions: `ASSUMPTIONS.md`.
 Literature: `docs/literature.md`.

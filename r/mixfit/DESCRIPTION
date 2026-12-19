@@ -11,6 +11,7 @@ Roxygen: list(markdown = TRUE)
 Imports:
     arrow,
     augsynth,
+    changepoint,
     cmdstanr,
     jsonlite,
     loo,

@@ -16,8 +16,8 @@ dependencies = [
     "scipy",
     "pyarrow",
     "duckdb",
-    "dbt-duckdb",
-    "sqlglot",
+    "dbt-duckdb==1.12.0",
+    "sqlglot==30.40.0",
     "pyyaml",
     "joblib",
     "sentence-transformers",
@@ -28,7 +28,7 @@ dependencies = [
 dev = ["pytest"]
 
 [tool.setuptools.packages.find]
-include = ["mixsim*"]
+include = ["mixsim*", "mixraw*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

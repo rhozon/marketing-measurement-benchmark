@@ -1,0 +1,32 @@
+name: mixmarts
+version: "0.1.0"
+config-version: 2
+profile: mixmarts
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+# The careful arm builds staging, intermediate and marts. The careless arm
+# (`--vars '{careless: true}'`) builds the same names under `careless_*` schemas,
+# see macros/generate_schema_name.sql.
+vars:
+  raw_dir: ""            # exports written by mixraw.write_raw
+  world_dir: ""          # panel controls and journeys (observed and oracle) of the world
+  design_dir: ""         # geo test arms and the team plan, written by scripts/build_marts.py
+  careless: false        # skip dedup, the unit fix and the timezone fix
+  has_controls: false
+  has_journeys: false
+  with_oracle: false     # build stg_journeys_oracle, the no-signal-loss arm only
+
+models:
+  mixmarts:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
