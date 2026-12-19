@@ -14,31 +14,51 @@
 
 # test: list or one-row data frame with test_id, channel, ufs, start, end,
 # scale and, optionally, exclude_donors (UFs that are neither treated nor
-# donors, such as RS in a test overlapping the 2024 floods)
-geo_series <- function(panel, test) {
+# donors, such as RS in a test overlapping the 2024 floods) and pre_mask.
+# mask (default test$pre_mask, none when absent): week Mondays left out of
+# the pre-test weeks for every unit (ruling R65: earlier tests and their
+# washout); test weeks are never masked. The series, the scales and every
+# estimator's pre-test fit use the kept weeks only, renumbered 1, 2, ...;
+# all_wide and masked keep the whole timeline for CausalImpact.
+geo_series <- function(panel, test, mask = test$pre_mask) {
   start <- as.Date(test$start)
   end <- as.Date(test$end)
   ufs <- unlist(test$ufs)
   exclude <- unlist(test$exclude_donors)
   if (length(intersect(ufs, exclude)) > 0) stop("a test UF is also excluded from the donors")
   d <- panel[panel$week <= end & !panel$uf %in% exclude, c("uf", "week", "sales")]
-  weeks <- sort(unique(d$week))
+  all_weeks <- sort(unique(d$week))
+  masked <- all_weeks < start & all_weeks %in% as.Date(unlist(mask))
+  weeks <- all_weeks[!masked]
   pre <- weeks < start
   if (sum(pre) < 10 || !any(weeks >= start)) stop("geo test needs 10 pre-test weeks and a post-test week")
   sales_of <- function(units) {
     rows <- d$uf %in% units
-    as.numeric(rowsum(d$sales[rows], match(d$week[rows], weeks), reorder = TRUE))
+    as.numeric(rowsum(d$sales[rows], match(d$week[rows], all_weeks), reorder = TRUE))
   }
   donors <- sort(setdiff(unique(d$uf), ufs))
   series <- c(list(treated = sales_of(ufs)), stats::setNames(lapply(donors, sales_of), donors))
-  scale <- vapply(series, function(s) mean(s[pre]), numeric(1))
+  scale <- vapply(series, function(s) mean(s[!masked & all_weeks < start]), numeric(1))
+  all_wide <- do.call(cbind, Map(`/`, series, scale))
   long <- data.frame(
     geo = rep(names(series), each = length(weeks)),
     period = rep(seq_along(weeks), length(series)),
-    y = unlist(Map(`/`, series, scale), use.names = FALSE)
+    y = as.vector(all_wide[!masked, , drop = FALSE])
   )
   list(long = long, pre = which(pre), post = which(!pre), scale = scale[["treated"]],
-       donor_scale = scale[donors], sign = if (as.numeric(test$scale) > 1) 1 else -1, test = test)
+       donor_scale = scale[donors], sign = if (as.numeric(test$scale) > 1) 1 else -1, test = test,
+       weeks = weeks, all_wide = all_wide, masked = masked)
+}
+
+#' Weeks to mask in the pre-test weeks of test `test_id` (ruling R65): every
+#' week of each earlier test (one that starts before it) and `washout` weeks
+#' after its last week. `tests`: list of tests with test_id, start and end.
+geo_pre_mask <- function(tests, test_id, washout = 4) {
+  starts <- as.Date(vapply(tests, function(t) as.character(t$start), ""))
+  this <- starts[vapply(tests, `[[`, "", "test_id") == test_id]
+  if (length(this) != 1) stop("no single test ", test_id)
+  weeks <- lapply(tests[starts < this], function(t) seq(as.Date(t$start), as.Date(t$end) + 7 * washout, by = 7))
+  sort(unique(do.call(c, c(list(as.Date(character())), weeks))))
 }
 
 # The series of geo_series as a vector (treated) and a weeks x donors matrix.
@@ -146,10 +166,29 @@ asc_fit <- function(g, progfunc = "Ridge") {
   suppressMessages(augsynth::augsynth(y ~ treated, geo, period, data = long, progfunc = progfunc, scm = TRUE))
 }
 
+# Bounds of the confidence set {h : pval(h) > alpha} (Chernozhukov et al.
+# 2021) around `est`: step out by `step` until the p-value is alpha or less,
+# then bisect each bound to `tol`.
+invert_pvalue <- function(pval, est, step, alpha, tol) {
+  bound <- function(dir) {
+    inside <- est
+    out <- est + dir * step
+    while (pval(out) > alpha) {
+      inside <- out
+      out <- out + dir * step
+    }
+    while (abs(out - inside) > tol) {
+      mid <- (inside + out) / 2
+      if (pval(mid) > alpha) inside <- mid else out <- mid
+    }
+    inside
+  }
+  c(bound(-1), bound(1))
+}
+
 # Interval for a constant post-test effect h0 (per week, normalised units):
-# every h0 whose block-permutation p-value is at least alpha. Bounds found by
-# stepping out from the estimate and bisecting. Refits keep the ridge penalty
-# chosen on the data.
+# every h0 whose block-permutation p-value is above alpha (invert_pvalue).
+# Refits keep the ridge penalty chosen on the data.
 conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
   wide <- fit$data
   t0 <- ncol(wide$X)
@@ -162,20 +201,7 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
     augsynth:::compute_permute_pval(joint, fit, h0, n_post, "block", 1, 1000, NULL)
   }
   step <- stats::sd(stats::predict(fit, att = TRUE)[seq_len(t0)])
-  bound <- function(dir) {
-    inside <- est
-    out <- est + dir * step
-    while (pval(out) >= alpha) {
-      inside <- out
-      out <- out + dir * step
-    }
-    while (abs(out - inside) > tol) {
-      mid <- (inside + out) / 2
-      if (pval(mid) >= alpha) inside <- mid else out <- mid
-    }
-    inside
-  }
-  c(bound(-1), bound(1))
+  invert_pvalue(pval, est, step, alpha, tol)
 }
 
 #' G1: difference in differences on the normalised series. The counterfactual
@@ -288,14 +314,20 @@ geo_causalimpact <- function(panel, test, niter = 1000) {
                   length(g$donor_scale), niter))
 }
 
+# CausalImpact runs on the whole timeline, its local level needing every
+# week: the treated series is NA in the masked weeks (ruling R65), the donor
+# covariates are complete. The gap is returned for the kept weeks.
 ci_fit <- function(g, niter = 1000) {
-  w <- geo_wide(g)
-  n_pre <- length(g$pre)
-  data <- cbind(y = w$y, w$X)
+  m <- g$all_wide
+  y <- m[, "treated"]
+  y[g$masked] <- NA
+  data <- cbind(y = y, m[, colnames(m) != "treated", drop = FALSE])
+  n_pre <- nrow(data) - length(g$post)
   fit <- with_seed(stream_seed(DESIGN_SEED, "geo_causalimpact"),
                    CausalImpact::CausalImpact(data, c(1, n_pre), c(n_pre + 1, nrow(data)),
                                               model.args = list(niter = niter)))
-  list(fit = fit, gap = as.numeric(fit$series$response - fit$series$point.pred))
+  gap <- as.numeric(fit$series$response - fit$series$point.pred)
+  list(fit = fit, gap = gap[!g$masked])
 }
 
 # Gap (treated minus counterfactual, normalised) of every week by method.
@@ -364,21 +396,8 @@ geo_conformal <- function(panel, test, alpha = 0.05, tol = 1e-6) {
   pre_fit <- w$y - drop(w$X %*% sc_simplex(w$y[g$pre], w$X[g$pre, , drop = FALSE]))
   est <- mean(pre_fit[g$post])
   if (pval(est) <= alpha) stop("conformal test rejects the synthetic control estimate itself")
-  step <- stats::sd(pre_fit[g$pre])
-  bound <- function(dir) {
-    inside <- est
-    out <- est + dir * step
-    while (pval(out) > alpha) {
-      inside <- out
-      out <- out + dir * step
-    }
-    while (abs(out - inside) > tol) {
-      mid <- (inside + out) / 2
-      if (pval(mid) > alpha) inside <- mid else out <- mid
-    }
-    inside
-  }
-  sort(gap_to_lift(g, c(bound(-1), bound(1)) * n_post))
+  ci <- invert_pvalue(pval, est, stats::sd(pre_fit[g$pre]), alpha, tol)
+  sort(gap_to_lift(g, ci * n_post))
 }
 
 # Synthetic control weights: least squares of y on the columns of X with
@@ -401,12 +420,35 @@ geo_unbuffered <- function(test) {
   test
 }
 
+#' Spend the test changed, from observed spend only (ruling R64): |1 - scale|
+#' x the channel's spend the test cells would have had. A test that keeps
+#' some spend (scale > 0) shows it: observed test-cell spend / scale. A
+#' switch-off (scale 0) shows none, so it is the treated cells' pre-test
+#' spend times the controls' test-week over pre-test spend. Pre-test weeks
+#' are those before the test less test$pre_mask, as in the estimate (ruling
+#' R65). `spend`: uf, week and spend_channel (the test's channel), as in
+#' marts.experiments; test: ufs, controls, start, end, scale, pre_mask.
+geo_spend_changed <- function(spend, test) {
+  week <- as.Date(spend$week)
+  start <- as.Date(test$start)
+  in_test <- week >= start & week <= as.Date(test$end)
+  in_pre <- week < start & !week %in% as.Date(unlist(test$pre_mask))
+  total <- function(units, rows) sum(spend$spend_channel[spend$uf %in% units & rows])
+  ufs <- unlist(test$ufs)
+  controls <- unlist(test$controls)
+  scale <- as.numeric(test$scale)
+  if (scale > 0) return(abs(1 - scale) * total(ufs, in_test) / scale)
+  if (!all(controls %in% spend$uf)) stop("spend of the control UFs is missing: ", paste(setdiff(controls, spend$uf), collapse = " "))
+  base <- total(controls, in_pre)
+  if (base <= 0) return(NA_real_)   # no pre-test spend in the controls to scale by: unknown
+  total(ufs, in_pre) * total(controls, in_test) / base
+}
+
 #' iROAS of geo estimates (ruling R36): lift, lo and hi over the spend the
-#' test changed, |1 - scale| x the channel's spend in the test UFs and weeks.
-#' Spend changed below R$ 1,000 gives NA and the note "spend too small",
-#' never Inf.
+#' test changed (geo_spend_changed). Spend changed below R$ 1,000 or unknown
+#' (NA) gives NA and the note "spend too small", never Inf.
 geo_with_iroas <- function(est, spend_changed) {
-  small <- !(spend_changed >= MIN_SPEND)
+  small <- is.na(spend_changed) | spend_changed < MIN_SPEND
   ratio <- function(v) ifelse(small, NA_real_, v / spend_changed)
   est$spend_changed <- spend_changed
   est$iroas <- ratio(est$value)

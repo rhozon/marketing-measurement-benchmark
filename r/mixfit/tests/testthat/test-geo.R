@@ -175,4 +175,96 @@ test_that("test_iroas_na_when_spend_changed_too_small", {
   expect_equal(out$iroas_hi, c(4.5, NA, NA))
   expect_false(any(is.infinite(c(out$iroas, out$iroas_lo, out$iroas_hi))))
   expect_identical(out$note, c("x", "spend too small", "x; spend too small"))
+  # an unknown spend changed (NA) is as good as none: NA with the note, alone or with other small rows
+  est4 <- rbind(est, est[1, ])
+  out <- geo_with_iroas(est4, spend_changed = c(NA, 2000, NA, 500))
+  expect_equal(out$iroas, c(NA, 2.5, NA, NA))
+  expect_identical(out$note, c("x; spend too small", NA, "x; spend too small", "x; spend too small"))
+})
+
+test_that("test_conformal_set_uses_p_above_alpha", {
+  # p is 0.5 for |h| <= 1, exactly alpha for 1 < |h| <= 2 and below it beyond: the set is |h| <= 1
+  pval <- function(h) if (abs(h) <= 1) 0.5 else if (abs(h) <= 2) 0.05 else 0.01
+  expect_equal(invert_pvalue(pval, est = 0, step = 0.3, alpha = 0.05, tol = 1e-8), c(-1, 1), tolerance = 1e-6)
+})
+
+# T1 to T3 as configs/experiments.yaml has them: dates of first and last week Mondays
+mask_tests <- function() {
+  list(list(test_id = "T1", start = "2024-03-04", end = "2024-04-08"),
+       list(test_id = "T2", start = "2024-08-05", end = "2024-09-23"),
+       list(test_id = "T3", start = "2024-10-07", end = "2024-11-11"))
+}
+
+test_that("test_pre_mask_covers_earlier_tests_and_washout", {
+  tests <- mask_tests()
+  expect_length(geo_pre_mask(tests, "T1"), 0)
+  t1_weeks <- seq(as.Date("2024-03-04"), as.Date("2024-05-06"), by = 7)   # 6 test weeks and 4 of washout
+  expect_equal(geo_pre_mask(tests, "T2"), t1_weeks)
+  t2_weeks <- seq(as.Date("2024-08-05"), as.Date("2024-10-21"), by = 7)
+  expect_equal(geo_pre_mask(tests, "T3"), c(t1_weeks, t2_weeks))
+  expect_equal(geo_pre_mask(tests, "T3", washout = 0), c(t1_weeks[1:6], t2_weeks[1:8]))
+})
+
+test_that("test_masked_week_does_not_enter_the_pre_fit", {
+  toy <- geo_lift_toy(1000)
+  weeks <- sort(unique(toy$panel$week))
+  masked <- weeks[c(30:35, 52:54)]                 # 52 is the last pre week; 53 and 54 are test weeks
+  toy$test$pre_mask <- masked
+  g <- geo_series(toy$panel, toy$test)
+  expect_length(g$pre, 52 - 7)
+  expect_length(g$post, 8)                         # test weeks are never masked
+  expect_false(any(masked[1:7] %in% g$weeks))
+  pre_kept <- toy$panel$uf %in% toy$test$ufs & toy$panel$week < weeks[53] & !toy$panel$week %in% masked
+  expect_equal(g$scale, sum(toy$panel$sales[pre_kept]) / 45)
+  # wreck the treated UFs' sales in the masked weeks: no estimate may move
+  bad <- toy$panel
+  hit <- bad$uf %in% toy$test$ufs & bad$week %in% masked[1:7]
+  bad$sales[hit] <- 3 * bad$sales[hit]
+  for (m in names(geo_estimators())) {
+    f <- geo_estimators()[[m]]
+    expect_equal(f(bad, toy$test), f(toy$panel, toy$test), label = m)
+  }
+  expect_equal(geo_conformal(bad, toy$test), geo_conformal(toy$panel, toy$test))
+  expect_equal(geo_placebo(bad, toy$test, "G1"), geo_placebo(toy$panel, toy$test, "G1"))
+  # without the mask the wrecked weeks do enter
+  toy$test$pre_mask <- NULL
+  expect_false(isTRUE(all.equal(geo_did(bad, toy$test)$value, geo_did(toy$panel, toy$test)$value)))
+})
+
+# Spend of one channel by UF and week: 4 treated (T01 to T04) and 6 control UFs, 20 weeks of
+# R$ 100 a week each, then 5 test weeks where the controls spend R$ 150 (a seasonal push).
+spend_toy <- function(treated_test = 0) {
+  ufs <- c(sprintf("T%02d", 1:4), sprintf("C%02d", 1:6))
+  weeks <- seq(as.Date("2024-01-01"), by = 7, length.out = 25)
+  s <- expand.grid(uf = ufs, week = weeks, stringsAsFactors = FALSE)
+  test_week <- s$week >= weeks[21]
+  s$spend_channel <- ifelse(test_week, ifelse(substr(s$uf, 1, 1) == "T", treated_test, 150), 100)
+  list(spend = s, test = list(test_id = "toy", channel = "tv", ufs = ufs[1:4], controls = ufs[5:10],
+                              start = weeks[21], end = weeks[25], scale = 0))
+}
+
+test_that("test_off_test_counterfactual_spend", {
+  toy <- spend_toy()
+  # treated pre spend (4 x 20 x 100) times the controls' test over pre spend (6 x 5 x 150 / 6 x 20 x 100)
+  expect_equal(geo_spend_changed(toy$spend, toy$test), 4 * 5 * 150)
+  # an earlier test switched the treated UFs off in weeks 5 to 8: masked, they change nothing
+  wk <- sort(unique(toy$spend$week))
+  hit <- toy$spend$week %in% wk[5:8] & substr(toy$spend$uf, 1, 1) == "T"
+  toy$spend$spend_channel[hit] <- 0
+  toy$test$pre_mask <- wk[5:8]
+  expect_equal(geo_spend_changed(toy$spend, toy$test), 4 * 5 * 150)
+  toy$test$pre_mask <- NULL
+  expect_lt(geo_spend_changed(toy$spend, toy$test), 4 * 5 * 150)
+  # a +50% test: the treated cells spent 1.5 times their base, so half the base, a third of the spend, changed
+  up <- spend_toy(treated_test = 180)
+  up$test$scale <- 1.5
+  expect_equal(geo_spend_changed(up$spend, up$test), 4 * 5 * 180 / 3)
+  # controls that never spent before the test give no scale: unknown, so the iROAS is NA
+  toy <- spend_toy()
+  toy$spend$spend_channel[toy$spend$uf %in% toy$test$controls & toy$spend$week < toy$test$start] <- 0
+  expect_true(is.na(geo_spend_changed(toy$spend, toy$test)))
+  # the controls' spend may not be missing
+  toy <- spend_toy()
+  toy$spend <- toy$spend[!toy$spend$uf %in% toy$test$controls, ]
+  expect_error(geo_spend_changed(toy$spend, toy$test), "control")
 })
