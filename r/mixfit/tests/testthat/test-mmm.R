@@ -283,6 +283,27 @@ test_that("test_calibration_moves_mediated_channel_cell_iroas", {
   expect_equal(mean(mmm_cell_iroas(fit, mf$sim$panel, test)), cal, tolerance = 1e-3)
 })
 
+# Ruling R67: tv switched off in AA and BB already in the panel (the lower
+# arm observed), CC the control. The prior's cell iROAS is the lift from the
+# observed arm up to the imputed planned spend, through brand queries too;
+# Stan's iroas_cell and R's mmm_cell_iroas must agree.
+test_that("test_applied_switch_off_cell_iroas_agrees_in_stan_and_r", {
+  skip_if_no_cmdstan()
+  mf <- mediated_form()
+  panel <- mf$sim$panel
+  wk <- sort(unique(panel$week))
+  test <- list(test_id = "TX", channel = "tv", ufs = c("AA", "BB"), controls = "CC", start = wk[79],
+               end = wk[84], scale = 0, applied = TRUE, pre_mask = NULL)
+  cell <- panel$uf %in% test$ufs & panel$week >= test$start & panel$week <= test$end
+  panel$spend_tv[cell] <- 0
+  prior <- tibble::tibble(channel = "tv", mean = 3, sd = 1, ufs = list(test$ufs), start = test$start,
+                          end = test$end, scale = 0, applied = TRUE, controls = list(test$controls))
+  fit <- fit_mmm(panel, mmm_spec(hier = TRUE, controls = "brand_queries", roi_prior = prior),
+                 shapes = true_shapes, chains = 4, warmup = 300, sampling = 500, threads = 1, seed = 9,
+                 fit_end = max(panel$week))
+  expect_equal(mean(mmm_cell_iroas(fit, panel, test)), mean(draw_of(fit, "iroas_cell", "tv")), tolerance = 1e-3)
+})
+
 test_that("test_response_counts_brand_queries_path", {
   skip_if_no_cmdstan()
   mf <- mediated_form()
@@ -306,8 +327,10 @@ test_that("test_watchdog_stops_long_fit", {
   skip_if_no_cmdstan()
   sim <- sim_own_form()
   t0 <- proc.time()[["elapsed"]]
-  expect_error(fit_mmm(sim$panel, mmm_spec(), chains = 2, sampling = 4000, threads = 1, seed = 3,
-                       fit_end = max(sim$panel$week), time_limit = 5),
+  # cmdstanr may also warn that no chain finished, depending on when the
+  # watchdog kills CmdStan: the warning is expected, the error is the test
+  expect_error(suppressWarnings(fit_mmm(sim$panel, mmm_spec(), chains = 2, sampling = 4000, threads = 1,
+                                        seed = 3, fit_end = max(sim$panel$week), time_limit = 5)),
                class = "mmm_timeout")
   expect_lt(proc.time()[["elapsed"]] - t0, 60)
   expect_length(ps::ps_children(ps::ps_handle(), recursive = TRUE) |>

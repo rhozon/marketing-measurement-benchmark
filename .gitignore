@@ -3,6 +3,7 @@ data/
 *.duckdb
 .superpowers/
 r/_targets/
+r/_targets.yaml
 mlruns/
 r/renv/library/
 __pycache__/

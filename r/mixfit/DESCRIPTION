@@ -11,6 +11,7 @@ Roxygen: list(markdown = TRUE)
 Imports:
     arrow,
     augsynth,
+    bayesplot,
     brms,
     CausalImpact,
     changepoint,
@@ -18,6 +19,10 @@ Imports:
     cmdstanr,
     DBI,
     duckdb,
+    fable,
+    fabletools,
+    feasts,
+    ggplot2,
     jsonlite,
     loo,
     nloptr,
@@ -27,10 +32,14 @@ Imports:
     processx,
     ps,
     quadprog,
+    reticulate,
+    Robyn,
+    SBC,
     stats,
     synthdid,
     tibble,
     tidysynth,
+    tsibble,
     tools
 Suggests:
     testthat (>= 3.0.0)

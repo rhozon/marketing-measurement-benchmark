@@ -1,0 +1,145 @@
+{
+  "f1_2025": [
+    {
+      "model": "ets",
+      "n_weeks": 52,
+      "mase": 0.757938892610244,
+      "mape": 0.0580855698200914,
+      "coverage80": 0.923076923076923,
+      "coverage95": 0.980769230769231
+    },
+    {
+      "model": "mmm",
+      "n_weeks": 52,
+      "mase": 0.51431659472723,
+      "mape": 0.0404536923030694,
+      "coverage80": 0.307692307692308,
+      "coverage95": 0.384615384615385
+    },
+    {
+      "model": "snaive",
+      "n_weeks": 52,
+      "mase": 0.772888065959043,
+      "mape": 0.0646985557981655,
+      "coverage80": 1,
+      "coverage95": 1
+    }
+  ],
+  "f1_rolling_2024": [
+    {
+      "model": "ets",
+      "n_weeks": 13,
+      "mase": 0.510548187691572,
+      "mape": 0.0418300858178999,
+      "coverage80": 0.923076923076923,
+      "coverage95": 1,
+      "origin": "2024-01-01"
+    },
+    {
+      "model": "snaive",
+      "n_weeks": 13,
+      "mase": 0.891422762552706,
+      "mape": 0.0719703506418035,
+      "coverage80": 1,
+      "coverage95": 1,
+      "origin": "2024-01-01"
+    },
+    {
+      "model": "ets",
+      "n_weeks": 13,
+      "mase": 0.48869486297048,
+      "mape": 0.0354715422854527,
+      "coverage80": 0.846153846153846,
+      "coverage95": 0.923076923076923,
+      "origin": "2024-04-01"
+    },
+    {
+      "model": "snaive",
+      "n_weeks": 13,
+      "mase": 0.910559956650588,
+      "mape": 0.0683994511159568,
+      "coverage80": 1,
+      "coverage95": 1,
+      "origin": "2024-04-01"
+    },
+    {
+      "model": "ets",
+      "n_weeks": 13,
+      "mase": 0.550470509119811,
+      "mape": 0.0415051489972306,
+      "coverage80": 0.769230769230769,
+      "coverage95": 1,
+      "origin": "2024-07-01"
+    },
+    {
+      "model": "snaive",
+      "n_weeks": 13,
+      "mase": 1.1276898959082,
+      "mape": 0.0853506816365788,
+      "coverage80": 0.846153846153846,
+      "coverage95": 1,
+      "origin": "2024-07-01"
+    },
+    {
+      "model": "ets",
+      "n_weeks": 13,
+      "mase": 2.75696010451395,
+      "mape": 0.124587913012645,
+      "coverage80": 0.384615384615385,
+      "coverage95": 0.538461538461538,
+      "origin": "2024-09-30"
+    },
+    {
+      "model": "snaive",
+      "n_weeks": 13,
+      "mase": 3.1826542416734,
+      "mape": 0.153738029401689,
+      "coverage80": 0.307692307692308,
+      "coverage95": 0.615384615384615,
+      "origin": "2024-09-30"
+    }
+  ],
+  "f2": [
+    {
+      "plan": "current",
+      "mape_vs_e7": 0.0334951598330391,
+      "coverage80_e7": 0.365384615384615,
+      "coverage95_e7": 0.519230769230769,
+      "total_forecast": 3291693569.81512,
+      "total_e7": 3196929462.37866
+    },
+    {
+      "plan": "O1",
+      "mape_vs_e7": 0.455648648219526,
+      "coverage80_e7": 0,
+      "coverage95_e7": 0,
+      "total_forecast": 4657605818.12613,
+      "total_e7": 3199463552.13989
+    },
+    {
+      "plan": "O2",
+      "mape_vs_e7": 0.456156975183975,
+      "coverage80_e7": 0,
+      "coverage95_e7": 0,
+      "total_forecast": 4688241722.99595,
+      "total_e7": 3221226710.4179
+    },
+    {
+      "plan": "O3",
+      "mape_vs_e7": 0.455103702290708,
+      "coverage80_e7": 0,
+      "coverage95_e7": 0,
+      "total_forecast": 4688237180.67075,
+      "total_e7": 3223500419.46597
+    },
+    {
+      "plan": "O4",
+      "mape_vs_e7": 0.457787758059768,
+      "coverage80_e7": 0,
+      "coverage95_e7": 0,
+      "total_forecast": 4688041896.52895,
+      "total_e7": 3217569896.78767
+    }
+  ],
+  "note": "F1 scored on observed 2025 national sales (MASE against the seasonal naive on the fit window, lag 52); F2 on E7, the expected sales of each plan (coverage of an expected value by a predictive interval runs high); M6 holds pmc_demand at last year's values (R71) and draws brand queries from their equation"
+}

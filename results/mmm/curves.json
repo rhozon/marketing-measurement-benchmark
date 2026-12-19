@@ -1,0 +1,3852 @@
+[
+  {
+    "channel": "affiliate",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.2,
+    "mean": 92476933.1459625,
+    "lo": 84902872.0124853,
+    "hi": 99779315.297737,
+    "spend": 3570678.676,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.4,
+    "mean": 353681697.838504,
+    "lo": 324714400.696495,
+    "hi": 381609947.942005,
+    "spend": 7141357.352,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.6,
+    "mean": 743554459.842524,
+    "lo": 682655739.012022,
+    "hi": 802268764.39084,
+    "spend": 10712036.028,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.8,
+    "mean": 1214808002.10224,
+    "lo": 1115312595.4062,
+    "hi": 1310734542.59837,
+    "spend": 14282714.704,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1,
+    "mean": 1724881683.63573,
+    "lo": 1583610137.58163,
+    "hi": 1861085867.66315,
+    "spend": 17853393.38,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.2,
+    "mean": 2240856400.22577,
+    "lo": 2057325407.26058,
+    "hi": 2417804199.26091,
+    "spend": 21424072.056,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.4,
+    "mean": 2740007875.31341,
+    "lo": 2515595295.35602,
+    "hi": 2956370852.80132,
+    "spend": 24994750.732,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.6,
+    "mean": 3208375558.73471,
+    "lo": 2945602651.00153,
+    "hi": 3461722892.16449,
+    "spend": 28565429.408,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.8,
+    "mean": 3638694104.15011,
+    "lo": 3340677175.45983,
+    "hi": 3926021267.56256,
+    "spend": 32136108.084,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 2,
+    "mean": 4028376760.3196,
+    "lo": 3698443978.02045,
+    "hi": 4346474966.59068,
+    "spend": 35706786.76,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.2,
+    "mean": 6395626.09000616,
+    "lo": 562010.578285174,
+    "hi": 26586397.8222938,
+    "spend": 1923225.22,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.4,
+    "mean": 9839270.31035143,
+    "lo": 864618.087299633,
+    "hi": 40901508.4794982,
+    "spend": 3846450.44,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.6,
+    "mean": 12011341.8136121,
+    "lo": 1055487.15069466,
+    "hi": 49930735.0589557,
+    "spend": 5769675.66,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.8,
+    "mean": 13510350.2512122,
+    "lo": 1187211.3301595,
+    "hi": 56162061.6093442,
+    "spend": 7692900.88,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1,
+    "mean": 14608362.2954257,
+    "lo": 1283698.26908434,
+    "hi": 60726459.9356857,
+    "spend": 9616126.1,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.2,
+    "mean": 15447745.2547194,
+    "lo": 1357458.38196719,
+    "hi": 64215746.045752,
+    "spend": 11539351.32,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.4,
+    "mean": 16110442.1187672,
+    "lo": 1415692.34413913,
+    "hi": 66970554.1310295,
+    "spend": 13462576.54,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.6,
+    "mean": 16647021.321971,
+    "lo": 1462843.81673063,
+    "hi": 69201095.4351621,
+    "spend": 15385801.76,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.8,
+    "mean": 17090405.8782795,
+    "lo": 1501805.88352234,
+    "hi": 71044229.7954866,
+    "spend": 17309026.98,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 2,
+    "mean": 17462962.6959975,
+    "lo": 1534544.01887033,
+    "hi": 72592935.6810191,
+    "spend": 19232252.2,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.2,
+    "mean": 852552.346357964,
+    "lo": 95887.0599219027,
+    "hi": 3161137.30822123,
+    "spend": 1705666.696,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.4,
+    "mean": 2891169.58919547,
+    "lo": 325171.530906994,
+    "hi": 10720026.8603367,
+    "spend": 3411333.392,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.6,
+    "mean": 5279030.62500238,
+    "lo": 593735.655096803,
+    "hi": 19573860.4570455,
+    "spend": 5117000.088,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.8,
+    "mean": 7523826.48077441,
+    "lo": 846209.154999031,
+    "hi": 27897229.6429205,
+    "spend": 6822666.784,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1,
+    "mean": 9442227.51270362,
+    "lo": 1061972.83858826,
+    "hi": 35010375.3636119,
+    "spend": 8528333.48,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.2,
+    "mean": 11009357.4609031,
+    "lo": 1238228.85839788,
+    "hi": 40821060.1470705,
+    "spend": 10234000.176,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.4,
+    "mean": 12264248.9308166,
+    "lo": 1379367.23434056,
+    "hi": 45474011.0893304,
+    "spend": 11939666.872,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.6,
+    "mean": 13262940.9858653,
+    "lo": 1491690.71258218,
+    "hi": 49177012.7033954,
+    "spend": 13645333.568,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.8,
+    "mean": 14058935.5133226,
+    "lo": 1581216.68160669,
+    "hi": 52128442.0304446,
+    "spend": 15351000.264,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 2,
+    "mean": 14696978.1217742,
+    "lo": 1652977.70612403,
+    "hi": 54494209.13252,
+    "spend": 17056666.96,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.2,
+    "mean": 696212714.064705,
+    "lo": 619037252.472636,
+    "hi": 760989932.738453,
+    "spend": 2885888.402,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.4,
+    "mean": 846818984.891614,
+    "lo": 752948757.124036,
+    "hi": 925608954.470233,
+    "spend": 5771776.804,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.6,
+    "mean": 936679371.950304,
+    "lo": 832848083.848726,
+    "hi": 1023830156.87316,
+    "spend": 8657665.206,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.8,
+    "mean": 999980453.245407,
+    "lo": 889132214.620612,
+    "hi": 1093020915.13409,
+    "spend": 11543553.608,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1,
+    "mean": 1048355742.19518,
+    "lo": 932145083.179422,
+    "hi": 1145897151.29066,
+    "spend": 14429442.01,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.2,
+    "mean": 1087196188.53459,
+    "lo": 966680050.296558,
+    "hi": 1188351401.33558,
+    "spend": 17315330.412,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.4,
+    "mean": 1119441465.26082,
+    "lo": 995350925.025764,
+    "hi": 1223596852.14582,
+    "spend": 20201218.814,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.6,
+    "mean": 1146868697.31742,
+    "lo": 1019737837.29015,
+    "hi": 1253575976.42251,
+    "spend": 23087107.216,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.8,
+    "mean": 1170632321.48487,
+    "lo": 1040867254.08509,
+    "hi": 1279550622.37694,
+    "spend": 25972995.618,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 2,
+    "mean": 1191523318.1015,
+    "lo": 1059442475.25776,
+    "hi": 1302385364.96202,
+    "spend": 28858884.02,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.2,
+    "mean": 6817356.73001553,
+    "lo": 665122.470001706,
+    "hi": 25315894.124468,
+    "spend": 3661608.282,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.4,
+    "mean": 12380852.3659407,
+    "lo": 1207914.36219037,
+    "hi": 45975641.3049121,
+    "spend": 7323216.564,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.6,
+    "mean": 17022203.0020428,
+    "lo": 1660738.9277051,
+    "hi": 63211051.7361668,
+    "spend": 10984824.846,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.8,
+    "mean": 20960695.6875839,
+    "lo": 2044990.49129972,
+    "hi": 77836436.292935,
+    "spend": 14646433.128,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1,
+    "mean": 24348917.8674153,
+    "lo": 2375555.95741973,
+    "hi": 90418420.3920113,
+    "spend": 18308041.41,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.2,
+    "mean": 27297110.3667743,
+    "lo": 2663190.76294204,
+    "hi": 101366377.514999,
+    "spend": 21969649.692,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.4,
+    "mean": 29887277.5069563,
+    "lo": 2915895.50382937,
+    "hi": 110984826.377565,
+    "spend": 25631257.974,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.6,
+    "mean": 32181874.1195579,
+    "lo": 3139763.46718702,
+    "hi": 119505689.697982,
+    "spend": 29292866.256,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.8,
+    "mean": 34229406.8869966,
+    "lo": 3339527.11541922,
+    "hi": 127109094.479286,
+    "spend": 32954474.538,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 2,
+    "mean": 36068181.115091,
+    "lo": 3518923.63298459,
+    "hi": 133937285.451351,
+    "spend": 36616082.82,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.2,
+    "mean": 19278630.7487218,
+    "lo": 3810504.21096488,
+    "hi": 34540222.9193448,
+    "spend": 7060776.814,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.4,
+    "mean": 34462955.7687614,
+    "lo": 6811751.3007436,
+    "hi": 61744954.3086174,
+    "spend": 14121553.628,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.6,
+    "mean": 46963507.3358033,
+    "lo": 9282539.03491684,
+    "hi": 84141349.7460382,
+    "spend": 21182330.442,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.8,
+    "mean": 57542166.8139533,
+    "lo": 11373456.5390309,
+    "hi": 103094420.704533,
+    "spend": 28243107.256,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1,
+    "mean": 66667628.1330424,
+    "lo": 13177143.1823726,
+    "hi": 119443894.498158,
+    "spend": 35303884.07,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.2,
+    "mean": 74652856.5593713,
+    "lo": 14755457.89469,
+    "hi": 133750489.893973,
+    "spend": 42364660.884,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.4,
+    "mean": 81718979.8400711,
+    "lo": 16152107.5254263,
+    "hi": 146410386.567761,
+    "spend": 49425437.698,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.6,
+    "mean": 88028824.8011209,
+    "lo": 17399275.4964302,
+    "hi": 157715310.36561,
+    "spend": 56486214.512,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.8,
+    "mean": 93706125.6885565,
+    "lo": 18521418.4131372,
+    "hi": 167886947.5938,
+    "spend": 63546991.326,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 2,
+    "mean": 98847274.6730989,
+    "lo": 19537588.6023035,
+    "hi": 177097997.605712,
+    "spend": 70607768.14,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.2,
+    "mean": 11765124.6873251,
+    "lo": 700330.433820254,
+    "hi": 34857693.2048869,
+    "spend": 2885615.17,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.4,
+    "mean": 27464183.1597917,
+    "lo": 1634832.0836359,
+    "hi": 81370839.3365526,
+    "spend": 5771230.34,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.6,
+    "mean": 40085701.0413999,
+    "lo": 2386140.15120101,
+    "hi": 118765852.971306,
+    "spend": 8656845.51,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.8,
+    "mean": 49202179.9462874,
+    "lo": 2928807.3813453,
+    "hi": 145776142.55351,
+    "spend": 11542460.68,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1,
+    "mean": 55561125.0580077,
+    "lo": 3307329.74358835,
+    "hi": 164616415.283459,
+    "spend": 14428075.85,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.2,
+    "mean": 59998417.3254595,
+    "lo": 3571463.86041583,
+    "hi": 177763217.942158,
+    "spend": 17313691.02,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.4,
+    "mean": 63144474.2030741,
+    "lo": 3758735.94094862,
+    "hi": 187084350.387372,
+    "spend": 20199306.19,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.6,
+    "mean": 65423423.328031,
+    "lo": 3894392.59327928,
+    "hi": 193836417.32576,
+    "spend": 23084921.36,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.8,
+    "mean": 67111644.6154243,
+    "lo": 3994885.59934648,
+    "hi": 198838276.741777,
+    "spend": 25970536.53,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 2,
+    "mean": 68389287.7710109,
+    "lo": 4070938.54474224,
+    "hi": 202623675.904672,
+    "spend": 28856151.7,
+    "method": "M3",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.2,
+    "mean": 71328827.1178476,
+    "lo": 68293645.3663695,
+    "hi": 74353785.5048011,
+    "spend": 3570678.676,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.4,
+    "mean": 272450653.666363,
+    "lo": 260847234.41707,
+    "hi": 283997187.59381,
+    "spend": 7141357.352,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.6,
+    "mean": 571863352.841231,
+    "lo": 547483904.966593,
+    "hi": 596084092.384355,
+    "spend": 10712036.028,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.8,
+    "mean": 932801846.11584,
+    "lo": 893005175.458997,
+    "hi": 972265442.693414,
+    "spend": 14282714.704,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1,
+    "mean": 1322555702.65212,
+    "lo": 1266185936.9365,
+    "hi": 1378499908.45307,
+    "spend": 17853393.38,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.2,
+    "mean": 1716118330.79609,
+    "lo": 1642951343.77991,
+    "hi": 1788623632.8879,
+    "spend": 21424072.056,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.4,
+    "mean": 2096432132.67255,
+    "lo": 2007193499.78356,
+    "hi": 2185230284.25718,
+    "spend": 24994750.732,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.6,
+    "mean": 2453144926.26232,
+    "lo": 2348852643.88163,
+    "hi": 2557073395.7234,
+    "spend": 28565429.408,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.8,
+    "mean": 2780945620.01196,
+    "lo": 2662797766.66408,
+    "hi": 2898687447.8482,
+    "spend": 32136108.084,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 2,
+    "mean": 3077999959.36983,
+    "lo": 2947236998.16013,
+    "hi": 3208235795.53335,
+    "spend": 35706786.76,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.2,
+    "mean": 150374835.861007,
+    "lo": 54331066.8829841,
+    "hi": 234936055.044263,
+    "spend": 1923225.22,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.4,
+    "mean": 182957070.424991,
+    "lo": 66116255.3693918,
+    "hi": 285843545.592382,
+    "spend": 3846450.44,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.6,
+    "mean": 202415967.984824,
+    "lo": 73157158.7368528,
+    "hi": 316245398.962947,
+    "spend": 5769675.66,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.8,
+    "mean": 216133189.173525,
+    "lo": 78117735.0621299,
+    "hi": 337673557.101208,
+    "spend": 7692900.88,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1,
+    "mean": 226621887.834275,
+    "lo": 81907109.2627317,
+    "hi": 354058039.521438,
+    "spend": 9616126.1,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.2,
+    "mean": 235047162.549237,
+    "lo": 84950901.6880392,
+    "hi": 367219051.662277,
+    "spend": 11539351.32,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.4,
+    "mean": 242044587.701279,
+    "lo": 87478783.8860828,
+    "hi": 378149518.092314,
+    "spend": 13462576.54,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.6,
+    "mean": 247998523.912542,
+    "lo": 89629644.0267741,
+    "hi": 387449896.328427,
+    "spend": 15385801.76,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.8,
+    "mean": 253158735.722799,
+    "lo": 91493731.6128391,
+    "hi": 395510369.685769,
+    "spend": 17309026.98,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 2,
+    "mean": 257696403.609087,
+    "lo": 93132899.1787351,
+    "hi": 402598354.176455,
+    "spend": 19232252.2,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.2,
+    "mean": 23983036.9809603,
+    "lo": 19316789.4159762,
+    "hi": 28988744.6621373,
+    "spend": 1705666.696,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.4,
+    "mean": 77759318.4885889,
+    "lo": 62667959.3199848,
+    "hi": 93879030.0128784,
+    "spend": 3411333.392,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.6,
+    "mean": 139261104.926865,
+    "lo": 112239064.429473,
+    "hi": 167970362.566742,
+    "spend": 5117000.088,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.8,
+    "mean": 196960096.163882,
+    "lo": 158751607.617377,
+    "hi": 237437996.701785,
+    "spend": 6822666.784,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1,
+    "mean": 246373148.734321,
+    "lo": 198667977.361814,
+    "hi": 296898662.263366,
+    "spend": 8528333.48,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.2,
+    "mean": 286838232.011495,
+    "lo": 231300503.185581,
+    "hi": 345566633.028213,
+    "spend": 10234000.176,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.4,
+    "mean": 319316294.212531,
+    "lo": 257538064.189324,
+    "hi": 384759117.29368,
+    "spend": 11939666.872,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.6,
+    "mean": 345218780.173976,
+    "lo": 278409467.386158,
+    "hi": 415966669.068548,
+    "spend": 13645333.568,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.8,
+    "mean": 365904441.290201,
+    "lo": 295007892.187888,
+    "hi": 440927446.189613,
+    "spend": 15351000.264,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 2,
+    "mean": 382515304.684108,
+    "lo": 308442600.214141,
+    "hi": 461028453.539596,
+    "spend": 17056666.96,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.2,
+    "mean": 339266927.660649,
+    "lo": 240946090.686848,
+    "hi": 436020120.476584,
+    "spend": 2885888.402,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.4,
+    "mean": 412718226.274496,
+    "lo": 293108460.073066,
+    "hi": 530416203.363419,
+    "spend": 5771776.804,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.6,
+    "mean": 456568384.204714,
+    "lo": 324248925.842262,
+    "hi": 586770075.855213,
+    "spend": 8657665.206,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.8,
+    "mean": 487471362.147571,
+    "lo": 346194764.000901,
+    "hi": 626484835.676808,
+    "spend": 11543553.608,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1,
+    "mean": 511095874.752778,
+    "lo": 362971726.757056,
+    "hi": 656845679.550969,
+    "spend": 14429442.01,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.2,
+    "mean": 530069443.511939,
+    "lo": 376445788.972826,
+    "hi": 681229377.624442,
+    "spend": 17315330.412,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.4,
+    "mean": 545825177.176513,
+    "lo": 387634690.054468,
+    "hi": 701477691.226902,
+    "spend": 20201218.814,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.6,
+    "mean": 559229616.860897,
+    "lo": 397153812.375499,
+    "hi": 718704254.695202,
+    "spend": 23087107.216,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.8,
+    "mean": 570845784.335103,
+    "lo": 405402990.039834,
+    "hi": 733632633.832029,
+    "spend": 25972995.618,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 2,
+    "mean": 581059511.496372,
+    "lo": 412656223.811612,
+    "hi": 746758678.840323,
+    "spend": 28858884.02,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.2,
+    "mean": 100006115.29677,
+    "lo": 11446106.9336378,
+    "hi": 190276230.440885,
+    "spend": 3661608.282,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.4,
+    "mean": 125077241.419569,
+    "lo": 14316702.1267923,
+    "hi": 237983680.946038,
+    "spend": 7323216.564,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.6,
+    "mean": 140721123.889534,
+    "lo": 16108108.4621914,
+    "hi": 267763117.617063,
+    "spend": 10984824.846,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.8,
+    "mean": 152067058.553695,
+    "lo": 17407450.4405144,
+    "hi": 289363069.179207,
+    "spend": 14646433.128,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1,
+    "mean": 160926643.894815,
+    "lo": 18422112.8188409,
+    "hi": 306230792.97747,
+    "spend": 18308041.41,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.2,
+    "mean": 168162099.756048,
+    "lo": 19250806.1461428,
+    "hi": 320007120.896228,
+    "spend": 21969649.692,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.4,
+    "mean": 174253635.448621,
+    "lo": 19948509.885574,
+    "hi": 331605965.291527,
+    "spend": 25631257.974,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.6,
+    "mean": 179496686.341086,
+    "lo": 20549050.1954704,
+    "hi": 341589615.782265,
+    "spend": 29292866.256,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.8,
+    "mean": 184086064.858777,
+    "lo": 21074733.204619,
+    "hi": 350328868.087803,
+    "spend": 32954474.538,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 2,
+    "mean": 188157003.110527,
+    "lo": 21541043.6039625,
+    "hi": 358081126.604026,
+    "spend": 36616082.82,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.2,
+    "mean": 546200.500199107,
+    "lo": 146362.853481887,
+    "hi": 1104588.48561397,
+    "spend": 7060776.814,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.4,
+    "mean": 1871978.65939345,
+    "lo": 516280.38710978,
+    "hi": 3798902.33840512,
+    "spend": 14121553.628,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.6,
+    "mean": 3541477.18714551,
+    "lo": 988177.286232274,
+    "hi": 7180382.84807992,
+    "spend": 21182330.442,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.8,
+    "mean": 5313534.83111826,
+    "lo": 1485829.98714784,
+    "hi": 10752072.1021536,
+    "spend": 28243107.256,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1,
+    "mean": 7078085.38385863,
+    "lo": 1990835.63450233,
+    "hi": 14303042.8471533,
+    "spend": 35303884.07,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.2,
+    "mean": 8784414.07644329,
+    "lo": 2484222.16991559,
+    "hi": 17763505.3363097,
+    "spend": 42364660.884,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.4,
+    "mean": 10407655.1442895,
+    "lo": 2950674.1799249,
+    "hi": 21019071.8054834,
+    "spend": 49425437.698,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.6,
+    "mean": 11935539.5906138,
+    "lo": 3388643.29168505,
+    "hi": 24081265.0624579,
+    "spend": 56486214.512,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.8,
+    "mean": 13362960.1937909,
+    "lo": 3796220.52757876,
+    "hi": 26960010.7588236,
+    "spend": 63546991.326,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 2,
+    "mean": 14689331.5711727,
+    "lo": 4169774.0298924,
+    "hi": 29610121.7471343,
+    "spend": 70607768.14,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.2,
+    "mean": 14742295.9480376,
+    "lo": 6317709.71002943,
+    "hi": 24409729.8010103,
+    "spend": 2885615.17,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.4,
+    "mean": 26509227.1759847,
+    "lo": 11366366.597428,
+    "hi": 43903821.6650286,
+    "spend": 5771230.34,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.6,
+    "mean": 36239532.6142059,
+    "lo": 15543343.1232823,
+    "hi": 60005429.7921934,
+    "spend": 8656845.51,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.8,
+    "mean": 44478362.8584158,
+    "lo": 19080648.9864527,
+    "hi": 73661551.3895895,
+    "spend": 11542460.68,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1,
+    "mean": 51575681.0765729,
+    "lo": 22127869.3057934,
+    "hi": 85411231.6870049,
+    "spend": 14428075.85,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.2,
+    "mean": 57771575.656151,
+    "lo": 24787867.5786047,
+    "hi": 95667636.1243021,
+    "spend": 17313691.02,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.4,
+    "mean": 63238705.6153592,
+    "lo": 27134726.6087832,
+    "hi": 104727934.757082,
+    "spend": 20199306.19,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.6,
+    "mean": 68105688.1676058,
+    "lo": 29223683.0193212,
+    "hi": 112795211.913411,
+    "spend": 23084921.36,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.8,
+    "mean": 72470991.8432805,
+    "lo": 31097049.7781815,
+    "hi": 120032282.967615,
+    "spend": 25970536.53,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 2,
+    "mean": 76411677.8253996,
+    "lo": 32788123.0352353,
+    "hi": 126552472.393341,
+    "spend": 28856151.7,
+    "method": "M4",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.2,
+    "mean": 117567861.371102,
+    "lo": 113954812.263759,
+    "hi": 121050240.367823,
+    "spend": 3570678.72544515,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.4,
+    "mean": 457795977.745622,
+    "lo": 443813038.0521,
+    "hi": 471183864.222744,
+    "spend": 7141357.4508903,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.6,
+    "mean": 987953245.026401,
+    "lo": 958124477.363122,
+    "hi": 1016451717.59245,
+    "spend": 10712036.1763354,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.8,
+    "mean": 1665411436.62142,
+    "lo": 1614711991.34898,
+    "hi": 1712889063.53167,
+    "spend": 14282714.9017806,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1,
+    "mean": 2447192673.7059,
+    "lo": 2371596994.88467,
+    "hi": 2517774738.23252,
+    "spend": 17853393.6272257,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.2,
+    "mean": 3295567083.26965,
+    "lo": 3189487751.34579,
+    "hi": 3395849706.86976,
+    "spend": 21424072.3526709,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.4,
+    "mean": 4180005525.53628,
+    "lo": 4035073434.46387,
+    "hi": 4318549501.60342,
+    "spend": 24994751.078116,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.6,
+    "mean": 5076939549.10458,
+    "lo": 4885848730.31357,
+    "hi": 5263582516.89169,
+    "spend": 28565429.8035612,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.8,
+    "mean": 5968623451.16801,
+    "lo": 5720641226.99906,
+    "hi": 6217366908.86464,
+    "spend": 32136108.5290063,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 2,
+    "mean": 6841888037.55942,
+    "lo": 6526470046.84799,
+    "hi": 7169795250.52499,
+    "spend": 35706787.2544515,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.2,
+    "mean": 5460999.02779005,
+    "lo": 2956849.15587349,
+    "hi": 7996403.09545741,
+    "spend": 1923225.22,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.4,
+    "mean": 18022706.9051437,
+    "lo": 9862475.67480505,
+    "hi": 26294605.7751953,
+    "spend": 3846450.44,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.6,
+    "mean": 32625725.3796244,
+    "lo": 17987940.6146483,
+    "hi": 47432715.4654627,
+    "spend": 5769675.66,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.8,
+    "mean": 46454641.2344197,
+    "lo": 25652274.5702801,
+    "hi": 67509488.9971885,
+    "spend": 7692900.88,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1,
+    "mean": 58391329.1161673,
+    "lo": 32316544.523266,
+    "hi": 84837917.5756189,
+    "spend": 9616126.1,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.2,
+    "mean": 68244579.8156819,
+    "lo": 37887006.4357417,
+    "hi": 99144235.4328292,
+    "spend": 11539351.32,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.4,
+    "mean": 76216501.7363219,
+    "lo": 42376789.1005324,
+    "hi": 110666932.243773,
+    "spend": 13462576.54,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.6,
+    "mean": 82623348.8745466,
+    "lo": 46013992.6669875,
+    "hi": 119847753.708698,
+    "spend": 15385801.76,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.8,
+    "mean": 87776020.5676832,
+    "lo": 48879508.5992407,
+    "hi": 127257434.363665,
+    "spend": 17309026.98,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 2,
+    "mean": 91939735.9058844,
+    "lo": 51190539.4449235,
+    "hi": 133241478.476139,
+    "spend": 19232252.2,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.2,
+    "mean": 427502.063817979,
+    "lo": 68738.4578647495,
+    "hi": 1262854.75403669,
+    "spend": 1705666.696,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.4,
+    "mean": 1445053.58085369,
+    "lo": 232345.229229068,
+    "hi": 4268746.07299341,
+    "spend": 3411333.392,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.6,
+    "mean": 2629358.32237591,
+    "lo": 421662.718436547,
+    "hi": 7769456.59436826,
+    "spend": 5117000.088,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.8,
+    "mean": 3735284.5592215,
+    "lo": 599296.708986465,
+    "hi": 11042477.3404804,
+    "spend": 6822666.784,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1,
+    "mean": 4674807.75691241,
+    "lo": 751126.66753816,
+    "hi": 13824117.2111226,
+    "spend": 8528333.48,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.2,
+    "mean": 5438877.26004766,
+    "lo": 873651.402522746,
+    "hi": 16086860.3849196,
+    "spend": 10234000.176,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.4,
+    "mean": 6049029.22315827,
+    "lo": 971443.049232395,
+    "hi": 17894124.0558419,
+    "spend": 11939666.872,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.6,
+    "mean": 6534077.60251345,
+    "lo": 1049249.99464456,
+    "hi": 19307080.5577646,
+    "spend": 13645333.568,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.8,
+    "mean": 6920820.46274228,
+    "lo": 1111370.22623411,
+    "hi": 20469991.1245341,
+    "spend": 15351000.264,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 2,
+    "mean": 7231321.44321282,
+    "lo": 1161336.04221555,
+    "hi": 21375836.149437,
+    "spend": 17056666.96,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.2,
+    "mean": 4622221.65863209,
+    "lo": 736931.547367075,
+    "hi": 13314071.4822693,
+    "spend": 2885888.402,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.4,
+    "mean": 5653463.28780425,
+    "lo": 904452.648605067,
+    "hi": 16267009.7828196,
+    "spend": 5771776.804,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.6,
+    "mean": 6274451.88794927,
+    "lo": 1020458.94220382,
+    "hi": 18034605.477604,
+    "spend": 8657665.206,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.8,
+    "mean": 6710169.35662567,
+    "lo": 1089420.57776972,
+    "hi": 19265493.2864423,
+    "spend": 11543553.608,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1,
+    "mean": 7040733.08653399,
+    "lo": 1142113.75346401,
+    "hi": 20209919.7327325,
+    "spend": 14429442.01,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.2,
+    "mean": 7304329.82709638,
+    "lo": 1184415.57490572,
+    "hi": 20982116.5835281,
+    "spend": 17315330.412,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.4,
+    "mean": 7521947.44894622,
+    "lo": 1219530.56256598,
+    "hi": 21660253.721854,
+    "spend": 20201218.814,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.6,
+    "mean": 7706239.14483935,
+    "lo": 1249395.79215215,
+    "hi": 22188732.8156026,
+    "spend": 23087107.216,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.8,
+    "mean": 7865368.81803086,
+    "lo": 1275269.50550156,
+    "hi": 22646507.7983839,
+    "spend": 25972995.618,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 2,
+    "mean": 8004886.93581382,
+    "lo": 1298013.74067666,
+    "hi": 23048858.5918954,
+    "spend": 28858884.02,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.2,
+    "mean": 3307079.25932518,
+    "lo": 930670.621637992,
+    "hi": 5777980.59240481,
+    "spend": 3661608.282,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.4,
+    "mean": 10956637.229302,
+    "lo": 3196814.92185997,
+    "hi": 19014189.0140244,
+    "spend": 7323216.564,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.6,
+    "mean": 19831363.0522781,
+    "lo": 5936726.90297702,
+    "hi": 34226603.6520783,
+    "spend": 10984824.846,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.8,
+    "mean": 28200679.0789701,
+    "lo": 8559248.90069897,
+    "hi": 48481202.97681,
+    "spend": 14646433.128,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1,
+    "mean": 35401500.3896088,
+    "lo": 10863477.8554765,
+    "hi": 60722300.9705648,
+    "spend": 18308041.41,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.2,
+    "mean": 41334113.1463703,
+    "lo": 12810532.1487382,
+    "hi": 70818418.1403766,
+    "spend": 21969649.692,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.4,
+    "mean": 46129685.5956308,
+    "lo": 14476219.1968175,
+    "hi": 78945714.7015629,
+    "spend": 25631257.974,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.6,
+    "mean": 49982895.6260536,
+    "lo": 15838250.0397519,
+    "hi": 85478991.6213388,
+    "spend": 29292866.256,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.8,
+    "mean": 53082344.2903483,
+    "lo": 16923213.0360039,
+    "hi": 90688148.3560084,
+    "spend": 32954474.538,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 2,
+    "mean": 55587881.2981713,
+    "lo": 17764098.8205179,
+    "hi": 94909239.4811206,
+    "spend": 36616082.82,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.2,
+    "mean": 72160362.8760848,
+    "lo": 58445972.8136555,
+    "hi": 88094422.3727981,
+    "spend": 7060776.814,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.4,
+    "mean": 90853482.7333515,
+    "lo": 73524218.6096241,
+    "hi": 110922549.790729,
+    "spend": 14121553.628,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.6,
+    "mean": 102680981.843088,
+    "lo": 83075031.0070799,
+    "hi": 125339781.244773,
+    "spend": 21182330.442,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.8,
+    "mean": 111345817.56666,
+    "lo": 90061152.7307296,
+    "hi": 135948222.205563,
+    "spend": 28243107.256,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1,
+    "mean": 118166111.336702,
+    "lo": 95541282.4022586,
+    "hi": 144359068.586174,
+    "spend": 35303884.07,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.2,
+    "mean": 123773275.790437,
+    "lo": 100036934.504133,
+    "hi": 151233513.940014,
+    "spend": 42364660.884,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.4,
+    "mean": 128520946.365351,
+    "lo": 103840133.12365,
+    "hi": 157005166.554987,
+    "spend": 49425437.698,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.6,
+    "mean": 132627772.272586,
+    "lo": 107128547.256867,
+    "hi": 162070690.559775,
+    "spend": 56486214.512,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.8,
+    "mean": 136238581.507989,
+    "lo": 110018300.668801,
+    "hi": 166464896.54898,
+    "spend": 63546991.326,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 2,
+    "mean": 139454321.731195,
+    "lo": 112590517.292837,
+    "hi": 170421650.222466,
+    "spend": 70607768.14,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.2,
+    "mean": 5038096.91287818,
+    "lo": 2392047.04148857,
+    "hi": 7745318.4662231,
+    "spend": 2885615.17,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.4,
+    "mean": 15293100.5603786,
+    "lo": 7285185.63080505,
+    "hi": 23509967.0971846,
+    "spend": 5771230.34,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.6,
+    "mean": 26120264.5444966,
+    "lo": 12422849.0167301,
+    "hi": 40221228.2790238,
+    "spend": 8656845.51,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.8,
+    "mean": 36095352.0214139,
+    "lo": 17234090.4532553,
+    "hi": 55637917.7678679,
+    "spend": 11542460.68,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1,
+    "mean": 44803505.3648041,
+    "lo": 21455672.706618,
+    "hi": 69091425.0198065,
+    "spend": 14428075.85,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.2,
+    "mean": 52188009.4635553,
+    "lo": 25043317.6543965,
+    "hi": 80506638.2174297,
+    "spend": 17313691.02,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.4,
+    "mean": 58352825.3280235,
+    "lo": 27884085.8650482,
+    "hi": 90022240.319418,
+    "spend": 20199306.19,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.6,
+    "mean": 63462718.3461023,
+    "lo": 30318611.3258747,
+    "hi": 97935892.8161997,
+    "spend": 23084921.36,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.8,
+    "mean": 67690959.348592,
+    "lo": 32295484.1550152,
+    "hi": 104470012.703447,
+    "spend": 25970536.53,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 2,
+    "mean": 71195659.0408886,
+    "lo": 33959783.9048664,
+    "hi": 109894641.359723,
+    "spend": 28856151.7,
+    "method": "M5",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.2,
+    "mean": 117339780.842445,
+    "lo": 113738062.329352,
+    "hi": 120883885.075838,
+    "spend": 3570678.72544515,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.4,
+    "mean": 456921116.992179,
+    "lo": 443070834.170058,
+    "hi": 470507672.460799,
+    "spend": 7141357.4508903,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.6,
+    "mean": 986110917.464273,
+    "lo": 956402791.197636,
+    "hi": 1015151125.54318,
+    "spend": 10712036.1763354,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.8,
+    "mean": 1662406703.46426,
+    "lo": 1612641672.12533,
+    "hi": 1711435786.56217,
+    "spend": 14282714.9017806,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1,
+    "mean": 2442951990.04019,
+    "lo": 2368307407.71506,
+    "hi": 2516251089.18183,
+    "spend": 17853393.6272257,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.2,
+    "mean": 3290114022.68314,
+    "lo": 3185737137.37825,
+    "hi": 3393253473.94848,
+    "spend": 21424072.3526709,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.4,
+    "mean": 4173429689.92636,
+    "lo": 4031858196.80919,
+    "hi": 4316495245.63272,
+    "spend": 24994751.078116,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.6,
+    "mean": 5069367560.66621,
+    "lo": 4880458834.67997,
+    "hi": 5262117930.88698,
+    "spend": 28565429.8035612,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.8,
+    "mean": 5960196215.84344,
+    "lo": 5715891943.01283,
+    "hi": 6216981914.99479,
+    "spend": 32136108.5290063,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 2,
+    "mean": 6832745153.41502,
+    "lo": 6521065928.39232,
+    "hi": 7166587955.91264,
+    "spend": 35706787.2544515,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.2,
+    "mean": 5439556.686416,
+    "lo": 2885779.73734042,
+    "hi": 7984350.32392134,
+    "spend": 1923225.22,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.4,
+    "mean": 17947010.9778386,
+    "lo": 9622681.33647812,
+    "hi": 26246142.2611792,
+    "spend": 3846450.44,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.6,
+    "mean": 32482570.1255324,
+    "lo": 17485312.7100907,
+    "hi": 47446459.6722148,
+    "spend": 5769675.66,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.8,
+    "mean": 46245070.9157508,
+    "lo": 25002276.6593915,
+    "hi": 67381120.9415553,
+    "spend": 7692900.88,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1,
+    "mean": 58123020.0744933,
+    "lo": 31540952.4523734,
+    "hi": 84640395.7836967,
+    "spend": 9616126.1,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.2,
+    "mean": 67926983.6577619,
+    "lo": 36975075.1395777,
+    "hi": 98876845.9366432,
+    "spend": 11539351.32,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.4,
+    "mean": 75858563.0716578,
+    "lo": 41329128.1252493,
+    "hi": 110402227.160772,
+    "spend": 13462576.54,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.6,
+    "mean": 82232709.1368175,
+    "lo": 44848767.5446882,
+    "hi": 119654118.434296,
+    "spend": 15385801.76,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.8,
+    "mean": 87358909.843869,
+    "lo": 47663469.423163,
+    "hi": 127072015.709531,
+    "spend": 17309026.98,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "retarget",
+    "mult": 2,
+    "mean": 91501126.695336,
+    "lo": 49938063.2001528,
+    "hi": 133091763.518945,
+    "spend": 19232252.2,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.2,
+    "mean": 458676.752203379,
+    "lo": 10784.8765531973,
+    "hi": 1657009.81547129,
+    "spend": 1705666.696,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.4,
+    "mean": 1550191.28042495,
+    "lo": 36349.217919643,
+    "hi": 5606251.76899875,
+    "spend": 3411333.392,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.6,
+    "mean": 2820215.20018148,
+    "lo": 66078.5140036443,
+    "hi": 10210353.9455218,
+    "spend": 5117000.088,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.8,
+    "mean": 4005901.2478805,
+    "lo": 93939.6879186422,
+    "hi": 14516048.7852245,
+    "spend": 6822666.784,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1,
+    "mean": 5013025.57219782,
+    "lo": 117658.669454397,
+    "hi": 18157077.7293915,
+    "spend": 8528333.48,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.2,
+    "mean": 5832017.7173575,
+    "lo": 136998.201462845,
+    "hi": 21127621.4619499,
+    "spend": 10234000.176,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.4,
+    "mean": 6486039.48673023,
+    "lo": 152454.670838329,
+    "hi": 23466275.196652,
+    "spend": 11939666.872,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.6,
+    "mean": 7006008.48243195,
+    "lo": 164763.606555451,
+    "hi": 25330624.9270327,
+    "spend": 13645333.568,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.8,
+    "mean": 7420655.32586979,
+    "lo": 174616.472260199,
+    "hi": 26820270.4126954,
+    "spend": 15351000.264,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 2,
+    "mean": 7753623.86645824,
+    "lo": 182561.035191235,
+    "hi": 28015472.8692808,
+    "spend": 17056666.96,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.2,
+    "mean": 2274632.71071243,
+    "lo": 309557.868352072,
+    "hi": 7032452.20587388,
+    "spend": 2885888.402,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.4,
+    "mean": 5931742.73006541,
+    "lo": 808911.910824263,
+    "hi": 18299603.8689327,
+    "spend": 5771776.804,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.6,
+    "mean": 8705589.39240505,
+    "lo": 1188785.53022164,
+    "hi": 26868800.1219771,
+    "spend": 8657665.206,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.8,
+    "mean": 10505705.515819,
+    "lo": 1433642.74925771,
+    "hi": 32433000.474823,
+    "spend": 11543553.608,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1,
+    "mean": 11653564.5293758,
+    "lo": 1589266.00085915,
+    "hi": 35982367.9299941,
+    "spend": 14429442.01,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.2,
+    "mean": 12403361.9538218,
+    "lo": 1690824.92702042,
+    "hi": 38301424.4921138,
+    "spend": 17315330.412,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.4,
+    "mean": 12910352.75543,
+    "lo": 1759457.69983463,
+    "hi": 39869755.4420073,
+    "spend": 20201218.814,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.6,
+    "mean": 13265229.822966,
+    "lo": 1807483.82357857,
+    "hi": 40967658.485065,
+    "spend": 23087107.216,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.8,
+    "mean": 13521571.6445829,
+    "lo": 1842164.42999377,
+    "hi": 41760561.693251,
+    "spend": 25972995.618,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 2,
+    "mean": 13711934.3102646,
+    "lo": 1867912.91896775,
+    "hi": 42349405.8863621,
+    "spend": 28858884.02,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.2,
+    "mean": 3303940.5514181,
+    "lo": 874661.113867721,
+    "hi": 5831792.21794181,
+    "spend": 3661608.282,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.4,
+    "mean": 10938836.4774901,
+    "lo": 3048426.58862707,
+    "hi": 19212666.9622265,
+    "spend": 7323216.564,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.6,
+    "mean": 19789619.5596658,
+    "lo": 5719726.65328678,
+    "hi": 34543240.5940358,
+    "spend": 10984824.846,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 0.8,
+    "mean": 28132401.2292713,
+    "lo": 8200360.84723801,
+    "hi": 48937636.3758765,
+    "spend": 14646433.128,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1,
+    "mean": 35308319.8407042,
+    "lo": 10487627.5505297,
+    "hi": 61273188.3651142,
+    "spend": 18308041.41,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.2,
+    "mean": 41219331.2915013,
+    "lo": 12335164.8787526,
+    "hi": 71444108.2154853,
+    "spend": 21969649.692,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.4,
+    "mean": 45996862.1656985,
+    "lo": 13742056.4386024,
+    "hi": 79654182.3593097,
+    "spend": 25631257.974,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.6,
+    "mean": 49835255.4120427,
+    "lo": 14933684.0481651,
+    "hi": 86175533.99528,
+    "spend": 29292866.256,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 1.8,
+    "mean": 52922602.6200291,
+    "lo": 15943834.4658244,
+    "hi": 91496119.5518653,
+    "spend": 32954474.538,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "social",
+    "mult": 2,
+    "mean": 55418248.8200385,
+    "lo": 16764946.485048,
+    "hi": 95712165.3869903,
+    "spend": 36616082.82,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.2,
+    "mean": 80886520.7030863,
+    "lo": 64789293.5912039,
+    "hi": 99219647.6737177,
+    "spend": 7060776.814,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.4,
+    "mean": 99078792.6440405,
+    "lo": 79269035.2129072,
+    "hi": 121616799.983831,
+    "spend": 14121553.628,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.6,
+    "mean": 110101817.618769,
+    "lo": 88021678.9361001,
+    "hi": 135172277.170067,
+    "spend": 21182330.442,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.8,
+    "mean": 117951225.850919,
+    "lo": 94257178.0344745,
+    "hi": 144878953.344486,
+    "spend": 28243107.256,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1,
+    "mean": 124000349.993113,
+    "lo": 99055579.1067865,
+    "hi": 152341606.79725,
+    "spend": 35303884.07,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.2,
+    "mean": 128890620.98163,
+    "lo": 102917086.541851,
+    "hi": 158414982.818577,
+    "spend": 42364660.884,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.4,
+    "mean": 132974133.095565,
+    "lo": 106139150.102851,
+    "hi": 163462973.593294,
+    "spend": 49425437.698,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.6,
+    "mean": 136464964.569028,
+    "lo": 108891838.595619,
+    "hi": 167750507.93767,
+    "spend": 56486214.512,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.8,
+    "mean": 139502891.317643,
+    "lo": 111286101.004162,
+    "hi": 171491998.111253,
+    "spend": 63546991.326,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "tv",
+    "mult": 2,
+    "mean": 142184120.927116,
+    "lo": 113398248.565944,
+    "hi": 174808189.220138,
+    "spend": 70607768.14,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.2,
+    "mean": 5304388.42213718,
+    "lo": 2714279.05469717,
+    "hi": 8040992.68242132,
+    "spend": 2885615.17,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.4,
+    "mean": 16067575.3841625,
+    "lo": 8205600.41150287,
+    "hi": 24352431.7081741,
+    "spend": 5771230.34,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.6,
+    "mean": 27394379.7283237,
+    "lo": 13956901.2700922,
+    "hi": 41559296.6964447,
+    "spend": 8656845.51,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 0.8,
+    "mean": 37808607.3777806,
+    "lo": 19213552.5016359,
+    "hi": 57449806.1066596,
+    "spend": 11542460.68,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1,
+    "mean": 46889895.5628157,
+    "lo": 23794232.4049315,
+    "hi": 71348422.5409394,
+    "spend": 14428075.85,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.2,
+    "mean": 54585967.6722313,
+    "lo": 27623788.2932222,
+    "hi": 83079941.3442061,
+    "spend": 17313691.02,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.4,
+    "mean": 61008532.1608663,
+    "lo": 30865293.7021524,
+    "hi": 92901540.9188337,
+    "spend": 20199306.19,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.6,
+    "mean": 66330879.4173572,
+    "lo": 33541387.6398603,
+    "hi": 101014460.494057,
+    "spend": 23084921.36,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 1.8,
+    "mean": 70734296.5132205,
+    "lo": 35757759.2101992,
+    "hi": 107746069.305374,
+    "spend": 25970536.53,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "video",
+    "mult": 2,
+    "mean": 74383858.8382469,
+    "lo": 37596169.1142538,
+    "hi": 113323455.108202,
+    "spend": 28856151.7,
+    "method": "M6",
+    "arm": "careful"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.2,
+    "mean": 34436329.1105096,
+    "lo": 31051327.1962654,
+    "hi": 37918719.3231664,
+    "spend": 374079241.8,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.4,
+    "mean": 133613849.381358,
+    "lo": 120479916.650483,
+    "hi": 147077467.017733,
+    "spend": 748158483.6,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.6,
+    "mean": 286514276.769423,
+    "lo": 258384127.689002,
+    "hi": 315399308.509581,
+    "spend": 1122237725.4,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 0.8,
+    "mean": 478434495.576767,
+    "lo": 431345430.305714,
+    "hi": 526380232.203299,
+    "spend": 1496316967.2,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1,
+    "mean": 694255265.712586,
+    "lo": 626033891.502192,
+    "hi": 764000041.531647,
+    "spend": 1870396209,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.2,
+    "mean": 920675199.59232,
+    "lo": 830600913.015776,
+    "hi": 1012996417.98247,
+    "spend": 2244475450.8,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.4,
+    "mean": 1147247254.35396,
+    "lo": 1035163747.93881,
+    "hi": 1261927214.23995,
+    "spend": 2618554692.6,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.6,
+    "mean": 1366529139.67322,
+    "lo": 1232712289.85264,
+    "hi": 1503738794.93608,
+    "spend": 2992633934.4,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 1.8,
+    "mean": 1573734602.28249,
+    "lo": 1419250567.41873,
+    "hi": 1732441498.14963,
+    "spend": 3366713176.2,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "affiliate",
+    "mult": 2,
+    "mean": 1766184902.02886,
+    "lo": 1592122198.5992,
+    "hi": 1944958433.52545,
+    "spend": 3740792418,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.2,
+    "mean": 3068617.08879747,
+    "lo": 1517293.87277675,
+    "hi": 4810934.07519115,
+    "spend": 2109717.674,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.4,
+    "mean": 11551921.9241033,
+    "lo": 5705051.93020668,
+    "hi": 18124973.9403341,
+    "spend": 4219435.348,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.6,
+    "mean": 23850393.7288199,
+    "lo": 11751865.8341449,
+    "hi": 37487145.2366945,
+    "spend": 6329153.022,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 0.8,
+    "mean": 38344723.8267299,
+    "lo": 18873716.2070606,
+    "hi": 60395104.0972657,
+    "spend": 8438870.696,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1,
+    "mean": 53761861.9913017,
+    "lo": 26383999.6779655,
+    "hi": 84871043.3681335,
+    "spend": 10548588.37,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.2,
+    "mean": 69206007.2556289,
+    "lo": 33914936.1413404,
+    "hi": 109438888.30948,
+    "spend": 12658306.044,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.4,
+    "mean": 84093547.6914225,
+    "lo": 41191616.6021405,
+    "hi": 133168632.829123,
+    "spend": 14768023.718,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.6,
+    "mean": 98077148.8631681,
+    "lo": 47984592.74993,
+    "hi": 155472268.767716,
+    "spend": 16877741.392,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 1.8,
+    "mean": 110978795.762939,
+    "lo": 54258940.5881331,
+    "hi": 176108599.490037,
+    "spend": 18987459.066,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "retarget",
+    "mult": 2,
+    "mean": 122735734.854875,
+    "lo": 59952100.0909073,
+    "hi": 194868221.483936,
+    "spend": 21097176.74,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.2,
+    "mean": 1163392.63125217,
+    "lo": 134658.68261549,
+    "hi": 3763577.89896133,
+    "spend": 1864481.828,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.4,
+    "mean": 3858221.08834212,
+    "lo": 445817.023884783,
+    "hi": 12481886.4912727,
+    "spend": 3728963.656,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.6,
+    "mean": 6951837.90121745,
+    "lo": 803625.087693396,
+    "hi": 22495166.9654937,
+    "spend": 5593445.484,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 0.8,
+    "mean": 9837188.70596598,
+    "lo": 1136584.00915252,
+    "hi": 31816740.5332668,
+    "spend": 7457927.312,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1,
+    "mean": 12295652.8237765,
+    "lo": 1418251.35332567,
+    "hi": 39799676.8096093,
+    "spend": 9322409.14,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.2,
+    "mean": 14302493.0863699,
+    "lo": 1647487.29137277,
+    "hi": 46324079.9127054,
+    "spend": 11186890.968,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.4,
+    "mean": 15910429.4144511,
+    "lo": 1831683.11941437,
+    "hi": 51503279.3679773,
+    "spend": 13051372.796,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.6,
+    "mean": 17191933.8798715,
+    "lo": 1979175.24856455,
+    "hi": 55624252.9922509,
+    "spend": 14915854.624,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 1.8,
+    "mean": 18215408.4221064,
+    "lo": 2096971.24830515,
+    "hi": 58913049.950279,
+    "spend": 16780336.452,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_brand",
+    "mult": 2,
+    "mean": 19037791.5833179,
+    "lo": 2191637.69420927,
+    "hi": 61564412.5385013,
+    "spend": 18644818.28,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.2,
+    "mean": 4479455.78284331,
+    "lo": 1187548.73320009,
+    "hi": 8116452.25677876,
+    "spend": 3153952.712,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.4,
+    "mean": 14842411.6335153,
+    "lo": 3930692.66993688,
+    "hi": 26855645.4132174,
+    "spend": 6307905.424,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.6,
+    "mean": 26933199.3166037,
+    "lo": 7138869.43991826,
+    "hi": 48736347.5586239,
+    "spend": 9461858.136,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 0.8,
+    "mean": 38386717.7863525,
+    "lo": 10181119.8734013,
+    "hi": 69503166.2706039,
+    "spend": 12615810.848,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1,
+    "mean": 48262615.7124557,
+    "lo": 12805373.5404991,
+    "hi": 87387902.157951,
+    "spend": 15769763.56,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.2,
+    "mean": 56403670.1211402,
+    "lo": 14963320.6137807,
+    "hi": 102083211.18987,
+    "spend": 18923716.272,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.4,
+    "mean": 62981756.9207042,
+    "lo": 16707372.9945112,
+    "hi": 113954243.153888,
+    "spend": 22077668.984,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.6,
+    "mean": 68262344.8539063,
+    "lo": 18107878.1278169,
+    "hi": 123488854.426932,
+    "spend": 25231621.696,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 1.8,
+    "mean": 72505000.4781757,
+    "lo": 19233498.4016514,
+    "hi": 131137774.772938,
+    "spend": 28385574.408,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "search_generic",
+    "mult": 2,
+    "mean": 75930397.7913959,
+    "lo": 20142595.0523644,
+    "hi": 137310398.679147,
+    "spend": 31539527.12,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 0.2,
+    "mean": 5456510.00658899,
+    "lo": 2338626.08035578,
+    "hi": 8927907.18637775,
+    "spend": 4014216.332,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 0.4,
+    "mean": 17552581.7287251,
+    "lo": 7450401.40008283,
+    "hi": 28804514.3305045,
+    "spend": 8028432.664,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 0.6,
+    "mean": 31143569.2330597,
+    "lo": 13209609.0518483,
+    "hi": 51166722.978437,
+    "spend": 12042648.996,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 0.8,
+    "mean": 43731268.787148,
+    "lo": 18526626.8312841,
+    "hi": 71960355.6614773,
+    "spend": 16056865.328,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 1,
+    "mean": 54455525.1109407,
+    "lo": 23081665.015223,
+    "hi": 89659832.4990498,
+    "spend": 20071081.66,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 1.2,
+    "mean": 63245760.7012605,
+    "lo": 26798822.9551692,
+    "hi": 104175979.896614,
+    "spend": 24085297.992,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 1.4,
+    "mean": 70333868.1594029,
+    "lo": 29876784.4439269,
+    "hi": 115858349.360321,
+    "spend": 28099514.324,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 1.6,
+    "mean": 76023775.1663,
+    "lo": 32263657.4453278,
+    "hi": 125237225.985617,
+    "spend": 32113730.656,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 1.8,
+    "mean": 80600152.6573295,
+    "lo": 34212704.4420746,
+    "hi": 132781229.957762,
+    "spend": 36127946.988,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "social",
+    "mult": 2,
+    "mean": 84300865.3385641,
+    "lo": 35747618.171338,
+    "hi": 138882101.403767,
+    "spend": 40142163.32,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.2,
+    "mean": 37424429.8552616,
+    "lo": 24451917.3727081,
+    "hi": 52366499.9431201,
+    "spend": 7342015.122,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.4,
+    "mean": 46329031.0531782,
+    "lo": 30436813.6195522,
+    "hi": 64583060.0555688,
+    "spend": 14684030.244,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.6,
+    "mean": 51857938.2182704,
+    "lo": 34196441.4133849,
+    "hi": 71979656.2349887,
+    "spend": 22026045.366,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 0.8,
+    "mean": 55865002.6465034,
+    "lo": 36955021.7406109,
+    "hi": 77309830.2896845,
+    "spend": 29368060.488,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 1,
+    "mean": 58996440.2158018,
+    "lo": 39010302.4239249,
+    "hi": 81408091.7372097,
+    "spend": 36710075.61,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.2,
+    "mean": 61557546.9590685,
+    "lo": 40739279.0983643,
+    "hi": 84864018.5652175,
+    "spend": 44052090.732,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.4,
+    "mean": 63717558.9117494,
+    "lo": 42216255.9080841,
+    "hi": 87817590.8132873,
+    "spend": 51394105.854,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.6,
+    "mean": 65580267.8660735,
+    "lo": 43337680.5088849,
+    "hi": 90482525.7499804,
+    "spend": 58736120.976,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 1.8,
+    "mean": 67213969.2337399,
+    "lo": 44421549.6771648,
+    "hi": 92817754.6940812,
+    "spend": 66078136.098,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "tv",
+    "mult": 2,
+    "mean": 68666002.9017585,
+    "lo": 45387947.8331869,
+    "hi": 94730038.7000603,
+    "spend": 73420151.22,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 0,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0,
+    "spend": 0,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 0.2,
+    "mean": 1685094.34108674,
+    "lo": 549708.111218232,
+    "hi": 2866194.18286775,
+    "spend": 3162846.938,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 0.4,
+    "mean": 5326164.11545991,
+    "lo": 1786845.50780309,
+    "hi": 9064043.39956728,
+    "spend": 6325693.876,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 0.6,
+    "mean": 9575471.21379837,
+    "lo": 3262495.92455257,
+    "hi": 16258080.6948193,
+    "spend": 9488540.814,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 0.8,
+    "mean": 13972273.3920618,
+    "lo": 4815601.62639116,
+    "hi": 23765725.5297576,
+    "spend": 12651387.752,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 1,
+    "mean": 18337311.1878576,
+    "lo": 6385838.64398936,
+    "hi": 31179181.880123,
+    "spend": 15814234.69,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 1.2,
+    "mean": 22579656.1522782,
+    "lo": 7938769.0204041,
+    "hi": 38371859.815056,
+    "spend": 18977081.628,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 1.4,
+    "mean": 26646468.9091753,
+    "lo": 9417833.67723524,
+    "hi": 45383970.1042193,
+    "spend": 22139928.566,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 1.6,
+    "mean": 30506100.4054049,
+    "lo": 10807882.7698393,
+    "hi": 51865557.5541279,
+    "spend": 25302775.504,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 1.8,
+    "mean": 34140889.1853438,
+    "lo": 12149871.7807231,
+    "hi": 58069109.1818367,
+    "spend": 28465622.442,
+    "method": "M5",
+    "arm": "careless"
+  },
+  {
+    "channel": "video",
+    "mult": 2,
+    "mean": 37543251.9148127,
+    "lo": 13373019.4797603,
+    "hi": 63905824.3390742,
+    "spend": 31628469.38,
+    "method": "M5",
+    "arm": "careless"
+  }
+]

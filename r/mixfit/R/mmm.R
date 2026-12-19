@@ -40,11 +40,71 @@ TRUTH_PATTERN <- "^(true|truth)_|_(true|truth)$"
 #' the model's iROAS over that experiment's cells and weeks (ruling R20): sales
 #' lost in those UFs and weeks when the channel is switched off there, over
 #' the spend removed. Without them it applies to the fit-window iROAS.
-mmm_spec <- function(hier = FALSE, controls = character(), roi_prior = NULL, max_lag = 8L) {
-  if (!is.null(roi_prior)) stopifnot(all(c("channel", "mean", "sd") %in% names(roi_prior)))
+#' Optional columns `scale` (default 0), `applied` (default FALSE), `controls`
+#' and `pre_mask` describe the test's arms (ruling R67, see test_arms): with
+#' `applied`, the panel already holds the test, and the prior is on the lift
+#' between its two arms over the spend changed.
+#' `exposure` (ruling R72) names, by channel, the panel column that drives the
+#' channel's media curve instead of its spend, such as
+#' c(affiliate = "clicks_affiliate"): a channel paid by sale, whose spend
+#' (commission x attributed sales) follows sales, enters through its exposure.
+mmm_spec <- function(hier = FALSE, controls = character(), roi_prior = NULL, max_lag = 8L,
+                     exposure = character()) {
+  if (!is.null(roi_prior)) roi_prior <- check_roi_prior(roi_prior)
+  if (length(exposure) && (is.null(names(exposure)) || anyNA(names(exposure)) ||
+                           anyDuplicated(names(exposure)) || any(!nzchar(names(exposure))))) {
+    stop("exposure must be named by channel, once each")
+  }
   structure(list(hier = isTRUE(hier), controls = as.character(controls),
-                 roi_prior = roi_prior, max_lag = as.integer(max_lag)),
+                 roi_prior = roi_prior, max_lag = as.integer(max_lag),
+                 exposure = stats::setNames(as.character(exposure), names(exposure))),
             class = "mmm_spec")
+}
+
+# Dates of a pre-test mask given as a Date vector, a list of dates or NULL.
+as_dates <- function(x) {
+  if (is.null(x) || length(x) == 0) return(as.Date(character()))
+  if (is.list(x)) x <- do.call(c, lapply(x, as.Date))
+  as.Date(x)
+}
+
+# Checks of roi_prior (Task 3 review): one row per channel, finite mean and
+# positive sd, the cell columns all present or all absent, every row with
+# UFs and ordered dates, and the controls a switch-off in the panel needs.
+check_roi_prior <- function(pr) {
+  pr <- tibble::as_tibble(pr)
+  if (!all(c("channel", "mean", "sd") %in% names(pr))) stop("roi_prior needs the columns channel, mean and sd")
+  if (nrow(pr) == 0) return(pr)
+  dup <- unique(pr$channel[duplicated(pr$channel)])
+  if (length(dup)) stop("roi_prior has more than one row for: ", paste(dup, collapse = " "))
+  if (any(!is.finite(pr$mean))) stop("roi_prior mean must be finite")
+  if (any(!is.finite(pr$sd) | pr$sd <= 0)) stop("roi_prior sd must be finite and positive")
+  has <- c("ufs", "start", "end") %in% names(pr)
+  if (any(has) && !all(has)) stop("roi_prior needs all of ufs, start and end, or none")
+  if (all(has)) {
+    for (i in seq_len(nrow(pr))) {
+      u <- unlist(pr$ufs[[i]])
+      if (length(u) == 0 || anyNA(u)) stop("roi_prior row for ", pr$channel[i], " has no UFs")
+    }
+    st <- suppressWarnings(as.Date(pr$start))
+    en <- suppressWarnings(as.Date(pr$end))
+    if (anyNA(st) || anyNA(en) || any(st > en)) stop("roi_prior start and end must be dates, start on or before end")
+  }
+  scale <- if ("scale" %in% names(pr)) as.numeric(pr$scale) else rep(0, nrow(pr))
+  if ("scale" %in% names(pr)) {
+    if (!all(has)) stop("an experiment's scale needs its cells (ufs, start and end)")
+    if (any(!is.finite(scale) | scale < 0 | scale == 1)) stop("roi_prior scale must be 0 or more, and not 1")
+  }
+  applied <- if ("applied" %in% names(pr)) !is.na(pr$applied) & as.logical(pr$applied) else rep(FALSE, nrow(pr))
+  if (any(applied) && !all(has)) stop("a test already in the panel needs its cells (ufs, start and end)")
+  for (i in which(applied & scale == 0)) {
+    ctrl <- if ("controls" %in% names(pr)) unlist(pr$controls[[i]]) else NULL
+    if (length(ctrl) == 0) {
+      stop("the switch-off on ", pr$channel[i], " is in the panel: its controls are needed to impute the ",
+           "planned spend (ruling R67)")
+    }
+  }
+  pr
 }
 
 method_label <- function(spec) {
@@ -85,8 +145,17 @@ wide <- function(d, v, ufs, weeks) {
 
 # Stan data (without the media curves, which depend on the shape set) and
 # what iROAS and response need later.
+#
+# A channel whose fit-window spend is below MIN_SPEND (none at all, or a
+# switched-off channel) is left out of the model and recorded in
+# meta$dropped: its iROAS, marginal ROAS and curve are NA with the note
+# "spend too small" (ruling R22), never a division by zero in Stan. Each
+# channel's media curve is driven by meta$driver (its spend, or its
+# exposure column, ruling R72) over the UF's mean (meta$xnorm); xbar, the
+# UF weights in spend units, is the mean driver times the window's spend per
+# unit of driver, so that it sums to the channel's spend.
 mmm_data <- function(panel, spec, fit_end = FIT_END) {
-  channels <- panel_channels(panel)
+  all_channels <- panel_channels(panel)
   d <- panel[panel$week <= as.Date(fit_end), ]
   if (!spec$hier) d <- national_panel(d)
   ufs <- sort(unique(d$uf))
@@ -94,21 +163,40 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
   U <- length(ufs)
   T <- length(weeks)
   L <- spec$max_lag
+  window_spend <- vapply(all_channels, function(ch) sum(d[[paste0("spend_", ch)]]), numeric(1))
+  dropped <- all_channels[window_spend < MIN_SPEND]
+  channels <- setdiff(all_channels, dropped)
+  if (length(channels) == 0) stop("no channel has spend of R$ ", MIN_SPEND, " or more in the fit window")
+  exposure <- if (is.null(spec$exposure)) character() else spec$exposure
+  if (length(setdiff(names(exposure), all_channels))) {
+    stop("exposure names channels not in the panel: ", paste(setdiff(names(exposure), all_channels), collapse = " "))
+  }
+  if (length(setdiff(exposure, names(d)))) {
+    stop("exposure columns not in the panel: ", paste(setdiff(exposure, names(d)), collapse = " "))
+  }
+  driver <- stats::setNames(paste0("spend_", channels), channels)
+  driver[intersect(names(exposure), channels)] <- exposure[intersect(names(exposure), channels)]
   sales <- wide(d, "sales", ufs, weeks)
   y_scale <- mean(sales)
   y <- sales / y_scale
+  C <- length(channels)
   x <- list()
-  xbar <- matrix(0, length(channels), U)
-  pad <- matrix(0, length(channels), U)
-  spend <- numeric(length(channels))
-  for (c in seq_along(channels)) {
+  xbar <- matrix(0, C, U)
+  xnorm <- matrix(0, C, U)
+  pad <- matrix(0, C, U)
+  spend <- numeric(C)
+  for (c in seq_len(C)) {
     s <- wide(d, paste0("spend_", channels[c]), ufs, weeks)
-    xbar[c, ] <- rowMeans(s)
-    xt <- s / ifelse(xbar[c, ] > 0, xbar[c, ], 1)
+    drv <- if (driver[[c]] == paste0("spend_", channels[c])) s else wide(d, driver[[c]], ufs, weeks)
+    xnorm[c, ] <- rowMeans(drv)
+    xt <- drv / ifelse(xnorm[c, ] > 0, xnorm[c, ], 1)
     pad[c, ] <- rowMeans(xt[, seq_len(min(13L, T)), drop = FALSE])
     x[[c]] <- cbind(matrix(pad[c, ], U, L), xt)
     spend[c] <- sum(s)
+    xbar[c, ] <- if (sum(drv) > 0) xnorm[c, ] * spend[c] / sum(drv) else xnorm[c, ]
   }
+  commission <- lapply(intersect(names(exposure), channels), function(ch) commission_rate(d, ch))
+  names(commission) <- intersect(names(exposure), channels)
   b <- base_terms(d, weeks)
   ctrl_center <- list()
   ctrl_sd <- numeric(length(spec$controls))
@@ -124,20 +212,33 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
   med_p <- match("brand_queries", spec$controls)
   med_c <- if (is.na(med_p)) integer() else which(!startsWith(channels, "search"))
   pr <- spec$roi_prior
-  hp <- if (is.null(pr)) rep(0L, length(channels)) else as.integer(channels %in% pr$channel)
-  pm <- if (is.null(pr)) rep(0, length(channels)) else pr$mean[match(channels, pr$channel)]
-  ps <- if (is.null(pr)) rep(1, length(channels)) else pr$sd[match(channels, pr$channel)]
-  if (!is.null(pr) && !all(pr$channel %in% channels)) stop("roi_prior names channels not in the panel")
+  if (!is.null(pr) && nrow(pr) == 0) pr <- NULL
+  if (!is.null(pr) && !all(pr$channel %in% all_channels)) stop("roi_prior names channels not in the panel")
+  if (!is.null(pr) && any(pr$channel %in% dropped)) {
+    stop("roi_prior names a channel with no spend in the fit window: ", paste(intersect(pr$channel, dropped), collapse = " "))
+  }
+  hp <- if (is.null(pr)) rep(0L, C) else as.integer(channels %in% pr$channel)
+  pm <- if (is.null(pr)) rep(0, C) else pr$mean[match(channels, pr$channel)]
+  ps <- if (is.null(pr)) rep(1, C) else pr$sd[match(channels, pr$channel)]
   cells <- prior_cells(pr, channels, panel_ufs = sort(unique(panel$uf)), ufs = ufs, weeks = weeks,
                        hier = spec$hier)
-  cell_spend <- vapply(seq_along(channels), function(c) {
-    if (is.null(cells[[c]])) return(spend[c])
-    s <- wide(d, paste0("spend_", channels[c]), ufs, weeks)
-    sum(s[cells[[c]]$rows, cells[[c]]$cols])
-  }, numeric(1))
-  if (any(cell_spend <= 0)) stop("an experiment in roi_prior has no spend in its cells")
+  meta0 <- list(channels = channels, ufs = ufs, L = L, driver = driver, xnorm = xnorm, pad = pad,
+                commission = commission)
+  cell_spend <- spend
+  for (c in which(!vapply(cells, is.null, logical(1)))) {
+    cl <- cells[[c]]
+    drv <- wide(d, driver[[c]], ufs, weeks)
+    a_x <- test_arms(drv, cl$test, ufs, weeks, cl$rows)
+    a_s <- test_arms(cost_wide(meta0, c, d, weeks), cl$test, ufs, weeks, cl$rows)
+    norm <- ifelse(xnorm[c, ] > 0, xnorm[c, ], 1)
+    cells[[c]]$high <- cbind(matrix(pad[c, ], U, L), a_x$high / norm)
+    cells[[c]]$low <- cbind(matrix(pad[c, ], U, L), a_x$low / norm)
+    cells[[c]]$up <- a_x$up
+    cell_spend[c] <- sum(a_s$high - a_s$low)
+  }
+  if (any(cell_spend <= 0)) stop("an experiment in roi_prior changes no spend in its cells")
   stan <- list(
-    U = U, T = T, C = length(channels), hier = as.integer(spec$hier),
+    U = U, T = T, C = C, hier = as.integer(spec$hier),
     xbar = xbar / y_scale, spend = spend / y_scale,
     y = lapply(seq_len(U), function(u) y[u, ]), size = rowMeans(y),
     trend = b$trend, K = ncol(b$fourier), fourier = b$fourier,
@@ -147,13 +248,15 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
     cell_spend = cell_spend / y_scale,
     med = as.integer(!is.na(med_p)), med_p = if (is.na(med_p)) 0L else med_p,
     M = length(med_c), med_c = as.array(med_c),
-    N_cell = 0L, cell_n = as.array(rep(0L, length(channels))), cell_u = integer(), cell_t = integer(),
+    N_cell = 0L, cell_n = as.array(rep(0L, C)), cell_u = integer(), cell_t = integer(),
     cell_dh = numeric(),
+    cell_up = as.array(vapply(cells, function(cl) if (is.null(cl)) 0L else as.integer(cl$up), integer(1))),
     nu = STUDENT_NU, grainsize = 1L
   )
-  list(stan = stan, meta = list(channels = channels, ufs = ufs, weeks = weeks, L = L,
-                                hier = spec$hier, xbar = xbar, pad = pad, x = x, cells = cells,
-                                y_scale = y_scale,
+  list(stan = stan, meta = list(channels = channels, all_channels = all_channels, dropped = dropped,
+                                ufs = ufs, weeks = weeks, L = L, hier = spec$hier, xbar = xbar, xnorm = xnorm,
+                                driver = driver, commission = commission, pad = pad, x = x, cells = cells,
+                                y_scale = y_scale, size = rowMeans(y), y_obs = sales,
                                 base = list(origin = weeks[1], mid = mean(weeks), holidays = colnames(b$holidays),
                                             controls = spec$controls, ctrl_center = ctrl_center,
                                             ctrl_sd = ctrl_sd),
@@ -161,28 +264,124 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
                                 med = if (is.na(med_p)) NULL else list(p = med_p, channels = med_c)))
 }
 
+# Commission rate of a channel paid by sale (ruling R72), from the export:
+# its spend over the sales the platform attributes to it (attributed
+# conversions times the week's order value, sales / orders). NA when the
+# panel lacks the attributed conversions or the orders.
+commission_rate <- function(d, ch) {
+  conv <- paste0("platform_conv_", ch)
+  if (!all(c(conv, "orders") %in% names(d))) {
+    return(list(rate = NA_real_, attributed_sales = NA_real_, source = "no attributed conversions in the panel"))
+  }
+  ok <- d$orders > 0
+  attributed <- sum(d[[conv]][ok] * d$sales[ok] / d$orders[ok])
+  list(rate = sum(d[[paste0("spend_", ch)]]) / attributed, attributed_sales = attributed,
+       source = "export: spend / attributed sales (attributed conversions x sales / orders), fit window")
+}
+
+# Cost of channel c by UF and week of panel p (U x weeks, R$): its spend, or
+# for a channel paid by sale with a known commission rate (ruling R72), the
+# rate times the sales the platform attributes to it. A cell whose platform
+# report is missing (the export has gaps in 2025) costs its exported spend.
+cost_wide <- function(meta, c, p, weeks) {
+  ch <- meta$channels[c]
+  cm <- meta$commission[[ch]]
+  spend <- wide(p, paste0("spend_", ch), meta$ufs, weeks)
+  if (is.null(cm) || !is.finite(cm$rate)) return(spend)
+  v <- paste0("platform_conv_", ch)
+  conv <- matrix(NA_real_, length(meta$ufs), length(weeks))
+  conv[cbind(match(p$uf, meta$ufs), match(p$week, weeks))] <- p[[v]]
+  aov <- wide(p, "sales", meta$ufs, weeks) / pmax(wide(p, "orders", meta$ufs, weeks), 1e-9)
+  ifelse(is.na(conv), spend, cm$rate * conv * aov)
+}
+
+# Driver of channel c (spend or exposure) over the weeks `weeks` of panel p,
+# over the fit's UF means, with the fit's padding: U x (L + weeks).
+channel_x <- function(meta, c, p, weeks) {
+  s <- wide(p, meta$driver[[c]], meta$ufs, weeks)
+  cbind(matrix(meta$pad[c, ], nrow(s), meta$L), s / ifelse(meta$xnorm[c, ] > 0, meta$xnorm[c, ], 1))
+}
+
+#' The two arms of a geo test in a U x weeks matrix `s` of a channel's spend
+#' (or exposure) as the panel holds it, `ufs` and `weeks` naming its rows and
+#' columns (ruling R67). Returns `high` and `low` (the matrix under each arm,
+#' equal to `s` outside the test's cells), `up` (TRUE when the panel holds
+#' the lower arm, so the higher one is the counterfactual), and the cells'
+#' `rows` and `cols`.
+#'
+#' A test not in the panel (`applied` FALSE, the default) is a counterfactual
+#' on the panel: scale below 1 lowers the cells (0 switches them off), above
+#' 1 raises them. A test in the panel (`applied` TRUE) shows one arm: with
+#' scale above 1 the panel holds the higher arm and the lower is it over the
+#' scale; with scale between 0 and 1 the panel holds the lower one and the
+#' higher is it over the scale; a switch-off (scale 0) shows no spend, so the
+#' higher arm is the planned spend imputed per cell, the UF's mean over the
+#' pre-test weeks (before the test, less `pre_mask`) times the controls'
+#' spend that week over their pre-test mean. Its sum over the cells is
+#' geo_spend_changed's (ruling R64).
+test_arms <- function(s, test, ufs, weeks, rows = NULL) {
+  if (is.null(rows)) rows <- match(unlist(test$ufs), ufs)
+  if (anyNA(rows)) stop("the test on ", test$channel, " names UFs not in the panel")
+  start <- as.Date(test$start)
+  cols <- which(weeks >= start & weeks <= as.Date(test$end))
+  if (length(cols) == 0) stop("the test on ", test$channel, " has no week in the panel")
+  scale <- if (is.null(test$scale)) 0 else as.numeric(test$scale)
+  if (!is.finite(scale) || scale < 0 || scale == 1) stop("a test's scale must be 0 or more, and not 1")
+  high <- s
+  low <- s
+  cell <- s[rows, cols, drop = FALSE]
+  if (!isTRUE(test$applied)) {
+    up <- scale > 1
+    if (up) high[rows, cols] <- scale * cell else low[rows, cols] <- scale * cell
+  } else if (scale > 1) {
+    up <- FALSE
+    low[rows, cols] <- cell / scale
+  } else if (scale > 0) {
+    up <- TRUE
+    high[rows, cols] <- cell / scale
+  } else {
+    up <- TRUE
+    ctrl <- match(unlist(test$controls), ufs)
+    if (length(ctrl) == 0 || anyNA(ctrl)) {
+      stop("the switch-off on ", test$channel, " needs control UFs of the panel to impute the planned spend")
+    }
+    pre <- which(weeks < start & !weeks %in% as_dates(test$pre_mask))
+    if (length(pre) == 0) stop("no pre-test week to impute the planned spend of the test on ", test$channel)
+    ctrl_week <- colSums(s[ctrl, , drop = FALSE])
+    base <- mean(ctrl_week[pre])
+    if (!(base > 0)) stop("the controls of the test on ", test$channel, " have no pre-test spend")
+    high[rows, cols] <- outer(rowMeans(s[rows, pre, drop = FALSE]), ctrl_week[cols] / base)
+  }
+  list(high = high, low = low, up = up, rows = rows, cols = cols)
+}
+
 # Cells of each channel's experiment in roi_prior (ruling R20): row indices
-# (UFs) and week indices of the fit window, or NULL for a channel whose prior
-# has no cells (or no prior). The national model (one row) takes only an
+# (UFs), week indices of the fit window and the test (scale, applied,
+# controls, pre_mask; ruling R67), or NULL for a channel whose prior has no
+# cells (or no prior). The national model (one row) takes only an
 # experiment on every UF of the panel.
 prior_cells <- function(pr, channels, panel_ufs, ufs, weeks, hier) {
   cells <- vector("list", length(channels))
   if (is.null(pr) || !all(c("ufs", "start", "end") %in% names(pr))) return(cells)
+  col_or <- function(v, i, default) if (v %in% names(pr)) pr[[v]][[i]] else default
   for (i in seq_len(nrow(pr))) {
     c <- match(pr$channel[i], channels)
-    test_ufs <- unlist(pr$ufs[[i]])
-    cols <- which(weeks >= as.Date(pr$start[i]) & weeks <= as.Date(pr$end[i]))
+    test <- list(channel = pr$channel[i], ufs = unlist(pr$ufs[[i]]), start = as.Date(pr$start[i]),
+                 end = as.Date(pr$end[i]), scale = as.numeric(col_or("scale", i, 0)),
+                 applied = isTRUE(as.logical(col_or("applied", i, FALSE))),
+                 controls = unlist(col_or("controls", i, NULL)), pre_mask = col_or("pre_mask", i, NULL))
+    cols <- which(weeks >= test$start & weeks <= test$end)
     if (length(cols) == 0) stop("the experiment on ", pr$channel[i], " has no week in the fit window")
     if (hier) {
-      rows <- match(test_ufs, ufs)
+      rows <- match(test$ufs, ufs)
       if (anyNA(rows)) stop("the experiment on ", pr$channel[i], " names UFs not in the panel")
     } else {
-      if (!setequal(test_ufs, panel_ufs)) {
+      if (!setequal(test$ufs, panel_ufs)) {
         stop("an experiment on part of the UFs needs the hierarchical model (hier = TRUE)")
       }
       rows <- 1L
     }
-    cells[[c]] <- list(rows = rows, cols = cols)
+    cells[[c]] <- list(rows = rows, cols = cols, test = test)
   }
   cells
 }
@@ -205,37 +404,52 @@ hill_adstock <- function(x, L, decay, kappa, slope) {
   stats::plogis(slope * (log(a + 1e-9) - log(kappa)))
 }
 
-# Counted cells of channel c at one shape set (rulings R20 and R21). `gain`:
-# per UF, the lift of one unit of the channel's coefficient, the media curve
-# with the channel on minus off summed over the counted weeks (zero in other
-# UFs); `u`, `t`, `dh`: each counted cell (UF, week) and its curve on minus
-# off. The cells are the experiment's test UFs and weeks, the channel switched
-# off there. Without an experiment, a channel in the brand queries equation
-# (`mediated`) counts every UF and week of the fit window, switched off in all
-# of them; any other channel's gain is then the curve summed over the fit
-# window (R20's prior without cells is on the fit-window iROAS).
+# Counted cells of channel c at one shape set (rulings R20, R21 and R67).
+# `gain`: per UF, the lift of one unit of the channel's coefficient, the media
+# curve of the test's higher arm minus its lower arm summed over the counted
+# weeks (zero in other UFs); `u`, `t`, `dh`: each counted cell (UF, week) and
+# that curve difference. The cells are the experiment's test UFs and weeks,
+# the arms those of test_arms (mmm_data). Without an experiment, a channel in
+# the brand queries equation (`mediated`) counts every UF and week of the fit
+# window, switched off in all of them (the panel holds the higher arm); any
+# other channel's gain is then the curve summed over the fit window (R20's
+# prior without cells is on the fit-window iROAS).
 cell_gain <- function(dat, c, decay, kappa, slope, mediated = FALSE) {
   L <- dat$meta$L
   x <- dat$meta$x[[c]]
-  on <- hill_adstock(x, L, decay, kappa, slope)
   cell <- dat$meta$cells[[c]]
-  if (is.null(cell) && !mediated) return(list(gain = rowSums(on), u = integer(), t = integer(), dh = numeric()))
-  rows <- if (is.null(cell)) seq_len(nrow(x)) else cell$rows
-  cols <- if (is.null(cell)) seq_len(ncol(on)) else cell$cols
-  off_x <- x
-  off_x[rows, cols + L] <- 0
-  off <- hill_adstock(off_x, L, decay, kappa, slope)
-  dh <- pmax((on - off)[rows, cols, drop = FALSE], 0)
+  if (is.null(cell) && !mediated) {
+    return(list(gain = rowSums(hill_adstock(x, L, decay, kappa, slope)), u = integer(), t = integer(),
+                dh = numeric()))
+  }
+  if (is.null(cell)) {
+    rows <- seq_len(nrow(x))
+    cols <- seq_len(ncol(x) - L)
+    high <- x
+    low <- x
+    low[, cols + L] <- 0
+  } else {
+    rows <- cell$rows
+    cols <- cell$cols
+    high <- cell$high
+    low <- cell$low
+  }
+  dh <- pmax((hill_adstock(high, L, decay, kappa, slope) - hill_adstock(low, L, decay, kappa, slope))[rows, cols, drop = FALSE], 0)
   gain <- numeric(nrow(x))
   gain[rows] <- rowSums(dh)
   list(gain = gain, u = rep(rows, times = length(cols)), t = rep(cols, each = length(rows)), dh = as.vector(dh))
 }
 
-# A shape set as a tibble (channel, decay, kappa, slope) in the panel's channel order.
+# A shape set as a tibble (channel, decay, kappa, slope) in the model's
+# channel order. Shapes of other channels (one left out of the model for
+# lack of spend) are ignored.
 check_shapes <- function(shapes, channels) {
   shapes <- tibble::as_tibble(shapes)
   stopifnot(all(c("channel", "decay", "kappa", "slope") %in% names(shapes)))
-  if (!setequal(shapes$channel, channels)) stop("shapes must name every channel of the panel once")
+  if (anyDuplicated(shapes$channel)) stop("shapes name a channel more than once")
+  if (!all(channels %in% shapes$channel)) {
+    stop("shapes must name every channel of the model: missing ", paste(setdiff(channels, shapes$channel), collapse = " "))
+  }
   shapes[match(channels, shapes$channel), c("channel", "decay", "kappa", "slope")]
 }
 
@@ -505,9 +719,41 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, thre
     stan_seconds_max = max(stack$seconds)
   )
   structure(list(draws = draws, spec = spec, diag = diag, stack = stack, ranking = ranking,
-                 method = method_label(spec), channels = channels, meta = dat$meta, type = "stan",
+                 method = method_label(spec), channels = channels, all_channels = dat$meta$all_channels,
+                 meta = dat$meta, type = "stan", loos = lapply(fits, `[[`, "loo"),
                  cache = new.env(parent = emptyenv())),
             class = "mmm_fit")
+}
+
+#' fit_mmm() that records a failure instead of stopping (Review Focus 3): an
+#' error (a timeout of the watchdog, chains that do not start) gives an
+#' `mmm_failed` fit with the error and the seconds spent, and every estimate
+#' read from it is NA with the note "fit failed: ...". `method` labels a fit
+#' that is not a Stan MMM (Robyn).
+fit_mmm_safe <- function(panel, spec, ..., fitter = fit_mmm, method = NULL) {
+  t0 <- proc.time()[["elapsed"]]
+  tryCatch(fitter(panel, spec, ...), error = function(e) {
+    mmm_failed(spec, e, channels = panel_channels(panel), seconds = proc.time()[["elapsed"]] - t0,
+               method = method)
+  })
+}
+
+#' A failed fit: the method, the channels, the error and its class, and
+#' diagnostics with `failed` TRUE.
+mmm_failed <- function(spec, error, channels = character(), seconds = NA_real_, method = NULL) {
+  if (is.null(method)) method <- if (inherits(spec, "mmm_spec")) method_label(spec) else NA_character_
+  msg <- conditionMessage(error)
+  structure(list(spec = spec, method = method, channels = channels, all_channels = channels, type = "failed",
+                 error = msg, error_class = class(error)[1],
+                 diag = tibble::tibble(rhat_max = NA_real_, ess_bulk_min = NA_real_, n_divergent = NA_integer_,
+                                       seconds = seconds, failed = TRUE, error = msg)),
+            class = c("mmm_failed", "mmm_fit"))
+}
+
+# NA estimate rows for every channel of a failed fit.
+failed_rows <- function(fit, estimand) {
+  tibble::tibble(method = fit$method, estimand = estimand, channel = fit$all_channels, test_id = NA_character_,
+                 value = NA_real_, lo = NA_real_, hi = NA_real_, note = paste("fit failed:", fit$error))
 }
 
 # Task 12 failure rule for one Stan fit.
@@ -595,11 +841,13 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     elpd_loo = lo$estimates["elpd_loo", "Estimate"],
     pareto_k_over_0.7 = sum(loo::pareto_k_values(lo) > 0.7)
   )
-  vars <- c("iroas", "iroas_cell", "beta", "beta_u", "sigma")
-  if (sdat$med == 1) {   # the base and the brand queries path, for iROAS and response by intervention
-    vars <- c(vars, "alpha", "trend_coef", if (sdat$K > 0) "fourier_coef", if (sdat$H > 0) "holiday_coef",
-              "promo_coef", "ctrl_coef", "gamma")
-  }
+  # the base always (decomposition, forecasts, predictive checks); for a fit
+  # with brand queries also their path and equation (iROAS and response by
+  # intervention, forecasts of brand queries)
+  vars <- c("iroas", "iroas_cell", "beta", "beta_u", "sigma", "alpha", "trend_coef",
+            if (sdat$K > 0) "fourier_coef", if (sdat$H > 0) "holiday_coef", "promo_coef",
+            if (sdat$P > 0) "ctrl_coef")
+  if (sdat$med == 1) vars <- c(vars, "gamma", "bq_alpha", "bq_season", "sigma_bq")
   d <- posterior::as_draws_matrix(fit$draws(vars))
   d <- as.data.frame(unclass(d))
   for (c in seq_along(dat$meta$channels)) {
@@ -738,46 +986,66 @@ fit_loglog <- function(panel, fit_end = FIT_END) {
 
 MIN_SPEND <- 1000
 
-iroas_est <- function(fit, channel, draws_or_est, lo = NULL, hi = NULL, spend, window, level = 0.95) {
-  note <- sprintf("iROAS %s to %s", window[1], window[2])
-  if (spend < MIN_SPEND) {
-    return(tibble::tibble(method = fit$method, estimand = "E1", channel = channel, test_id = NA_character_,
-                          value = NA_real_, lo = NA_real_, hi = NA_real_, note = "spend too small"))
-  }
+# One estimate row: the posterior mean and the `level` interval of the draws
+# `v`, or (with lo and hi given) a point and its interval.
+est_row <- function(fit, estimand, channel, v, lo = NULL, hi = NULL, level = 0.95, note = NA_character_) {
   if (is.null(lo)) {
-    q <- stats::quantile(draws_or_est, c(1 - level, 1 + level) / 2, names = FALSE)
-    value <- mean(draws_or_est)
+    q <- stats::quantile(v, c(1 - level, 1 + level) / 2, names = FALSE)
+    value <- mean(v)
     lo <- q[1]
     hi <- q[2]
   } else {
-    value <- draws_or_est
+    value <- v
   }
-  tibble::tibble(method = fit$method, estimand = "E1", channel = channel, test_id = NA_character_,
+  tibble::tibble(method = fit$method, estimand = estimand, channel = channel, test_id = NA_character_,
                  value = value, lo = lo, hi = hi, note = note)
+}
+
+na_row <- function(fit, estimand, channel, note = "spend too small") {
+  tibble::tibble(method = fit$method, estimand = estimand, channel = channel, test_id = NA_character_,
+                 value = NA_real_, lo = NA_real_, hi = NA_real_, note = note)
+}
+
+iroas_est <- function(fit, channel, draws_or_est, lo = NULL, hi = NULL, spend, window, level = 0.95) {
+  if (!is.finite(spend) || spend < MIN_SPEND) return(na_row(fit, "E1", channel))
+  est_row(fit, "E1", channel, draws_or_est, lo, hi, level, sprintf("iROAS %s to %s", window[1], window[2]))
+}
+
+# The panel a fit reads (UF or national), its UFs, up to `last` (a date).
+fit_panel <- function(fit, panel, last) {
+  meta <- fit$meta
+  p <- if (meta$hier) panel else national_panel(panel)
+  p[p$uf %in% meta$ufs & p$week <= as.Date(last), ]
 }
 
 #' iROAS of each channel over `window` (two dates): sales lost when the
 #' channel's spend in the window is set to zero, counted to max_lag weeks after
-#' the window, over its spend in the window. For a channel in the brand queries
-#' equation (ruling R21) the sales lost include the base falling through brand
-#' queries (lost_sales). M1 reads iROAS off the elasticity:
-#' elasticity x sales / spend in the window (a log-log model has no zero-spend
-#' counterfactual). `level`: coverage of the interval (lo, hi).
+#' the window, over its spend in the window (for a channel paid by sale,
+#' ruling R72: the commission rate times the sales the platform attributes to
+#' it, cost_wide). For a channel in the brand queries equation (ruling R21)
+#' the sales lost include the base falling through brand queries
+#' (lost_sales). M1 reads iROAS off the elasticity: elasticity x sales /
+#' spend in the window (a log-log model has no zero-spend counterfactual).
+#' A channel left out of the model, or with spend below MIN_SPEND in the
+#' window, is NA with the note "spend too small". `level`: coverage of the
+#' interval (lo, hi).
 mmm_iroas <- function(fit, panel, window, level = 0.95) {
   window <- as.Date(window)
+  if (inherits(fit, "mmm_failed")) return(failed_rows(fit, "E1"))
   if (identical(fit$type, "loglog")) return(loglog_iroas(fit, panel, window, level))
+  if (identical(fit$type, "robyn")) return(robyn_iroas(fit, panel, window))
   meta <- fit$meta
   L <- meta$L
-  p <- if (meta$hier) panel else national_panel(panel)
-  p <- p[p$uf %in% meta$ufs & p$week <= window[2] + 7 * L, ]
+  p <- fit_panel(fit, panel, window[2] + 7 * L)
   weeks <- sort(unique(p$week))
   in_window <- weeks >= window[1] & weeks <= window[2]
   cols <- which(weeks >= window[1]) + L          # counted weeks, in padded columns
-  rows <- lapply(seq_along(meta$channels), function(c) {
-    ch <- meta$channels[c]
-    s <- wide(p, paste0("spend_", ch), meta$ufs, weeks)
-    spend <- sum(s[, in_window])
-    on <- cbind(matrix(meta$pad[c, ], nrow(s), L), s / ifelse(meta$xbar[c, ] > 0, meta$xbar[c, ], 1))
+  rows <- lapply(fit_channels(fit), function(ch) {
+    c <- match(ch, meta$channels)
+    if (is.na(c)) return(na_row(fit, "E1", ch))
+    spend <- sum(cost_wide(meta, c, p, weeks)[, in_window])
+    if (spend < MIN_SPEND) return(na_row(fit, "E1", ch))
+    on <- channel_x(meta, c, p, weeks)
     off <- on
     off[, which(in_window) + L] <- 0
     gain <- lost_sales(fit, c, on, off, cols, p, weeks)
@@ -786,49 +1054,231 @@ mmm_iroas <- function(fit, panel, window, level = 0.95) {
   do.call(rbind, rows)
 }
 
+# Every channel of the panel a fit was given, those left out of the model too.
+fit_channels <- function(fit) if (is.null(fit$all_channels)) fit$channels else fit$all_channels
+
+#' Marginal ROAS (E2) of each channel: the sales in `window` that `step` more
+#' of the channel's buying in every week brings (its spend or exposure times
+#' 1 + step in every week, the lags before the window too, as E2 of the
+#' truth), over the spend it adds in the window (step x the window's cost).
+#' Through brand queries too for a channel in their equation, the panel
+#' holding the lower arm. Spend added below MIN_SPEND, or a channel left out
+#' of the model, is NA with the note "spend too small"; a failed fit is NA.
+#' M1 uses its elasticity (constant elasticity: marginal equals average
+#' return per unit of elasticity); Robyn (M2) its own response curves.
+mmm_mroas <- function(fit, panel, step = 0.10, window = c("2024-01-01", "2024-12-30"), level = 0.95) {
+  window <- as.Date(window)
+  if (inherits(fit, "mmm_failed")) return(failed_rows(fit, "E2"))
+  note <- sprintf("mROAS: %g%% more buying in every week; sales and spend %s to %s", 100 * step, window[1], window[2])
+  if (identical(fit$type, "loglog")) {
+    out <- loglog_iroas(fit, panel, window, level)
+    out$estimand <- "E2"
+    out$note[!is.na(out$value)] <- paste(note, "(constant elasticity)")
+    return(out)
+  }
+  if (identical(fit$type, "robyn")) return(robyn_mroas(fit, panel, step, window))
+  meta <- fit$meta
+  L <- meta$L
+  p <- fit_panel(fit, panel, window[2])
+  weeks <- sort(unique(p$week))
+  in_window <- weeks >= window[1] & weeks <= window[2]
+  rows <- lapply(fit_channels(fit), function(ch) {
+    c <- match(ch, meta$channels)
+    if (is.na(c)) return(na_row(fit, "E2", ch))
+    d_spend <- step * sum(cost_wide(meta, c, p, weeks)[, in_window])
+    if (d_spend < MIN_SPEND) return(na_row(fit, "E2", ch))
+    x <- channel_x(meta, c, p, weeks)
+    gain <- lost_sales(fit, c, (1 + step) * x, x, which(in_window) + L, p, weeks, obs = x)
+    est_row(fit, "E2", ch, gain / d_spend, level = level, note = note)
+  })
+  do.call(rbind, rows)
+}
+
+#' Response curves (E3) by draw: the sales in `window` with each channel's
+#' buying times `mult` in every week minus with the channel off in every
+#' week (steady state, as E3 of the truth), through brand queries too, the
+#' panel holding mult 1. Returns tibble(channel, mult, draw, incr, spend),
+#' spend being the window's cost times mult; NA incr for a channel left out
+#' of the model or a failed fit.
+mmm_curve <- function(fit, panel, grid = seq(0, 2, by = 0.2), window = c("2024-01-01", "2024-12-30")) {
+  window <- as.Date(window)
+  na_curve <- function(ch, cost) {
+    tibble::tibble(channel = ch, mult = grid, draw = NA_integer_, incr = NA_real_, spend = grid * cost)
+  }
+  if (inherits(fit, "mmm_failed") || !identical(fit$type, "stan")) {
+    return(do.call(rbind, lapply(fit_channels(fit), na_curve, cost = NA_real_)))
+  }
+  meta <- fit$meta
+  L <- meta$L
+  p <- fit_panel(fit, panel, window[2])
+  weeks <- sort(unique(p$week))
+  in_window <- weeks >= window[1] & weeks <= window[2]
+  cols <- which(in_window) + L
+  n <- nrow(fit$draws)
+  out <- lapply(fit_channels(fit), function(ch) {
+    c <- match(ch, meta$channels)
+    if (is.na(c)) return(na_curve(ch, sum(p[[paste0("spend_", ch)]][p$week >= window[1]])))
+    cost <- sum(cost_wide(meta, c, p, weeks)[, in_window])
+    x <- channel_x(meta, c, p, weeks)
+    do.call(rbind, lapply(grid, function(m) {
+      incr <- if (m == 0) numeric(n) else lost_sales(fit, c, m * x, 0 * x, cols, p, weeks, obs = x)
+      tibble::tibble(channel = ch, mult = m, draw = seq_len(n), incr = incr, spend = m * cost)
+    }))
+  })
+  do.call(rbind, out)
+}
+
 #' Total iROAS of channel `test$channel` over an experiment's cells, by draw
-#' (rulings R20 and R21): sales lost in the test UFs (`test$ufs`) and weeks
-#' (`test$start` to `test$end`) when the channel is switched off there, through
-#' brand queries too for a channel in their equation, over the spend removed.
-#' For a fit with brand queries this is what the experiment's calibration term
-#' and iroas_cell refer to.
+#' (rulings R20, R21 and R67): the sales between the test's two arms in its
+#' UFs (`test$ufs`) and weeks (`test$start` to `test$end`), through brand
+#' queries too for a channel in their equation, over the spend changed. The
+#' arms are those of test_arms: a test not in the panel (the default, scale
+#' 0: the channel switched off there) or one the panel holds (`applied`, with
+#' `scale`, `controls` and `pre_mask`). For a fit with brand queries this is
+#' what the experiment's calibration term and iroas_cell refer to.
 mmm_cell_iroas <- function(fit, panel, test) {
   if (!identical(fit$type, "stan")) stop("mmm_cell_iroas needs a Stan fit")
   meta <- fit$meta
   L <- meta$L
   c <- match(test$channel, meta$channels)
   if (is.na(c)) stop("channel not in the fit: ", test$channel)
-  p <- if (meta$hier) panel else national_panel(panel)
-  p <- p[p$uf %in% meta$ufs & p$week <= as.Date(test$end), ]
+  p <- fit_panel(fit, panel, test$end)
   weeks <- sort(unique(p$week))
   rows <- if (meta$hier) match(unlist(test$ufs), meta$ufs) else 1L
   if (anyNA(rows)) stop("the test names UFs not in the fit")
-  tw <- which(weeks >= as.Date(test$start))
-  s <- wide(p, paste0("spend_", test$channel), meta$ufs, weeks)
-  on <- cbind(matrix(meta$pad[c, ], nrow(s), L), s / ifelse(meta$xbar[c, ] > 0, meta$xbar[c, ], 1))
-  off <- on
-  off[rows, tw + L] <- 0
-  lost_sales(fit, c, on, off, tw + L, p, weeks) / sum(s[rows, tw])
+  a_x <- test_arms(wide(p, meta$driver[[c]], meta$ufs, weeks), test, meta$ufs, weeks, rows)
+  a_s <- test_arms(cost_wide(meta, c, p, weeks), test, meta$ufs, weeks, rows)
+  norm <- ifelse(meta$xnorm[c, ] > 0, meta$xnorm[c, ], 1)
+  padded <- function(m) cbind(matrix(meta$pad[c, ], nrow(m), L), m / norm)
+  high <- padded(a_x$high)
+  low <- padded(a_x$low)
+  changed <- sum(a_s$high - a_s$low)
+  lost_sales(fit, c, high, low, a_x$cols + L, p, weeks, obs = if (a_x$up) low else NULL) / changed
 }
 
-# Sales (R$) lost by draw when channel c goes from `on` to `off` (U x padded
-# weeks, spend over xbar; L padding columns, then the weeks `weeks` of panel
-# p), counted at padded columns `cols`. The direct term is the media curve
-# difference times beta[c,u] x xbar[c,u]. For a channel in the brand queries
-# equation (ruling R21) brand queries fall by gamma[c] x the curve difference
-# (their noise held) and the base by exp(log_base) x (1 - exp(-b x gamma[c] x
-# the difference)), b being their coefficient in the base.
-lost_sales <- function(fit, c, on, off, cols, p, weeks) {
-  dh <- curve_draws(fit, c, on, cols) - curve_draws(fit, c, off, cols)
+# Sales (R$) by draw between channel c at `on` and at `off` (U x padded
+# weeks, driver over xnorm; L padding columns, then the weeks `weeks` of
+# panel p), counted at padded columns `cols`. The direct term is the media
+# curve difference times beta[c,u] x xbar[c,u]. For a channel in the brand
+# queries equation (ruling R21) brand queries move by gamma[c] x the curve
+# difference from what the panel holds (`obs`, by default `on`; their noise
+# held), and the base, exp(log_base) as observed, by exp(b x gamma[c] x (h -
+# h_obs)): the lift is exp(log_base) x (exp(b gamma (h_on - h_obs)) - exp(b
+# gamma (h_off - h_obs))), which is exp(log_base) x (1 - exp(-b gamma (h_on -
+# h_off))) when the panel holds `on` (ruling R67 for the other arm).
+lost_sales <- function(fit, c, on, off, cols, p, weeks, obs = NULL) {
+  h_on <- curve_draws(fit, c, on, cols)
+  h_off <- curve_draws(fit, c, off, cols)
+  dh <- h_on - h_off
   factor <- uf_factor(fit, c)[, rep(seq_len(nrow(on)), each = length(cols)), drop = FALSE]
   gain <- as.vector((dh * factor) %*% rep(1, ncol(dh)))
   med <- fit$meta$med
   if (!is.null(med) && c %in% med$channels) {
     lb <- log_base_draws(fit, base_design(fit, p, weeks[cols - fit$meta$L]))
     bg <- fit$draws[[sprintf("ctrl_coef[%d]", med$p)]] * fit$draws[[sprintf("gamma[%d]", c)]]
-    gain <- gain + fit$meta$y_scale * as.vector((exp(lb) * -expm1(-bg * dh)) %*% rep(1, ncol(dh)))
+    lift <- if (is.null(obs)) {
+      exp(lb) * -expm1(-bg * dh)
+    } else {
+      h_obs <- curve_draws(fit, c, obs, cols)
+      exp(lb) * (exp(bg * (h_on - h_obs)) - exp(bg * (h_off - h_obs)))
+    }
+    gain <- gain + fit$meta$y_scale * as.vector(lift %*% rep(1, ncol(dh)))
   }
   gain
+}
+
+#' Sales decomposition by draw over the fit window (national, by week): each
+#' channel's direct term plus its share of the base lift through brand
+#' queries (gamma_c x h_c over the sum of gamma x h, ruling R21), and the base
+#' without media. The channels add up, draw by draw, to the predicted sales
+#' minus the predicted sales with every channel off. `n_draws` draws taken
+#' evenly. Returns weeks, channels (draws x weeks by channel) and base.
+mmm_decomp_draws <- function(fit, panel = NULL, n_draws = 1000) {
+  if (!identical(fit$type, "stan")) stop("mmm_decomp needs a Stan fit")
+  fit <- thin_fit(fit, n_draws)
+  meta <- fit$meta
+  U <- length(meta$ufs)
+  T <- length(meta$weeks)
+  cols <- seq_len(T) + meta$L
+  by_week <- kronecker(matrix(1, U, 1), diag(T))    # UF-major cells to weeks
+  lb <- log_base_draws(fit, meta$design)
+  h <- lapply(seq_along(meta$channels), function(c) curve_draws(fit, c, meta$x[[c]], cols))
+  parts <- lapply(seq_along(meta$channels), function(c) {
+    h[[c]] * uf_factor(fit, c)[, rep(seq_len(U), each = T), drop = FALSE]
+  })
+  base <- meta$y_scale * exp(lb)
+  if (!is.null(meta$med)) {
+    b <- fit$draws[[sprintf("ctrl_coef[%d]", meta$med$p)]]
+    gh <- lapply(meta$med$channels, function(c) fit$draws[[sprintf("gamma[%d]", c)]] * h[[c]])
+    eta <- Reduce(`+`, gh)
+    base <- meta$y_scale * exp(lb - b * eta)
+    lift <- base * expm1(b * eta)
+    share_of <- function(g) ifelse(eta == 0, 0, g / eta)
+    for (k in seq_along(meta$med$channels)) {
+      c <- meta$med$channels[k]
+      parts[[c]] <- parts[[c]] + lift * share_of(gh[[k]])
+    }
+  }
+  list(weeks = meta$weeks, channels = stats::setNames(lapply(parts, function(m) m %*% by_week), meta$channels),
+       base = base %*% by_week)
+}
+
+#' Sales decomposition (spec section 6.5): mean and `level` interval by week of
+#' each channel's contribution and of the base without media (channel
+#' "base"), national, over the fit window. tibble(week, channel, mean, lo, hi).
+mmm_decomp <- function(fit, panel = NULL, level = 0.90, n_draws = 1000) {
+  dd <- mmm_decomp_draws(fit, panel, n_draws)
+  q <- c(1 - level, 1 + level) / 2
+  one <- function(name, m) {
+    tibble::tibble(week = dd$weeks, channel = name, mean = colMeans(m),
+                   lo = apply(m, 2, stats::quantile, q[1], names = FALSE),
+                   hi = apply(m, 2, stats::quantile, q[2], names = FALSE))
+  }
+  do.call(rbind, c(Map(one, names(dd$channels), dd$channels), list(one("base", dd$base))))
+}
+
+#' Response curves by draw for the optimizer and the app: `n` draws taken
+#' evenly; for each channel, the incremental sales of the reference year
+#' (response_reference) with that channel's spend times each `grid`
+#' multiplier and the others at the reference, minus the same with that
+#' channel off. Returns method, grid, reference_spend, n_draws and curves
+#' (by channel, a draws x grid matrix).
+mmm_response_draws <- function(fit, n = 400, grid = seq(0, 2, by = 0.05)) {
+  sub <- thin_fit(fit, n)
+  K <- response_kernel(sub)
+  ref <- K$ref_total
+  ones <- stats::setNames(rep(1, length(ref)), names(ref))
+  curves <- lapply(names(ref), function(ch) {
+    off <- replace(ones, ch, 0)
+    v0 <- kernel_value(K, off)
+    vapply(grid, function(g) kernel_value(K, replace(ones, ch, g)) - v0, numeric(nrow(sub$draws)))
+  })
+  list(method = fit$method, grid = grid, reference_spend = ref, n_draws = nrow(sub$draws),
+       curves = stats::setNames(curves, names(ref)))
+}
+
+#' The fit with its response reference year restored where geo tests ran
+#' (`tests`: list of tests already in the panel, with channel, ufs, start,
+#' end, scale and, for switch-offs, controls and pre_mask): each test's
+#' cells take the planned arm (test_arms), so a plan scales the team's usual
+#' weekly and UF pattern, not one with a test's hole or boost in it.
+with_reference <- function(fit, panel, tests) {
+  if (!identical(fit$type, "stan")) return(fit)
+  meta <- fit$meta
+  d <- fit_panel(fit, panel, max(meta$weeks))
+  ref_x <- meta$x
+  for (t in tests) {
+    c <- match(t$channel, meta$channels)
+    if (is.na(c) || !meta$hier) next
+    t$applied <- TRUE
+    a <- test_arms(wide(d, meta$driver[[c]], meta$ufs, meta$weeks), t, meta$ufs, meta$weeks)
+    planned <- if (a$up) a$high else a$low
+    keep <- ref_x[[c]][, seq_len(meta$L), drop = FALSE]
+    ref_x[[c]] <- cbind(keep, planned / ifelse(meta$xnorm[c, ] > 0, meta$xnorm[c, ], 1))
+  }
+  fit$meta$ref_x <- ref_x
+  fit$cache <- new.env(parent = emptyenv())
+  fit
 }
 
 # Media curve of channel c by draw at columns `cols` of xt (U x weeks, spend
@@ -927,10 +1377,10 @@ loglog_iroas <- function(fit, panel, window, level = 0.95) {
 mmm_response <- function(fit, spend) {
   if (!identical(fit$type, "stan")) stop("mmm_response needs a Stan fit")
   ref <- response_reference(fit)
-  stopifnot(all(names(spend) %in% fit$channels))
+  stopifnot(all(names(spend) %in% fit_channels(fit)))
   total <- 0
   eta <- 0
-  for (ch in names(spend)) {
+  for (ch in intersect(names(spend), fit$channels)) {   # channels left out of the model bring nothing
     r <- ref$channels[[ch]]
     m <- spend[[ch]] / r$total
     if (m <= 0) next
@@ -959,7 +1409,7 @@ response_reference <- function(fit) {
   U <- length(meta$ufs)
   ref <- list(channels = list(), med = NULL)
   for (c in seq_along(meta$channels)) {
-    x <- meta$x[[c]]
+    x <- if (is.null(meta$ref_x)) meta$x[[c]] else meta$ref_x[[c]]   # with_reference: test cells restored
     a <- adstock_draws(fit, c, x, cols)
     factor <- uf_factor(fit, c)[, rep(seq_len(U), each = length(cols)), drop = FALSE]
     ref$channels[[meta$channels[c]]] <- list(

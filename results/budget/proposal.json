@@ -1,0 +1,58 @@
+{
+  "plan": {
+    "tv": 29091092.4241484,
+    "video": 19468800,
+    "social": 21452907.5758516,
+    "retarget": 12979200,
+    "search_generic": 10483200,
+    "search_brand": 6988800,
+    "affiliate": 24336000
+  },
+  "constraints": {
+    "total": 124800000,
+    "max_change": 0.3,
+    "tv_min": 0,
+    "cap": {
+      "search_brand": 12480000
+    },
+    "lower": {
+      "tv": 26208000,
+      "video": 10483200,
+      "social": 13104000,
+      "retarget": 6988800,
+      "search_generic": 10483200,
+      "search_brand": 6988800,
+      "affiliate": 13104000
+    },
+    "upper": {
+      "tv": 48672000,
+      "video": 19468800,
+      "social": 24336000,
+      "retarget": 12979200,
+      "search_generic": 19468800,
+      "search_brand": 12480000,
+      "affiliate": 24336000
+    }
+  },
+  "assumptions": {
+    "model": "M6: hierarchical Stan MMM, brand queries as mediator, G4 experiment priors",
+    "objective": "posterior mean of incremental sales",
+    "n_draws": 400,
+    "reference_year": "2024, test cells restored to the planned arm",
+    "plan_units": "R$ of the team's plan; brand search and affiliates nominal (R26)",
+    "k": {
+      "tv": 1.05625209959623,
+      "video": 1.0518082568718,
+      "social": 1.0579113748482,
+      "retarget": 1.05880641588414,
+      "search_generic": 1.05851132170697,
+      "search_brand": 1.0579113748482,
+      "affiliate": 1.0579113748482
+    },
+    "margin_rate": 0.25
+  },
+  "status": "proposed",
+  "approved_by": null,
+  "approved_at": null,
+  "proposed_at": "2026-12-19T22:23:09"
+}

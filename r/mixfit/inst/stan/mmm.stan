@@ -45,6 +45,15 @@
 // summed over the counted cells. The two likelihoods share no parameter: the
 // mediator equation is a linear regression on data (h is fixed per shape set).
 //
+// Arms (ruling R67). An experiment's lift is between its two arms in its
+// cells, over the spend changed. When the panel holds the lower arm (a
+// switch-off or a cut already in the data), the higher arm is the
+// counterfactual: cell_dh is the curve of the higher arm minus the observed
+// one, the base rises through brand queries, and the lift through them is
+// exp(log_base) * (exp(b * gamma * dh) - 1); cell_up[c] = 1 marks it. With
+// cell_up[c] = 0 the panel holds the higher arm and the lift is
+// exp(log_base) * (1 - exp(-b * gamma * dh)), as above.
+//
 // Calibration of a channel in med_c (ruling R21): its experiment enters as a
 // likelihood term normal(total cell iROAS | mean, sd), the total cell iROAS
 // being the model's lift over the experiment's cells (direct plus through
@@ -99,16 +108,18 @@ functions {
   }
 
   // Lift through brand queries over the cells first to first + n - 1 (sales
-  // units): the base with brand queries as observed minus the base with them
-  // lowered by gamma * dh, bg being b * gamma of the channel.
+  // units), bg being b * gamma of the channel: the base with brand queries as
+  // observed minus the base with them lowered by gamma * dh (up = 0), or the
+  // base with them raised by gamma * dh minus the observed one (up = 1).
   real med_lift(int first, int n, array[] int cell_u, array[] int cell_t, vector cell_dh,
-                vector alpha, vector season, array[] matrix ctrl_uf, vector ctrl_coef, real bg) {
+                vector alpha, vector season, array[] matrix ctrl_uf, vector ctrl_coef, real bg, int up) {
     real s = 0;
     for (i in first:(first + n - 1)) {
       int u = cell_u[i];
       real lb = alpha[u] + season[cell_t[i]];
       if (cols(ctrl_uf[u]) > 0) lb += ctrl_uf[u][cell_t[i]] * ctrl_coef;
-      s += exp(lb) * -expm1(-bg * cell_dh[i]);
+      if (up) s += exp(lb) * expm1(bg * cell_dh[i]);
+      else s += exp(lb) * -expm1(-bg * cell_dh[i]);
     }
     return s;
   }
@@ -154,8 +165,8 @@ data {
   array[C] int<lower=0, upper=1> has_prior;
   vector[C] prior_mean;
   vector<lower=0>[C] prior_sd;
-  matrix<lower=0>[C, U] cell_h;          // media curve on minus off, summed over the test weeks, by UF
-  vector<lower=0>[C] cell_spend;         // spend removed in the test cells, sales units
+  matrix<lower=0>[C, U] cell_h;          // curve of the higher arm minus the lower, summed over the test weeks, by UF
+  vector<lower=0>[C] cell_spend;         // spend changed in the test cells, sales units
   int<lower=0, upper=1> med;             // brand queries mediate media (ruling R21)
   int<lower=0, upper=P> med_p;           // brand queries among the controls (0 when med = 0)
   int<lower=0, upper=C> M;               // channels in the brand queries equation
@@ -164,7 +175,8 @@ data {
   array[C] int<lower=0> cell_n;          // counted cells of each channel (0 outside med_c)
   array[N_cell] int<lower=1, upper=U> cell_u;
   array[N_cell] int<lower=1, upper=T> cell_t;
-  vector<lower=0>[N_cell] cell_dh;       // media curve on minus off at the cell
+  vector<lower=0>[N_cell] cell_dh;       // curve of the higher arm minus the lower at the cell
+  array[C] int<lower=0, upper=1> cell_up;  // 1: the panel holds the lower arm (ruling R67)
   real<lower=1> nu;                     // Student-t degrees of freedom
   int<lower=1> grainsize;
 }
@@ -244,7 +256,7 @@ model {
   for (c in 1:C) {
     if (has_prior[c] && is_med[c]) {
       real lift = med_lift(cell_first[c], cell_n[c], cell_u, cell_t, cell_dh, alpha, season, ctrl_uf,
-                           ctrl_coef, ctrl_coef[med_p] * gamma[c]);
+                           ctrl_coef, ctrl_coef[med_p] * gamma[c], cell_up[c]);
       target += lognormal_lpdf(iroas[c] | 0, 1)
                 + normal_lpdf(iroas[c] * g[c] + lift / cell_spend[c] | prior_mean[c], prior_sd[c]);
     } else if (has_prior[c]) {
@@ -274,7 +286,7 @@ generated quantities {
     for (c in 1:C) {
       if (is_med[c]) {
         iroas_cell[c] += med_lift(cell_first[c], cell_n[c], cell_u, cell_t, cell_dh, alpha, season, ctrl_uf,
-                                  ctrl_coef, ctrl_coef[med_p] * gamma[c]) / cell_spend[c];
+                                  ctrl_coef, ctrl_coef[med_p] * gamma[c], cell_up[c]) / cell_spend[c];
       }
     }
     for (c in 1:C) {

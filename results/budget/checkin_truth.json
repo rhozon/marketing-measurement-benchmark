@@ -1,0 +1,32 @@
+[
+  {
+    "plan": "O3",
+    "incr_sales": 606912483.8610195,
+    "mcse": 685973.4967010616,
+    "spend_total": 120673197.165
+  },
+  {
+    "plan": "checkin_social",
+    "incr_sales": 608975344.2023551,
+    "mcse": 685269.0819040634,
+    "spend_total": 120653115.78199999
+  },
+  {
+    "plan": "checkin_affiliate",
+    "incr_sales": 612953238.2756104,
+    "mcse": 682601.1196536559,
+    "spend_total": 120607341.2785
+  },
+  {
+    "plan": "checkin_retarget",
+    "incr_sales": 606812272.4769307,
+    "mcse": 685998.6982378241,
+    "spend_total": 120674144.44350001
+  },
+  {
+    "plan": "checkin_search_brand",
+    "incr_sales": 606912645.3527352,
+    "mcse": 685973.4753772824,
+    "spend_total": 120673198.13250001
+  }
+]

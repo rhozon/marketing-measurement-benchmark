@@ -1,0 +1,66 @@
+{
+  "world": "world-v1",
+  "year": 2025,
+  "plans": [
+    {
+      "name": "O3",
+      "spend": {
+        "tv": 29091092.4241484,
+        "video": 19468800,
+        "social": 21452907.5758516,
+        "retarget": 12979200,
+        "search_generic": 10483200,
+        "search_brand": 6988800,
+        "affiliate": 24336000
+      }
+    },
+    {
+      "name": "checkin_social",
+      "spend": {
+        "tv": 28186744.7506909,
+        "video": 19468800,
+        "social": 22357255.2493091,
+        "retarget": 12979200,
+        "search_generic": 10483200,
+        "search_brand": 6988800,
+        "affiliate": 24336000
+      }
+    },
+    {
+      "name": "checkin_affiliate",
+      "spend": {
+        "tv": 26208000,
+        "video": 19468800,
+        "social": 24336000,
+        "retarget": 12979200,
+        "search_generic": 10483200,
+        "search_brand": 6988800,
+        "affiliate": 24336000
+      }
+    },
+    {
+      "name": "checkin_retarget",
+      "spend": {
+        "tv": 29133350.6576228,
+        "video": 19468800,
+        "social": 21410649.3423772,
+        "retarget": 12979200,
+        "search_generic": 10483200,
+        "search_brand": 6988800,
+        "affiliate": 24336000
+      }
+    },
+    {
+      "name": "checkin_search_brand",
+      "spend": {
+        "tv": 29091024.3360374,
+        "video": 19468800,
+        "social": 21452975.6639626,
+        "retarget": 12979200,
+        "search_generic": 10483200,
+        "search_brand": 6988800,
+        "affiliate": 24336000
+      }
+    }
+  ]
+}

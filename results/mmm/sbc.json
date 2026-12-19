@@ -1,0 +1,49 @@
+{
+  "uniformity": [
+    {
+      "variable": "alpha[1]",
+      "n": 99,
+      "p_value": 0.439141107668385
+    },
+    {
+      "variable": "fourier_coef[1]",
+      "n": 99,
+      "p_value": 0.152806055673961
+    },
+    {
+      "variable": "fourier_coef[2]",
+      "n": 99,
+      "p_value": 0.40262297948128
+    },
+    {
+      "variable": "iroas[1]",
+      "n": 99,
+      "p_value": 0.950090793812102
+    },
+    {
+      "variable": "iroas[2]",
+      "n": 99,
+      "p_value": 0.385039807766631
+    },
+    {
+      "variable": "promo_coef",
+      "n": 99,
+      "p_value": 0.839559101222035
+    },
+    {
+      "variable": "sigma",
+      "n": 99,
+      "p_value": 0.88813658797344
+    },
+    {
+      "variable": "trend_coef",
+      "n": 99,
+      "p_value": 0.683282698338088
+    }
+  ],
+  "threshold": 0.00125,
+  "pass": true,
+  "n_sims": 100,
+  "seconds": 554.56,
+  "n_divergent": 65
+}
