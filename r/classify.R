@@ -7,8 +7,8 @@
 # only for the hand-labelled sample, the scoring and the simulated reviewer,
 # $MIX_DATA/world-v1/a/_oracle/oracle_campaign_labels.csv. Writes, under ../results/classify:
 #   metrics.json, review_queue.csv, mapping_{rules,embed,embed_reviewed}.csv (campaign_id, channel).
-# 30% of the campaigns, stratified by channel and drawn with SEED, are the hand-labelled training
-# sample; the other 70% are the scoring set. Both classifiers are scored on all channels
+# 30% of the campaigns, stratified by export (observable, unlike the true channel) and drawn with
+# SEED, are the hand-labelled training sample; the other 70% are the scoring set. Both classifiers are scored on all channels
 # unconstrained and again within platform (the export a campaign came from limits its channels).
 # The mapping files use the within-platform choice (ruling R52).
 
@@ -32,7 +32,7 @@ emb <- as.matrix(emb_tab[, emb_cols]); rownames(emb) <- emb_tab$name
 names_ <- emb_tab$name; platform <- emb_tab$platform
 n <- length(names_)
 
-train <- stratified_split(truth, TRAIN_FRAC, SEED)
+train <- stratified_split(platform, TRAIN_FRAC, SEED)
 score <- setdiff(seq_len(n), train)
 prior <- stats::setNames(as.numeric(table(factor(truth[train], CLASS_CHANNELS))) / length(train), CLASS_CHANNELS)
 
@@ -42,9 +42,10 @@ ee <- classify_embed(emb, truth[train], train, seed = SEED)
 arms <- list(rules = list(cls = rx, scores = attr(rx, "scores")),
              embed = list(cls = ee, scores = attr(ee, "scores")))
 for (a in names(arms)) arms[[a]]$within <- classify_within_platform(arms[[a]]$scores, platform, prior)
+po <- classify_prior_only(platform, prior)       # reads no name: each export's most common channel
 
 mat_list <- function(m) lapply(stats::setNames(rownames(m), rownames(m)), function(r) as.list(m[r, ]))
-summarise <- function(pred, conf, idx) {
+summarise <- function(pred, conf, idx, from_prior = rep(FALSE, length(pred))) {
   m <- class_metrics(truth[idx], pred[idx])
   rv <- review_agreement(truth[idx], pred[idx], conf[idx], THRESHOLD)
   sd <- idx[platform[idx] %in% c("search", "display")]
@@ -52,32 +53,42 @@ summarise <- function(pred, conf, idx) {
        accuracy_search_display = mean(!is.na(pred[sd]) & pred[sd] == truth[sd]), n_search_display = length(sd),
        per_class = m$per_class,
        confusion = mat_list(unclass(m$confusion)), n_without_answer = sum(is.na(pred[idx])),
-       queue_size = rv$queue_size, agreement_before_review = rv$agreement_before,
+       n_from_prior = sum(from_prior[idx]), n_from_prior_search_display = sum(from_prior[sd]),
+       queue_size = rv$queue_size,
+       queue_size_search_display = sum(is.na(conf[sd]) | conf[sd] < THRESHOLD), agreement_before_review = rv$agreement_before,
        agreement_after_review = rv$agreement_after)
 }
 metrics_arms <- lapply(arms, function(x) list(
   unconstrained = summarise(x$cls$channel, x$cls$conf, score),
-  within_platform = summarise(x$within$channel, x$within$conf, score)))
+  within_platform = summarise(x$within$channel, x$within$conf, score, x$within$from_prior)))
+metrics_arms$prior_only <- list(within_platform = summarise(po$channel, po$conf, score))
+metrics_arms$rules$description <- paste("regular expressions on the cleaned name; a tie or no match among the channels the export",
+  "can hold is decided by the training-sample channel prior (n_from_prior), so hand labels reach this arm through the prior only")
+metrics_arms$embed$description <- "multinom on e5 embeddings, trained on the hand-labelled sample; the hand labels are kept in the mapping"
+metrics_arms$prior_only$description <- "no name read: each export's most common channel in the hand-labelled sample"
 metrics_arms$embed$tuning <- attr(ee, "tuning")[c("k", "decay", "cv_accuracy")]
 
 # ---- the best single-token rule (an upper bound; tokens chosen on the scoring set with the truth)
-bt <- function(platform_arg) {
-  b <- best_single_token(names_[score], truth[score], platform = platform_arg, seed = SEED)
+bt <- function(platform_arg, prior_arg = NULL) {
+  b <- best_single_token(names_[score], truth[score], platform = platform_arg, seed = SEED, prior = prior_arg)
   list(tokens = b$tokens, accuracy = b$accuracy)
 }
-baseline <- list(unconstrained = bt(NULL), within_platform = bt(platform[score]))
+baseline <- list(unconstrained = bt(NULL), within_platform_no_fallback = bt(platform[score]),
+                 within_platform_with_prior_fallback = bt(platform[score], prior))
 
 # ---- mappings: the most probable channel its export can hold, per campaign
 chan_embed <- ifelse(seq_len(n) %in% train, truth, arms$embed$within$channel)   # hand labels stay
 queued_embed <- !(seq_len(n) %in% train) & arms$embed$within$conf < THRESHOLD
-maps <- list(rules = arms$rules$within$channel,
+maps <- list(prior_only = po$channel,
+             rules = arms$rules$within$channel,
              embed = chan_embed,
              embed_reviewed = ifelse(queued_embed, truth, chan_embed))
 wrong <- function(ch, idx) mean(ch[idx] != truth[idx])
 sd_idx <- which(platform %in% c("search", "display"))
 mapping_error <- lapply(maps, function(ch) list(all_campaigns = wrong(ch, seq_len(n)),
                                                search_display = wrong(ch, sd_idx),
-                                               scoring_set = wrong(ch, score)))
+                                               scoring_set = wrong(ch, score),
+                                               oracle_equivalent = wrong(ch, seq_len(n)) == 0))
 for (a in names(maps)) {
   utils::write.csv(data.frame(campaign_id = emb_tab$campaign_id, channel = maps[[a]]),
                    file.path(out_dir, paste0("mapping_", a, ".csv")), row.names = FALSE, quote = FALSE)
@@ -117,8 +128,9 @@ metrics <- list(
 )
 jsonlite::write_json(metrics, file.path(out_dir, "metrics.json"), auto_unbox = TRUE, digits = 6, pretty = TRUE, na = "null")
 cat(sprintf("classify.R finished in %.1f s\n", proc.time()[["elapsed"]] - t0))
-for (a in names(metrics_arms)) for (m in names(metrics_arms[[a]])[1:2]) {
+for (a in names(metrics_arms)) for (m in intersect(c("unconstrained", "within_platform"), names(metrics_arms[[a]]))) {
   x <- metrics_arms[[a]][[m]]
   cat(sprintf("%-6s %-15s acc %.3f  macro-F1 %.3f  queue %d  after review %.3f\n", a, m, x$accuracy, x$macro_f1, x$queue_size, x$agreement_after_review))
 }
-for (m in names(baseline)) cat(sprintf("single token %-15s acc %.3f\n", m, baseline[[m]]$accuracy))
+for (m in names(baseline)) cat(sprintf("single token %-36s acc %.3f\n", m, baseline[[m]]$accuracy))
+cat(sprintf("prior_only within_platform acc %.3f (search+display %.3f)\n", metrics_arms$prior_only$within_platform$accuracy, metrics_arms$prior_only$within_platform$accuracy_search_display))

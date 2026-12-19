@@ -4,8 +4,8 @@
   "train_fraction": 0.3,
   "queue_threshold": 0.8,
   "n_campaigns": 155,
-  "n_train": 47,
-  "n_scoring": 108,
+  "n_train": 46,
+  "n_scoring": 109,
   "embedding_model": "intfloat/multilingual-e5-small",
   "versions": {
     "R": "R version 4.4.1 (2024-06-14 ucrt)",
@@ -15,41 +15,41 @@
   "arms": {
     "rules": {
       "unconstrained": {
-        "n": 108,
-        "accuracy": 0.185185,
-        "macro_f1": 0.231641,
-        "accuracy_search_display": 0.15,
-        "n_search_display": 60,
+        "n": 109,
+        "accuracy": 0.183486,
+        "macro_f1": 0.242836,
+        "accuracy_search_display": 0.163934,
+        "n_search_display": 61,
         "per_class": {
           "tv": {
-            "precision": 0.571429,
-            "recall": 0.470588,
-            "f1": 0.516129,
+            "precision": 0.6,
+            "recall": 0.352941,
+            "f1": 0.444444,
             "n": 17
           },
           "video": {
-            "precision": 0.5,
-            "recall": 0.142857,
-            "f1": 0.222222,
-            "n": 14
+            "precision": 0.333333,
+            "recall": 0.090909,
+            "f1": 0.142857,
+            "n": 11
           },
           "social": {
-            "precision": 0,
-            "recall": 0,
-            "f1": 0,
+            "precision": 0.166667,
+            "recall": 0.071429,
+            "f1": 0.1,
             "n": 14
           },
           "retarget": {
-            "precision": 0.363636,
-            "recall": 0.222222,
-            "f1": 0.275862,
-            "n": 18
+            "precision": 0.375,
+            "recall": 0.142857,
+            "f1": 0.206897,
+            "n": 21
           },
           "search_generic": {
-            "precision": 0.5,
-            "recall": 0.153846,
-            "f1": 0.235294,
-            "n": 13
+            "precision": 0.625,
+            "recall": 0.357143,
+            "f1": 0.454545,
+            "n": 14
           },
           "search_brand": {
             "precision": 0.333333,
@@ -58,59 +58,59 @@
             "n": 15
           },
           "affiliate": {
-            "precision": 0.5,
+            "precision": 0.375,
             "recall": 0.176471,
-            "f1": 0.26087,
+            "f1": 0.24,
             "n": 17
           }
         },
         "confusion": {
           "tv": {
-            "tv": 8,
+            "tv": 6,
             "video": 1,
             "social": 0,
             "retarget": 0,
             "search_generic": 0,
             "search_brand": 1,
             "affiliate": 0,
-            "none": 7
+            "none": 9
           },
           "video": {
-            "tv": 1,
-            "video": 2,
-            "social": 0,
+            "tv": 0,
+            "video": 1,
+            "social": 2,
             "retarget": 1,
             "search_generic": 0,
             "search_brand": 0,
-            "affiliate": 1,
-            "none": 9
+            "affiliate": 0,
+            "none": 7
           },
           "social": {
             "tv": 1,
             "video": 0,
-            "social": 0,
+            "social": 1,
             "retarget": 2,
             "search_generic": 0,
             "search_brand": 1,
             "affiliate": 1,
-            "none": 9
+            "none": 8
           },
           "retarget": {
             "tv": 0,
             "video": 0,
             "social": 3,
-            "retarget": 4,
-            "search_generic": 1,
+            "retarget": 3,
+            "search_generic": 2,
             "search_brand": 0,
-            "affiliate": 1,
-            "none": 9
+            "affiliate": 3,
+            "none": 10
           },
           "search_generic": {
-            "tv": 3,
+            "tv": 2,
             "video": 1,
             "social": 0,
-            "retarget": 1,
-            "search_generic": 2,
+            "retarget": 0,
+            "search_generic": 5,
             "search_brand": 0,
             "affiliate": 0,
             "none": 6
@@ -119,10 +119,10 @@
             "tv": 0,
             "video": 0,
             "social": 0,
-            "retarget": 3,
+            "retarget": 2,
             "search_generic": 1,
             "search_brand": 1,
-            "affiliate": 0,
+            "affiliate": 1,
             "none": 10
           },
           "affiliate": {
@@ -137,16 +137,19 @@
           }
         },
         "n_without_answer": 63,
-        "queue_size": 74,
-        "agreement_before_review": 0.185185,
-        "agreement_after_review": 0.814815
+        "n_from_prior": 0,
+        "n_from_prior_search_display": 0,
+        "queue_size": 72,
+        "queue_size_search_display": 38,
+        "agreement_before_review": 0.183486,
+        "agreement_after_review": 0.798165
       },
       "within_platform": {
-        "n": 108,
-        "accuracy": 0.796296,
-        "macro_f1": 0.731039,
-        "accuracy_search_display": 0.633333,
-        "n_search_display": 60,
+        "n": 109,
+        "accuracy": 0.733945,
+        "macro_f1": 0.706752,
+        "accuracy_search_display": 0.52459,
+        "n_search_display": 61,
         "per_class": {
           "tv": {
             "precision": 1,
@@ -155,10 +158,10 @@
             "n": 17
           },
           "video": {
-            "precision": 1,
-            "recall": 0.214286,
-            "f1": 0.352941,
-            "n": 14
+            "precision": 0.357143,
+            "recall": 0.909091,
+            "f1": 0.512821,
+            "n": 11
           },
           "social": {
             "precision": 1,
@@ -167,21 +170,21 @@
             "n": 14
           },
           "retarget": {
-            "precision": 0.62069,
-            "recall": 1,
-            "f1": 0.765957,
-            "n": 18
+            "precision": 0.75,
+            "recall": 0.142857,
+            "f1": 0.24,
+            "n": 21
           },
           "search_generic": {
             "precision": 1,
-            "recall": 0.153846,
-            "f1": 0.266667,
-            "n": 13
+            "recall": 0.285714,
+            "f1": 0.444444,
+            "n": 14
           },
           "search_brand": {
-            "precision": 0.576923,
+            "precision": 0.6,
             "recall": 1,
-            "f1": 0.731707,
+            "f1": 0.75,
             "n": 15
           },
           "affiliate": {
@@ -204,9 +207,9 @@
           },
           "video": {
             "tv": 0,
-            "video": 3,
+            "video": 10,
             "social": 0,
-            "retarget": 11,
+            "retarget": 1,
             "search_generic": 0,
             "search_brand": 0,
             "affiliate": 0,
@@ -224,9 +227,9 @@
           },
           "retarget": {
             "tv": 0,
-            "video": 0,
+            "video": 18,
             "social": 0,
-            "retarget": 18,
+            "retarget": 3,
             "search_generic": 0,
             "search_brand": 0,
             "affiliate": 0,
@@ -237,8 +240,8 @@
             "video": 0,
             "social": 0,
             "retarget": 0,
-            "search_generic": 2,
-            "search_brand": 11,
+            "search_generic": 4,
+            "search_brand": 10,
             "affiliate": 0,
             "none": 0
           },
@@ -264,53 +267,57 @@
           }
         },
         "n_without_answer": 0,
-        "queue_size": 49,
-        "agreement_before_review": 0.796296,
-        "agreement_after_review": 0.990741
-      }
+        "n_from_prior": 51,
+        "n_from_prior_search_display": 51,
+        "queue_size": 51,
+        "queue_size_search_display": 51,
+        "agreement_before_review": 0.733945,
+        "agreement_after_review": 0.990826
+      },
+      "description": "regular expressions on the cleaned name; a tie or no match among the channels the export can hold is decided by the training-sample channel prior (n_from_prior), so hand labels reach this arm through the prior only"
     },
     "embed": {
       "unconstrained": {
-        "n": 108,
-        "accuracy": 0.157407,
-        "macro_f1": 0.153378,
-        "accuracy_search_display": 0.166667,
-        "n_search_display": 60,
+        "n": 109,
+        "accuracy": 0.100917,
+        "macro_f1": 0.02619,
+        "accuracy_search_display": 0.180328,
+        "n_search_display": 61,
         "per_class": {
           "tv": {
-            "precision": 0.307692,
-            "recall": 0.235294,
-            "f1": 0.266667,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
             "n": 17
           },
           "video": {
-            "precision": 0.285714,
-            "recall": 0.142857,
-            "f1": 0.190476,
-            "n": 14
+            "precision": 0.100917,
+            "recall": 1,
+            "f1": 0.183333,
+            "n": 11
           },
           "social": {
-            "precision": 0.136364,
-            "recall": 0.214286,
-            "f1": 0.166667,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
             "n": 14
           },
           "retarget": {
-            "precision": 0.076923,
-            "recall": 0.111111,
-            "f1": 0.090909,
-            "n": 18
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "n": 21
           },
           "search_generic": {
-            "precision": 0.157895,
-            "recall": 0.230769,
-            "f1": 0.1875,
-            "n": 13
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "n": 14
           },
           "search_brand": {
-            "precision": 0.15,
-            "recall": 0.2,
-            "f1": 0.171429,
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
             "n": 15
           },
           "affiliate": {
@@ -322,87 +329,90 @@
         },
         "confusion": {
           "tv": {
-            "tv": 4,
-            "video": 0,
-            "social": 1,
-            "retarget": 3,
-            "search_generic": 6,
-            "search_brand": 2,
-            "affiliate": 1,
+            "tv": 0,
+            "video": 17,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
+            "affiliate": 0,
             "none": 0
           },
           "video": {
-            "tv": 1,
-            "video": 2,
-            "social": 2,
-            "retarget": 4,
-            "search_generic": 4,
-            "search_brand": 1,
+            "tv": 0,
+            "video": 11,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
             "affiliate": 0,
             "none": 0
           },
           "social": {
             "tv": 0,
-            "video": 0,
-            "social": 3,
-            "retarget": 3,
-            "search_generic": 2,
-            "search_brand": 6,
+            "video": 14,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
             "affiliate": 0,
             "none": 0
           },
           "retarget": {
-            "tv": 4,
-            "video": 2,
-            "social": 2,
-            "retarget": 2,
-            "search_generic": 3,
-            "search_brand": 5,
+            "tv": 0,
+            "video": 21,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
             "affiliate": 0,
             "none": 0
           },
           "search_generic": {
-            "tv": 3,
-            "video": 1,
-            "social": 1,
-            "retarget": 3,
-            "search_generic": 3,
-            "search_brand": 2,
+            "tv": 0,
+            "video": 14,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
             "affiliate": 0,
             "none": 0
           },
           "search_brand": {
-            "tv": 1,
-            "video": 1,
-            "social": 4,
-            "retarget": 5,
-            "search_generic": 1,
-            "search_brand": 3,
+            "tv": 0,
+            "video": 15,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
             "affiliate": 0,
             "none": 0
           },
           "affiliate": {
             "tv": 0,
-            "video": 1,
-            "social": 9,
-            "retarget": 6,
+            "video": 17,
+            "social": 0,
+            "retarget": 0,
             "search_generic": 0,
-            "search_brand": 1,
+            "search_brand": 0,
             "affiliate": 0,
             "none": 0
           }
         },
         "n_without_answer": 0,
-        "queue_size": 108,
-        "agreement_before_review": 0.157407,
+        "n_from_prior": 0,
+        "n_from_prior_search_display": 0,
+        "queue_size": 109,
+        "queue_size_search_display": 61,
+        "agreement_before_review": 0.100917,
         "agreement_after_review": 1
       },
       "within_platform": {
-        "n": 108,
-        "accuracy": 0.759259,
-        "macro_f1": 0.741019,
-        "accuracy_search_display": 0.566667,
-        "n_search_display": 60,
+        "n": 109,
+        "accuracy": 0.678899,
+        "macro_f1": 0.599064,
+        "accuracy_search_display": 0.42623,
+        "n_search_display": 61,
         "per_class": {
           "tv": {
             "precision": 1,
@@ -411,10 +421,10 @@
             "n": 17
           },
           "video": {
-            "precision": 0.444444,
-            "recall": 0.285714,
-            "f1": 0.347826,
-            "n": 14
+            "precision": 0.34375,
+            "recall": 1,
+            "f1": 0.511628,
+            "n": 11
           },
           "social": {
             "precision": 1,
@@ -423,21 +433,21 @@
             "n": 14
           },
           "retarget": {
-            "precision": 0.565217,
-            "recall": 0.722222,
-            "f1": 0.634146,
-            "n": 18
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "n": 21
           },
           "search_generic": {
-            "precision": 0.583333,
-            "recall": 0.538462,
-            "f1": 0.56,
-            "n": 13
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "n": 14
           },
           "search_brand": {
-            "precision": 0.625,
-            "recall": 0.666667,
-            "f1": 0.645161,
+            "precision": 0.517241,
+            "recall": 1,
+            "f1": 0.681818,
             "n": 15
           },
           "affiliate": {
@@ -460,9 +470,9 @@
           },
           "video": {
             "tv": 0,
-            "video": 4,
+            "video": 11,
             "social": 0,
-            "retarget": 10,
+            "retarget": 0,
             "search_generic": 0,
             "search_brand": 0,
             "affiliate": 0,
@@ -480,9 +490,9 @@
           },
           "retarget": {
             "tv": 0,
-            "video": 5,
+            "video": 21,
             "social": 0,
-            "retarget": 13,
+            "retarget": 0,
             "search_generic": 0,
             "search_brand": 0,
             "affiliate": 0,
@@ -493,8 +503,8 @@
             "video": 0,
             "social": 0,
             "retarget": 0,
-            "search_generic": 7,
-            "search_brand": 6,
+            "search_generic": 0,
+            "search_brand": 14,
             "affiliate": 0,
             "none": 0
           },
@@ -503,8 +513,8 @@
             "video": 0,
             "social": 0,
             "retarget": 0,
-            "search_generic": 5,
-            "search_brand": 10,
+            "search_generic": 0,
+            "search_brand": 15,
             "affiliate": 0,
             "none": 0
           },
@@ -520,61 +530,223 @@
           }
         },
         "n_without_answer": 0,
-        "queue_size": 59,
-        "agreement_before_review": 0.759259,
+        "n_from_prior": 0,
+        "n_from_prior_search_display": 0,
+        "queue_size": 61,
+        "queue_size_search_display": 61,
+        "agreement_before_review": 0.678899,
         "agreement_after_review": 1
       },
+      "description": "multinom on e5 embeddings, trained on the hand-labelled sample; the hand labels are kept in the mapping",
       "tuning": {
         "k": 5,
-        "decay": 0.01,
-        "cv_accuracy": 0.170213
+        "decay": 1,
+        "cv_accuracy": 0.195652
       }
+    },
+    "prior_only": {
+      "within_platform": {
+        "n": 109,
+        "accuracy": 0.678899,
+        "macro_f1": 0.599064,
+        "accuracy_search_display": 0.42623,
+        "n_search_display": 61,
+        "per_class": {
+          "tv": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "n": 17
+          },
+          "video": {
+            "precision": 0.34375,
+            "recall": 1,
+            "f1": 0.511628,
+            "n": 11
+          },
+          "social": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "n": 14
+          },
+          "retarget": {
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "n": 21
+          },
+          "search_generic": {
+            "precision": 0,
+            "recall": 0,
+            "f1": 0,
+            "n": 14
+          },
+          "search_brand": {
+            "precision": 0.517241,
+            "recall": 1,
+            "f1": 0.681818,
+            "n": 15
+          },
+          "affiliate": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1,
+            "n": 17
+          }
+        },
+        "confusion": {
+          "tv": {
+            "tv": 17,
+            "video": 0,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
+            "affiliate": 0,
+            "none": 0
+          },
+          "video": {
+            "tv": 0,
+            "video": 11,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
+            "affiliate": 0,
+            "none": 0
+          },
+          "social": {
+            "tv": 0,
+            "video": 0,
+            "social": 14,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
+            "affiliate": 0,
+            "none": 0
+          },
+          "retarget": {
+            "tv": 0,
+            "video": 21,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
+            "affiliate": 0,
+            "none": 0
+          },
+          "search_generic": {
+            "tv": 0,
+            "video": 0,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 14,
+            "affiliate": 0,
+            "none": 0
+          },
+          "search_brand": {
+            "tv": 0,
+            "video": 0,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 15,
+            "affiliate": 0,
+            "none": 0
+          },
+          "affiliate": {
+            "tv": 0,
+            "video": 0,
+            "social": 0,
+            "retarget": 0,
+            "search_generic": 0,
+            "search_brand": 0,
+            "affiliate": 17,
+            "none": 0
+          }
+        },
+        "n_without_answer": 0,
+        "n_from_prior": 0,
+        "n_from_prior_search_display": 0,
+        "queue_size": 61,
+        "queue_size_search_display": 61,
+        "agreement_before_review": 0.678899,
+        "agreement_after_review": 1
+      },
+      "description": "no name read: each export's most common channel in the hand-labelled sample"
     }
   },
   "single_token_baseline": {
     "unconstrained": {
       "tokens": {
-        "tv": "nacional",
+        "tv": "aon",
         "video": "branding",
-        "social": "lower",
-        "retarget": "lookalike",
-        "search_generic": "esquenta",
+        "social": "liquida",
+        "retarget": "maes",
+        "search_generic": "push",
         "search_brand": "rmkt",
         "affiliate": "reach"
       },
-      "accuracy": 0.194444
+      "accuracy": 0.192661
     },
-    "within_platform": {
+    "within_platform_no_fallback": {
       "tokens": {
-        "tv": "rmkt",
+        "tv": "dia",
         "video": "cmp",
-        "social": "upper",
+        "social": "mid",
         "retarget": "maes",
-        "search_generic": "cmp",
-        "search_brand": "all",
-        "affiliate": "lower"
+        "search_generic": "push",
+        "search_brand": "dia",
+        "affiliate": "conv"
       },
-      "accuracy": 0.574074
+      "accuracy": 0.568807
+    },
+    "within_platform_with_prior_fallback": {
+      "tokens": {
+        "tv": "reach",
+        "video": "capitais",
+        "social": "sul",
+        "retarget": "cashback",
+        "search_generic": "push",
+        "search_brand": "upper",
+        "affiliate": "liquida"
+      },
+      "accuracy": 0.743119
     }
   },
   "mapping_error": {
+    "prior_only": {
+      "all_campaigns": 0.290323,
+      "search_display": 0.517241,
+      "scoring_set": 0.321101,
+      "oracle_equivalent": false
+    },
     "rules": {
-      "all_campaigns": 0.206452,
-      "search_display": 0.367816,
-      "scoring_set": 0.203704
+      "all_campaigns": 0.23871,
+      "search_display": 0.425287,
+      "scoring_set": 0.266055,
+      "oracle_equivalent": false
     },
     "embed": {
-      "all_campaigns": 0.167742,
-      "search_display": 0.298851,
-      "scoring_set": 0.240741
+      "all_campaigns": 0.225806,
+      "search_display": 0.402299,
+      "scoring_set": 0.321101,
+      "oracle_equivalent": false
     },
     "embed_reviewed": {
       "all_campaigns": 0,
       "search_display": 0,
-      "scoring_set": 0
+      "scoring_set": 0,
+      "oracle_equivalent": true
     }
   },
   "mapping_coverage": {
+    "prior_only": {
+      "raw_search_display_campaigns": 87,
+      "covered": 87
+    },
     "rules": {
       "raw_search_display_campaigns": 87,
       "covered": 87

@@ -45,7 +45,7 @@ MAPS = Path(__file__).resolve().parents[1] / "results" / "classify"
 
 
 @needs_raw
-@pytest.mark.parametrize("arm", ["rules", "embed", "embed_reviewed"])
+@pytest.mark.parametrize("arm", ["prior_only", "rules", "embed", "embed_reviewed"])
 def test_mapping_covers_search_and_display_with_channels_the_export_can_hold(arm):
     m = pd.read_csv(MAPS / f"mapping_{arm}.csv")
     assert list(m.columns) == ["campaign_id", "channel"]

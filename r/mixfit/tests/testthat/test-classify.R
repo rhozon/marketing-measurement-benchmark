@@ -101,3 +101,41 @@ test_that("best_single_token is an upper bound that picks one token per channel"
   expect_equal(b$tokens$tv, "aa"); expect_equal(b$tokens$video, "bb"); expect_equal(b$tokens$social, "cc")
   expect_equal(b$accuracy, 1)
 })
+
+test_that("the hand-labelled sample is stratified by platform, with per-platform counts", {
+  pf <- rep(c("search", "display", "social", "affiliate", "tv_grp"), c(41, 46, 20, 24, 24))
+  a <- stratified_split(pf, 0.3, seed = 3108L)
+  expect_equal(a, stratified_split(pf, 0.3, seed = 3108L))
+  expect_equal(as.vector(table(factor(pf[a], unique(pf)))), c(12, 14, 6, 7, 7))   # round(0.3 * n) each
+})
+
+test_that("classify_within_platform flags the rows the prior decided", {
+  sc <- rbind(c(0, 0, 0, 0, 0.5, 0.5, 0),   # search, tie: prior
+              c(0, 0, 0, 0, 0, 0, 0),       # search, nothing: prior
+              c(0, 0, 0, 0, 1, 0, 0),       # search, scored: not the prior
+              c(0, 0, 0, 0, 0, 0, 0))       # tv export: decided by the export, not the prior
+  colnames(sc) <- CLASS_CHANNELS
+  prior <- c(tv = 0.1, video = 0, social = 0, retarget = 0, search_generic = 0.1, search_brand = 0.3, affiliate = 0)
+  w <- classify_within_platform(sc, c("search", "search", "search", "tv_grp"), prior)
+  expect_equal(w$from_prior, c(TRUE, TRUE, FALSE, FALSE))
+  expect_equal(w$channel[1:2], c("search_brand", "search_brand"))
+})
+
+test_that("prior_only is the training majority channel of each export", {
+  prior <- c(tv = 0.1, video = 0.05, social = 0.1, retarget = 0.2, search_generic = 0.1, search_brand = 0.3, affiliate = 0.15)
+  p <- classify_prior_only(c("search", "display", "social", "tv_grp", "affiliate"), prior)
+  expect_equal(p$channel, c("search_brand", "retarget", "social", "tv", "affiliate"))
+  expect_equal(p$conf[1:2], c(0.3 / 0.4, 0.2 / 0.25))
+  expect_equal(p$conf[3:5], c(1, 1, 1))
+})
+
+test_that("best_single_token within platform can fall back to the prior", {
+  nm <- c("aa_x", "aa_y", "zz_x", "zz_y", "qq_x", "qq_y")
+  truth <- c("search_brand", "search_brand", "search_generic", "search_generic", "search_brand", "search_brand")
+  pf <- rep("search", 6)
+  prior <- c(tv = 0, video = 0, social = 0, retarget = 0, search_generic = 0.3, search_brand = 0.7, affiliate = 0)
+  nofb <- best_single_token(nm, truth, platform = pf, min_docs = 2, restarts = 5)
+  fb <- best_single_token(nm, truth, platform = pf, min_docs = 2, restarts = 5, prior = prior)
+  expect_gte(fb$accuracy, nofb$accuracy)
+  expect_equal(fb$accuracy, 1)
+})

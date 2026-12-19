@@ -146,7 +146,7 @@ review_queue <- function(cls, threshold = 0.8) {
 #' score 0 or tie, `prior` (named by channel) breaks the tie, and `conf` stays low (0 when nothing
 #' scored), so the row falls in the review queue.
 classify_within_platform <- function(scores, platform, prior = stats::setNames(rep(0, length(CLASS_CHANNELS)), CLASS_CHANNELS)) {
-  ch <- character(nrow(scores)); cf <- numeric(nrow(scores))
+  ch <- character(nrow(scores)); cf <- numeric(nrow(scores)); fp <- logical(nrow(scores))
   for (i in seq_len(nrow(scores))) {
     allowed <- PLATFORM_CHANNELS[[platform[i]]]
     s <- scores[i, allowed]
@@ -156,8 +156,19 @@ classify_within_platform <- function(scores, platform, prior = stats::setNames(r
     pick <- which.max(p + 1e-6 * prior[allowed])
     ch[i] <- allowed[pick]
     cf[i] <- if (tot > 0) p[pick] else 0
+    fp[i] <- tot == 0 || sum(p >= max(p) - 1e-9) > 1      # nothing scored, or a tie: the prior decided
   }
-  tibble::tibble(channel = ch, conf = cf)
+  tibble::tibble(channel = ch, conf = cf, from_prior = fp)
+}
+
+#' The baseline that reads no name: each export's most common channel in the hand-labelled sample.
+#'
+#' `prior` is the channel frequency in the training sample. `conf` is that channel's share among
+#' the channels the export can hold (1 for an export that holds one channel).
+classify_prior_only <- function(platform, prior) {
+  ch <- vapply(platform, function(p) { a <- PLATFORM_CHANNELS[[p]]; a[which.max(prior[a])] }, character(1))
+  cf <- vapply(platform, function(p) { a <- PLATFORM_CHANNELS[[p]]; if (sum(prior[a]) > 0) max(prior[a]) / sum(prior[a]) else 1 / length(a) }, numeric(1))
+  tibble::tibble(channel = unname(ch), conf = unname(cf))
 }
 
 #' Accuracy, macro-F1 and confusion matrix (rows truth, columns prediction; `NA` predictions in
@@ -189,8 +200,10 @@ review_agreement <- function(truth, pred, conf, threshold = 0.8) {
 #' whose token its name contains when exactly one of the tokens does (else no answer). Tokens
 #' are chosen with the truth, by coordinate ascent from several starts, so the accuracy is an
 #' upper bound for rules of this form. With `platform`, only the channels its export can hold
-#' count, and an export that holds one channel needs no token.
-best_single_token <- function(names, truth, platform = NULL, min_docs = 3, restarts = 30, seed = 3108L) {
+#' count, and an export that holds one channel needs no token. With `prior` (channel frequency in
+#' the training sample) a campaign no token settles takes its export's most common channel, as the
+#' classifiers do; without it such a campaign gets no answer.
+best_single_token <- function(names, truth, platform = NULL, min_docs = 3, restarts = 30, seed = 3108L, prior = NULL) {
   toks <- strsplit(clean_tokens(names), " ", fixed = TRUE)
   pool <- names(which(table(unlist(lapply(toks, unique))) >= min_docs))
   pool <- pool[!grepl("^[0-9]+$|^v[0-9]+$", pool)]
@@ -205,6 +218,10 @@ best_single_token <- function(names, truth, platform = NULL, min_docs = 3, resta
     if (!is.null(allowed)) {
       one <- lengths(allowed) == 1L
       out[one] <- vapply(allowed[one], function(a) a, character(1))
+      if (!is.null(prior)) {                           # fallback: the export's most common channel
+        miss <- which(is.na(out))
+        out[miss] <- vapply(allowed[miss], function(a) a[which.max(prior[a])], character(1))
+      }
     }
     out
   }
