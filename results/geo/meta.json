@@ -1,0 +1,257 @@
+{
+  "methods": {
+    "G1": "difference in differences on series over their pre-test means; Newey-West interval",
+    "G2": "time-based regression (Kerman et al. 2017), treated total on control total; t interval",
+    "G3": "synthetic control (Abadie et al. 2010) by tidysynth; in-space placebo interval",
+    "G4": "augmented synthetic control (Ben-Michael et al. 2021) by augsynth, ridge; conformal block interval",
+    "G5": "synthetic difference in differences (Arkhangelsky et al. 2021) by synthdid; placebo SE",
+    "G6": "structural time series by CausalImpact (Brodersen et al. 2015), donors as covariates; posterior interval"
+  },
+  "input": "marts.mmm_geo_week of the careful mart, world-v1 scenario a; columns uf, week, sales",
+  "buffer_settings": {
+    "none": "no buffer in the design (buffer_rule none): with and without the buffer coincide, run once",
+    "with": "buffer UFs in neither arm (the design)",
+    "without": "buffer UFs joined to the controls"
+  },
+  "placebo": "space placebo: each control UF in turn treated, the other controls its donors; statistic |mean post-test gap| / pre-test RMSPE; p = (1 + placebos at least the test's) / (1 + placebos)",
+  "conformal": "Chernozhukov, Wuthrich and Zhu (2021): constant weekly effect, synthetic control (simplex weights) refitted on every week under each null, |sum of post-test residuals|, every circular shift of the residuals; 95%; the same interval for every method of a test and setting",
+  "iroas": "ruling R36: lift over E4 spend_changed (|1 - scale| x spend in the test UFs and weeks); NA with note 'spend too small' below R$ 1,000",
+  "seeds": {
+    "sdid_placebo": 49783248,
+    "causalimpact": 134334411,
+    "note": "streams of DESIGN_SEED; the other estimators are deterministic"
+  },
+  "spend_check": [
+    {
+      "test_id": "T1",
+      "scale": 0,
+      "observed_cell_spend": 0,
+      "observed_spend_changed": null,
+      "e4_spend_changed": 166363.892
+    },
+    {
+      "test_id": "T2",
+      "scale": 1.5,
+      "observed_cell_spend": 821609.98,
+      "observed_spend_changed": 273869.993333333,
+      "e4_spend_changed": 285623.067
+    },
+    {
+      "test_id": "T3",
+      "scale": 0,
+      "observed_cell_spend": 0,
+      "observed_spend_changed": null,
+      "e4_spend_changed": 826984.669
+    }
+  ],
+  "spend_check_note": "an off test's observed cell spend is 0, so its spend changed is the E4 value; for T2 the observed cell spend gives |1 - 1.5| / 1.5 of it",
+  "runtime": [
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "G1",
+      "estimate_s": 0,
+      "placebo_s": 0.14
+    },
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "G2",
+      "estimate_s": 0.0199999999999996,
+      "placebo_s": 0.19
+    },
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "G3",
+      "estimate_s": 11.76,
+      "placebo_s": 99.94
+    },
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "G4",
+      "estimate_s": 3.47,
+      "placebo_s": 70.95
+    },
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "G5",
+      "estimate_s": 29.52,
+      "placebo_s": 3.26000000000002
+    },
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "G6",
+      "estimate_s": 0.519999999999982,
+      "placebo_s": 10.98
+    },
+    {
+      "test_id": "T1",
+      "buffer": "none",
+      "method": "conformal",
+      "estimate_s": 0.0199999999999818,
+      "placebo_s": null
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "G1",
+      "estimate_s": 0.0300000000000011,
+      "placebo_s": 0.0900000000000034
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "G2",
+      "estimate_s": 0.0200000000000102,
+      "placebo_s": 0.109999999999985
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "G3",
+      "estimate_s": 8.06,
+      "placebo_s": 75.3
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "G4",
+      "estimate_s": 6.06,
+      "placebo_s": 102
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "G5",
+      "estimate_s": 58.12,
+      "placebo_s": 4.69
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "G6",
+      "estimate_s": 0.560000000000002,
+      "placebo_s": 9.81999999999999
+    },
+    {
+      "test_id": "T2",
+      "buffer": "none",
+      "method": "conformal",
+      "estimate_s": 0.0300000000000296,
+      "placebo_s": null
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "G1",
+      "estimate_s": 0.00999999999999091,
+      "placebo_s": 0.0400000000000205
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "G2",
+      "estimate_s": 0.00999999999999091,
+      "placebo_s": 0.0299999999999727
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "G3",
+      "estimate_s": 3.94,
+      "placebo_s": 22.33
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "G4",
+      "estimate_s": 7.92000000000007,
+      "placebo_s": 70.86
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "G5",
+      "estimate_s": 27.7299999999999,
+      "placebo_s": 1.5200000000001
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "G6",
+      "estimate_s": 0.549999999999955,
+      "placebo_s": 5.67999999999995
+    },
+    {
+      "test_id": "T3",
+      "buffer": "with",
+      "method": "conformal",
+      "estimate_s": 0,
+      "placebo_s": null
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "G1",
+      "estimate_s": 0.0200000000000955,
+      "placebo_s": 0.120000000000005
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "G2",
+      "estimate_s": 0.0199999999999818,
+      "placebo_s": 0.110000000000014
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "G3",
+      "estimate_s": 11.17,
+      "placebo_s": 83.61
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "G4",
+      "estimate_s": 7.44999999999993,
+      "placebo_s": 123.94
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "G5",
+      "estimate_s": 37.08,
+      "placebo_s": 2.57999999999993
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "G6",
+      "estimate_s": 0.580000000000041,
+      "placebo_s": 9.77999999999997
+    },
+    {
+      "test_id": "T3",
+      "buffer": "without",
+      "method": "conformal",
+      "estimate_s": 0,
+      "placebo_s": null
+    }
+  ],
+  "estimation_s": 916.75,
+  "total_s": 916.96,
+  "versions": {
+    "R": "4.4.1",
+    "tidysynth": "0.2.1",
+    "augsynth": "0.2.0",
+    "synthdid": "0.0.9",
+    "CausalImpact": "1.4.1",
+    "bsts": "0.9.10",
+    "quadprog": "1.5.8"
+  }
+}

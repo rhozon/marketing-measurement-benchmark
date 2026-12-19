@@ -1,6 +1,9 @@
-# Geo experiment analysis: G3 synthetic control (tidysynth) and G4 augmented
-# synthetic control (augsynth, ridge). Task 10 adds G1, G2, G5, G6. The test
-# design (UF groups, the stratified draw, placebo power) is at the end.
+# Geo experiment analysis, G1 to G6: difference in differences, time-based
+# regression, synthetic control (tidysynth), augmented synthetic control
+# (augsynth, ridge), synthetic difference in differences (synthdid) and a
+# structural time series (CausalImpact); space placebo p-values and the
+# conformal interval of Chernozhukov et al. (2021). The test design (UF
+# groups, the stratified draw, placebo power) is at the end.
 #
 # The test UFs are summed into one treated series; each series (treated and
 # every other UF as a donor) is divided by its pre-test mean, so donors of any
@@ -35,7 +38,14 @@ geo_series <- function(panel, test) {
     y = unlist(Map(`/`, series, scale), use.names = FALSE)
   )
   list(long = long, pre = which(pre), post = which(!pre), scale = scale[["treated"]],
-       sign = if (as.numeric(test$scale) > 1) 1 else -1, test = test)
+       donor_scale = scale[donors], sign = if (as.numeric(test$scale) > 1) 1 else -1, test = test)
+}
+
+# The series of geo_series as a vector (treated) and a weeks x donors matrix.
+geo_wide <- function(g) {
+  geos <- unique(g$long$geo)
+  m <- matrix(g$long$y, ncol = length(geos), dimnames = list(NULL, geos))
+  list(y = m[, "treated"], X = m[, geos != "treated", drop = FALSE])
 }
 
 # lift in R$ from a sum of post-test gaps (treated minus synthetic, normalised)
@@ -65,6 +75,16 @@ tidysynth_fit <- function(long, i_unit, pre, blocks, weights = NULL, placebos = 
   tidysynth::generate_control(sc)
 }
 
+# G3's fit of the treated series: the tidysynth object, its predictor blocks
+# and the gap (treated minus synthetic) of every week.
+sc_fit <- function(g, n_blocks = 10) {
+  blocks <- pre_blocks(g$pre, n_blocks)
+  fit <- tidysynth_fit(g$long, "treated", g$pre, blocks)
+  sc <- tidysynth::grab_synthetic_control(fit)
+  sc <- sc[order(sc$time_unit), ]
+  list(fit = fit, blocks = blocks, gap = sc$real_y - sc$synth_y)
+}
+
 #' G3: synthetic control (Abadie et al. 2010) by tidysynth.
 #'
 #' Predictors are the means of the normalised outcome in `n_blocks` pre-test
@@ -75,12 +95,11 @@ tidysynth_fit <- function(long, i_unit, pre, blocks, weights = NULL, placebos = 
 #' (treated over placebo), is a draw of the estimation error under no effect.
 geo_sc <- function(panel, test, n_blocks = 10) {
   g <- geo_series(panel, test)
-  blocks <- pre_blocks(g$pre, n_blocks)
-  fit <- tidysynth_fit(g$long, "treated", g$pre, blocks)
-  pw <- tidysynth::grab_predictor_weights(fit)
+  s <- sc_fit(g, n_blocks)
+  blocks <- s$blocks
+  pw <- tidysynth::grab_predictor_weights(s$fit)
   v <- pw$weight[match(paste0("y_block", seq_along(blocks)), pw$variable)]
-  sc <- tidysynth::grab_synthetic_control(fit)
-  gap <- sc$real_y - sc$synth_y
+  gap <- s$gap
   rmspe <- sqrt(mean(gap[g$pre]^2))
   donors <- g$long[g$long$geo != "treated", ]
   plc <- tidysynth_fit(donors, unique(donors$geo)[1], g$pre, blocks, weights = v, placebos = TRUE)
@@ -115,10 +134,16 @@ geo_asc <- function(panel, test, alpha = 0.05) {
 
 # augsynth on the series of geo_series: ridge outcome model on the synthetic
 # control weights (G4), or `progfunc = "None"` for plain synthetic control.
+# augsynth 0.2.0 orders the outcome rows with tidyr::spread (the session's
+# collation) and the treatment flags with dplyr::group_by (C collation), so
+# units are renamed to sort alike in both: donors d001, d002, ... in their
+# order and the treated series t, last, where it sorts among UF codes.
 asc_fit <- function(g, progfunc = "Ridge") {
   long <- g$long
-  long$treated <- as.integer(long$geo == "treated" & long$period >= min(g$post))
-  augsynth::augsynth(y ~ treated, geo, period, data = long, progfunc = progfunc, scm = TRUE)
+  donors <- setdiff(unique(long$geo), "treated")
+  long$geo <- ifelse(long$geo == "treated", "t", sprintf("d%03d", match(long$geo, donors)))
+  long$treated <- as.integer(long$geo == "t" & long$period >= min(g$post))
+  suppressMessages(augsynth::augsynth(y ~ treated, geo, period, data = long, progfunc = progfunc, scm = TRUE))
 }
 
 # Interval for a constant post-test effect h0 (per week, normalised units):
@@ -151,6 +176,244 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
     inside
   }
   c(bound(-1), bound(1))
+}
+
+#' G1: difference in differences on the normalised series. The counterfactual
+#' is the mean of the donors plus the treated series' mean pre-test distance
+#' to it. The 95% interval is normal with the long-run variance of the
+#' pre-test gaps (Newey-West, Bartlett kernel), for serial correlation: the
+#' error of the post-test gap sum is a sum of n_post gaps plus n_post times
+#' the error of the pre-test mean.
+geo_did <- function(panel, test) {
+  g <- geo_series(panel, test)
+  gap <- did_gap(g)
+  n_pre <- length(g$pre)
+  n_post <- length(g$post)
+  lrv <- long_run_var(gap[g$pre])
+  se <- sqrt(lrv$value * (n_post + n_post^2 / n_pre))
+  est <- sum(gap[g$post])
+  ends <- gap_to_lift(g, est + c(-1, 1) * stats::qnorm(0.975) * se)
+  geo_est("G1", g, gap_to_lift(g, est), min(ends), max(ends),
+          sprintf("DiD on series over their pre-test means, donors equally weighted; Newey-West lag %d", lrv$lag))
+}
+
+did_gap <- function(g) {
+  w <- geo_wide(g)
+  d <- w$y - rowMeans(w$X)
+  d - mean(d[g$pre])
+}
+
+# Long-run variance of a series (Newey and West 1987, Bartlett kernel), lag
+# floor(4 (n / 100)^(2/9)).
+long_run_var <- function(e) {
+  n <- length(e)
+  e <- e - mean(e)
+  lag <- floor(4 * (n / 100)^(2 / 9))
+  gamma <- vapply(0:lag, function(l) sum(e[(l + 1):n] * e[1:(n - l)]) / n, numeric(1))
+  list(value = gamma[1] + 2 * sum((1 - seq_len(lag) / (lag + 1)) * gamma[-1]), lag = lag)
+}
+
+#' G2: time-based regression (Kerman et al. 2017). The treated UFs' total
+#' sales are regressed on the controls' total sales over the pre-test weeks;
+#' the fit predicts the treated total of the test weeks. Under the paper's
+#' flat prior the cumulative effect is Student t with n_pre - 2 degrees of
+#' freedom, scale sigma sqrt(n_post + s' (X'X)^-1 s), s the post-test column
+#' sums of the design; its 95% interval is the interval here.
+geo_tbr <- function(panel, test) {
+  g <- geo_series(panel, test)
+  tb <- tbr_fit(g)
+  s <- colSums(cbind(1, tb$x[g$post]))
+  df <- tb$fit$df.residual
+  sigma2 <- sum(stats::residuals(tb$fit)^2) / df
+  se <- sqrt(sigma2 * length(g$post) + drop(s %*% stats::vcov(tb$fit) %*% s))
+  est <- sum(tb$gap[g$post])
+  half <- stats::qt(0.975, df) * se / g$scale
+  ends <- gap_to_lift(g, est + c(-half, half))
+  geo_est("G2", g, gap_to_lift(g, est), min(ends), max(ends),
+          sprintf("TBR: treated total on control total, %d pre-test weeks; t interval, %d df", length(g$pre), df))
+}
+
+# The regression of G2 in R$, and its gap of every week over the treated
+# series' pre-test mean (the units of the other gaps).
+tbr_fit <- function(g) {
+  w <- geo_wide(g)
+  y <- w$y * g$scale
+  x <- drop(w$X %*% g$donor_scale)
+  fit <- stats::lm(y ~ x, data = data.frame(y = y[g$pre], x = x[g$pre]))
+  pred <- stats::predict(fit, data.frame(x = x))
+  list(fit = fit, x = x, gap = (y - pred) / g$scale)
+}
+
+#' G5: synthetic difference in differences (Arkhangelsky et al. 2021) by
+#' synthdid, the donors as controls and the treated series as the one treated
+#' unit. The 95% interval is normal with the placebo standard error of
+#' synthdid (200 replications, seeded), the method its authors give for a
+#' single treated unit.
+geo_sdid <- function(panel, test, replications = 200) {
+  g <- geo_series(panel, test)
+  s <- sdid_fit(g)
+  se <- with_seed(stream_seed(DESIGN_SEED, "geo_sdid"),
+                  sqrt(stats::vcov(s$est, method = "placebo", replications = replications)[1, 1]))
+  n_post <- length(g$post)
+  est <- sum(s$gap[g$post])
+  ends <- gap_to_lift(g, est + c(-1, 1) * stats::qnorm(0.975) * se * n_post)
+  geo_est("G5", g, gap_to_lift(g, est), min(ends), max(ends),
+          sprintf("synthdid; placebo SE, %d replications", replications))
+}
+
+# synthdid on the series of geo_series, and its gap: treated minus the
+# omega-weighted donors, less the lambda-weighted pre-test mean of that
+# difference, so that the mean post-test gap is the synthdid estimate.
+sdid_fit <- function(g) {
+  w <- geo_wide(g)
+  Y <- rbind(t(w$X), treated = w$y)
+  est <- synthdid::synthdid_estimate(Y, N0 = ncol(w$X), T0 = length(g$pre))
+  wt <- attr(est, "weights")
+  gap <- w$y - drop(w$X %*% wt$omega)
+  list(est = est, gap = gap - sum(wt$lambda * gap[g$pre]))
+}
+
+#' G6: structural time series by CausalImpact (Brodersen et al. 2015): the
+#' treated series as the response and each donor's series as a covariate
+#' (spike-and-slab regression with a local level), fitted on the pre-test
+#' weeks. Lift and 95% interval are the posterior cumulative effect over the
+#' test weeks (1,000 MCMC draws, seeded).
+geo_causalimpact <- function(panel, test, niter = 1000) {
+  g <- geo_series(panel, test)
+  ci <- ci_fit(g, niter)
+  cum <- ci$fit$summary["Cumulative", ]
+  ends <- gap_to_lift(g, c(cum$AbsEffect.lower, cum$AbsEffect.upper))
+  geo_est("G6", g, gap_to_lift(g, cum$AbsEffect), min(ends), max(ends),
+          sprintf("CausalImpact: treated on %d donor series, local level; %d MCMC draws",
+                  length(g$donor_scale), niter))
+}
+
+ci_fit <- function(g, niter = 1000) {
+  w <- geo_wide(g)
+  n_pre <- length(g$pre)
+  data <- cbind(y = w$y, w$X)
+  fit <- with_seed(stream_seed(DESIGN_SEED, "geo_causalimpact"),
+                   CausalImpact::CausalImpact(data, c(1, n_pre), c(n_pre + 1, nrow(data)),
+                                              model.args = list(niter = niter)))
+  list(fit = fit, gap = as.numeric(fit$series$response - fit$series$point.pred))
+}
+
+# Gap (treated minus counterfactual, normalised) of every week by method.
+geo_gap <- function(g, method) {
+  switch(method,
+         G1 = did_gap(g),
+         G2 = tbr_fit(g)$gap,
+         G3 = sc_fit(g)$gap,
+         G4 = stats::predict(asc_fit(g), att = TRUE),
+         G5 = sdid_fit(g)$gap,
+         G6 = ci_fit(g)$gap,
+         stop("unknown geo method ", method, ": use G1 to G6"))
+}
+
+#' Space placebo p-value of `method` (G1 to G6; Abadie et al. 2010): every
+#' control UF in turn is the treated unit, the other controls its donors (the
+#' tested UFs and the UFs out of both arms, buffer and shock exclusions, are
+#' never donors nor placebos). The statistic is the mean post-test gap over
+#' the pre-test RMSPE, in absolute value; the p-value is the share of the
+#' placebos and the test itself whose statistic is at least the test's. With
+#' n controls it is at least 1 / (n + 1). Attributes: the placebo units, their
+#' number and the test's statistic.
+geo_placebo <- function(panel, test, method) {
+  ratio <- function(g) {
+    gap <- geo_gap(g, method)
+    abs(mean(gap[g$post])) / sqrt(mean(gap[g$pre]^2))
+  }
+  g <- geo_series(panel, test)
+  obs <- ratio(g)
+  units <- setdiff(unique(g$long$geo), "treated")
+  out <- union(unlist(test$exclude_donors), unlist(test$ufs))
+  plc <- vapply(units, function(u) {
+    placebo <- test
+    placebo$ufs <- u
+    placebo$exclude_donors <- out
+    ratio(geo_series(panel, placebo))
+  }, numeric(1))
+  structure((1 + sum(plc >= obs)) / (1 + length(plc)), units = units, n_placebo = length(units),
+            statistic = obs)
+}
+
+#' Conformal 95% interval for a constant weekly effect (Chernozhukov, Wuthrich
+#' and Zhu 2021), by hand. For a null effect h per test week (normalised
+#' units), h is taken from the treated series in the test weeks, a synthetic
+#' control (donor weights >= 0 summing to one) is fitted on every week, pre
+#' and post, and the statistic is |sum of the post-test residuals|. The
+#' p-value compares it with the same statistic under every moving-block
+#' (circular) shift of the residuals, which keeps serial correlation; the
+#' interval is every h whose p-value is above alpha, found by stepping out
+#' from the synthetic control estimate and bisecting. Returns c(lo, hi) in R$
+#' of lift (E4 sign).
+geo_conformal <- function(panel, test, alpha = 0.05, tol = 1e-6) {
+  g <- geo_series(panel, test)
+  w <- geo_wide(g)
+  n <- length(w$y)
+  n_post <- length(g$post)
+  if (n * alpha < 1) stop("a conformal interval at level ", alpha, " needs at least ", ceiling(1 / alpha), " weeks")
+  shifted <- outer(0:(n - 1), g$post, function(j, t) (t - 1 + j) %% n + 1)   # row 1: no shift
+  pval <- function(h) {
+    y <- w$y
+    y[g$post] <- y[g$post] - h
+    u <- y - drop(w$X %*% sc_simplex(y, w$X))
+    s <- abs(rowSums(matrix(u[shifted], nrow = n)))
+    mean(s >= s[1] - 1e-12)
+  }
+  pre_fit <- w$y - drop(w$X %*% sc_simplex(w$y[g$pre], w$X[g$pre, , drop = FALSE]))
+  est <- mean(pre_fit[g$post])
+  if (pval(est) <= alpha) stop("conformal test rejects the synthetic control estimate itself")
+  step <- stats::sd(pre_fit[g$pre])
+  bound <- function(dir) {
+    inside <- est
+    out <- est + dir * step
+    while (pval(out) > alpha) {
+      inside <- out
+      out <- out + dir * step
+    }
+    while (abs(out - inside) > tol) {
+      mid <- (inside + out) / 2
+      if (pval(mid) > alpha) inside <- mid else out <- mid
+    }
+    inside
+  }
+  sort(gap_to_lift(g, c(bound(-1), bound(1)) * n_post))
+}
+
+# Synthetic control weights: least squares of y on the columns of X with
+# weights >= 0 summing to one (quadprog; a ridge of 1e-8 of the mean diagonal
+# keeps near-collinear donors solvable).
+sc_simplex <- function(y, X) {
+  D <- crossprod(X)
+  D <- D + diag(1e-8 * mean(diag(D)), ncol(X))
+  J <- ncol(X)
+  quadprog::solve.QP(D, drop(crossprod(X, y)), cbind(rep(1, J), diag(J)), c(1, rep(0, J)), meq = 1)$solution
+}
+
+#' The test with its buffer opened: the buffer UFs join the controls. UFs
+#' out of both arms for other reasons (shock exclusions, ruling R35) stay out.
+geo_unbuffered <- function(test) {
+  buffer <- unlist(test$buffer)
+  test$exclude_donors <- setdiff(unlist(test$exclude_donors), buffer)
+  test$controls <- sort(union(unlist(test$controls), buffer))
+  test$buffer <- character()
+  test
+}
+
+#' iROAS of geo estimates (ruling R36): lift, lo and hi over the spend the
+#' test changed, |1 - scale| x the channel's spend in the test UFs and weeks.
+#' Spend changed below R$ 1,000 gives NA and the note "spend too small",
+#' never Inf.
+geo_with_iroas <- function(est, spend_changed) {
+  small <- !(spend_changed >= MIN_SPEND)
+  ratio <- function(v) ifelse(small, NA_real_, v / spend_changed)
+  est$spend_changed <- spend_changed
+  est$iroas <- ratio(est$value)
+  est$iroas_lo <- ratio(est$lo)
+  est$iroas_hi <- ratio(est$hi)
+  est$note[small] <- ifelse(is.na(est$note[small]), "spend too small", paste0(est$note[small], "; spend too small"))
+  est
 }
 
 # ---------------------------------------------------------------- test design

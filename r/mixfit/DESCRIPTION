@@ -12,6 +12,7 @@ Imports:
     arrow,
     augsynth,
     brms,
+    CausalImpact,
     changepoint,
     ChannelAttribution,
     cmdstanr,
@@ -25,7 +26,9 @@ Imports:
     posterior,
     processx,
     ps,
+    quadprog,
     stats,
+    synthdid,
     tibble,
     tidysynth,
     tools
