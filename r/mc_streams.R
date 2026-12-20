@@ -8,11 +8,11 @@
 #
 # fast (R87): A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f, R86) on 100 reps of each of
 #   scenarios a to f, in that order, worlds written inside the workers (--generate). --workers stays
-#   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After scenario a, if its
-#   sustained rate (its last 30 reps) projects the remaining scenarios past the mark (a rep of f
-#   counted at F_WEIGHT of one of a), the reps are cut to the count that fits, the same in every
-#   scenario, never below 50 (below 50 the stream stops and says so). A restarted stream resumes
-#   from the checkpoints.
+#   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After each scenario, if
+#   its sustained rate (its last 30 reps) projects the remaining scenarios past the mark (a rep of f
+#   counted at F_WEIGHT of one of a), the reps are cut to the count that fits, never below 50 (below
+#   50 the stream stops and says so); every scenario is then scored on that count. A restarted
+#   stream resumes from the checkpoints.
 # bayes (R84, order amended by R88 and R89): M5 and M6 only, both shape sets with loo stacking (R19),
 #   one fit at a time (4 chains). Order: a rep 2 (reps 0 and 1 are the quick run's); f reps 0 to 9
 #   (M5 only: f has no geo tests, R86); a reps 3 and 4; then b pairs, reps 0 to 9. A rep is ready
@@ -102,13 +102,13 @@ if (STREAM == "fast") {
       save_state(state)
       stop("fast stream: mc.R failed on scenario ", s)
     }
-    if (s == SCENARIOS[1] && length(SCENARIOS) > 1) {
-      # the sustained rate: the last 30 reps of this scenario by the time their last checkpoint was
-      # written, all workers busy (the first minutes run faster, before the laptop throttles)
+    rest <- SCENARIOS[seq_along(SCENARIOS) > match(s, SCENARIOS)]
+    if (length(rest)) {
+      # after each scenario, the sustained rate: its last 30 reps by the time their last checkpoint
+      # was written, all workers busy (the first minutes run faster, before the laptop throttles)
       t <- sort(file.mtime(Sys.glob(file.path(ROOT, s, "rep_*", "est", "M1.rds"))))
       t <- as.numeric(utils::tail(t, 30))
       rate <- if (length(t) > 1) (t[length(t)] - t[1]) / (length(t) - 1) else secs / max(1, state$reps - done_before)
-      rest <- setdiff(SCENARIOS, s)
       weight <- ifelse(rest %in% NO_GEO, F_WEIGHT, 1)
       need_n <- function(n) sum(vapply(seq_along(rest), function(k) {
         left_k <- sum(!vapply(0:(n - 1L), function(r) all(vapply(fast_methods(rest[k]), has_ckpt, TRUE, s = rest[k], r = r)),
@@ -117,9 +117,9 @@ if (STREAM == "fast") {
       }, 0))
       left <- MARK - now()
       need <- need_n(state$reps)
-      state$rate_s_per_rep <- rate
       state$projection <- sprintf("%s: %.1f s a rep sustained (last %d reps); the rest need %.1f h, %.1f h left",
                                   s, rate, length(t), need / 3600, left / 3600)
+      state$projections[[s]] <- list(rate_s_per_rep = rate, text = state$projection)
       say("projection: %s", state$projection)
       if (need > left) {
         n <- state$reps
