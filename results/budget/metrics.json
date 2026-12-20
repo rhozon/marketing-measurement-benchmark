@@ -8,45 +8,45 @@
       "regret_pct": 9.20821668010796,
       "incr_margin": 4568509.79380934,
       "mcse": 602724.849877442,
-      "model_incr_mean": 4191666880.9201,
-      "model_incr_lo": 4088378797.33845,
-      "model_incr_hi": 4289411629.02419
+      "model_incr_mean": 530199843.360012,
+      "model_incr_lo": 386323848.80729,
+      "model_incr_hi": 671211059.916117
     },
     {
       "plan": "O2",
-      "incr_sales": 604638774.812945,
-      "spend_total": 120693005.9885,
-      "regret": 37352818.7228503,
-      "regret_pct": 5.81827224825922,
-      "incr_margin": 9233687.87181029,
-      "mcse": 686365.400083406,
-      "model_incr_mean": 4220720075.90518,
-      "model_incr_lo": 4115300050.81223,
-      "model_incr_hi": 4318063550.40217
+      "incr_sales": 603324707.917575,
+      "spend_total": 120703778.4835,
+      "regret": 38666885.61822,
+      "regret_pct": 6.02295824549049,
+      "incr_margin": 8894398.65296784,
+      "mcse": 686439.723967625,
+      "model_incr_mean": 568441751.896063,
+      "model_incr_lo": 426334674.296922,
+      "model_incr_hi": 704672581.741372
     },
     {
       "plan": "O3",
-      "incr_sales": 606912483.861019,
-      "spend_total": 120673197.165,
-      "regret": 35079109.674776,
-      "regret_pct": 5.46410732289753,
-      "incr_margin": 9821923.95732887,
-      "mcse": 685973.496701062,
-      "model_incr_mean": 4220775124.79198,
-      "model_incr_lo": 4115349754.49441,
-      "model_incr_hi": 4317179463.15051
+      "incr_sales": 601999126.865329,
+      "spend_total": 121247058.2935,
+      "regret": 39992466.6704665,
+      "regret_pct": 6.22943774858583,
+      "incr_margin": 8019723.57990624,
+      "mcse": 676677.366063501,
+      "model_incr_mean": 570350594.828309,
+      "model_incr_lo": 423474142.281332,
+      "model_incr_hi": 704536600.429265
     },
     {
       "plan": "O4",
-      "incr_sales": 600981961.182713,
-      "spend_total": 120721356.0765,
-      "regret": 41009632.3530824,
-      "regret_pct": 6.38787684543035,
-      "incr_margin": 8291134.37625228,
-      "mcse": 686341.202814335,
-      "model_incr_mean": 4220438100.54788,
-      "model_incr_lo": 4114315523.3375,
-      "model_incr_hi": 4319276048.84165
+      "incr_sales": 584292129.002846,
+      "spend_total": 124747243.5545,
+      "regret": 57699464.5329492,
+      "regret_pct": 8.98757321963781,
+      "incr_margin": 92788.8532855511,
+      "mcse": 686820.656694273,
+      "model_incr_mean": 566405386.146846,
+      "model_incr_lo": 426548435.521096,
+      "model_incr_hi": 698479972.421498
     },
     {
       "plan": "O5",
@@ -56,9 +56,9 @@
       "regret_pct": 0,
       "incr_margin": 12667342.1235229,
       "mcse": 707851.482725569,
-      "model_incr_mean": 1667959852.53626,
-      "model_incr_lo": 1625588990.75157,
-      "model_incr_hi": 1708481861.72091
+      "model_incr_mean": 562599587.806468,
+      "model_incr_lo": 423764643.059926,
+      "model_incr_hi": 707672683.59834
     },
     {
       "plan": "current",
@@ -68,21 +68,21 @@
       "regret_pct": 9.60293988003037,
       "incr_margin": 0,
       "mcse": 664318.928221541,
-      "model_incr_mean": 2851260095.9865,
-      "model_incr_lo": 2791132813.65717,
-      "model_incr_hi": 2909536590.72339
+      "model_incr_mean": 539064569.620237,
+      "model_incr_lo": 404219549.204002,
+      "model_incr_hi": 672194372.371185
     },
     {
       "plan": "O3_reach",
-      "incr_sales": 606912483.861019,
-      "spend_total": 120673197.165,
-      "regret": 35079109.674776,
-      "regret_pct": 5.46410732289753,
-      "incr_margin": 9821923.95732887,
-      "mcse": 685973.496701062,
-      "model_incr_mean": 4220775124.79198,
-      "model_incr_lo": 4115349754.49441,
-      "model_incr_hi": 4317179463.15051
+      "incr_sales": 601999126.865329,
+      "spend_total": 121247058.2935,
+      "regret": 39992466.6704665,
+      "regret_pct": 6.22943774858583,
+      "incr_margin": 8019723.57990624,
+      "mcse": 676677.366063501,
+      "model_incr_mean": 570350594.828309,
+      "model_incr_lo": 423474142.281332,
+      "model_incr_hi": 704536600.429265
     }
   ],
   "e6_incr_sales": [641991593.535802, 580341526.773704],
@@ -115,12 +115,12 @@
   },
   "optimizer": {
     "O2": {
-      "value": 4218888996.01271,
-      "value_current": 2848661010.49225,
+      "value": 543212434.227011,
+      "value_current": 510579145.710251,
       "mult": {
-        "tv": 0.801725083115219,
+        "tv": 0.815242704429174,
         "video": 1.3,
-        "social": 1.09654983376956,
+        "social": 1.06951459114165,
         "retarget": 1.3,
         "search_generic": 0.7,
         "search_brand": 0.7,
@@ -128,42 +128,42 @@
       }
     },
     "O3": {
-      "value": 4220775124.79198,
-      "value_current": 2851260095.9865,
+      "value": 570350594.828309,
+      "value_current": 539064569.620237,
       "mult": {
-        "tv": 0.777005673721913,
+        "tv": 0.7,
         "video": 1.3,
-        "social": 1.14598865255617,
+        "social": 1.18444699692835,
         "retarget": 1.3,
         "search_generic": 0.7,
-        "search_brand": 0.7,
-        "affiliate": 1.3
+        "search_brand": 1.08963949253444,
+        "affiliate": 1.20774527371995
       }
     },
     "O4": {
-      "value": 4161686623.53961,
-      "value_current": 2819021321.24575,
+      "value": 499397942.868463,
+      "value_current": 468879149.310728,
       "mult": {
-        "tv": 0.838147365673035,
+        "tv": 0.973317265850431,
         "video": 1.3,
-        "social": 1.02370526865395,
-        "retarget": 1.29999999999998,
-        "search_generic": 0.7,
-        "search_brand": 0.7,
-        "affiliate": 1.3
+        "social": 0.826194325914595,
+        "retarget": 1.3,
+        "search_generic": 0.758289374624811,
+        "search_brand": 1.25,
+        "affiliate": 0.887206309351362
       }
     },
     "O3_reach": {
-      "value": 4220775124.79198,
-      "value_current": 2851260095.9865,
+      "value": 570350594.828309,
+      "value_current": 539064569.620237,
       "mult": {
-        "tv": 0.777005673721913,
+        "tv": 0.7,
         "video": 1.3,
-        "social": 1.14598865255617,
+        "social": 1.18444699692835,
         "retarget": 1.3,
         "search_generic": 0.7,
-        "search_brand": 0.7,
-        "affiliate": 1.3
+        "search_brand": 1.08963949253444,
+        "affiliate": 1.20774527371995
       }
     }
   }

@@ -1,12 +1,12 @@
 {
   "plan": {
-    "tv": 29091092.4241484,
+    "tv": 26208000,
     "video": 19468800,
-    "social": 21452907.5758516,
+    "social": 22172847.7824987,
     "retarget": 12979200,
     "search_generic": 10483200,
-    "search_brand": 6988800,
-    "affiliate": 24336000
+    "search_brand": 10878960.6934638,
+    "affiliate": 22608991.5240375
   },
   "constraints": {
     "total": 124800000,
@@ -54,5 +54,5 @@
   "status": "proposed",
   "approved_by": null,
   "approved_at": null,
-  "proposed_at": "2026-12-19T22:23:09"
+  "proposed_at": "2026-12-20T06:04:52"
 }

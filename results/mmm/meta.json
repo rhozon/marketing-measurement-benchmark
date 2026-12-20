@@ -23,15 +23,15 @@
         "rhat_max": null,
         "ess_bulk_min": null,
         "n_divergent": null,
-        "seconds": 493.3,
+        "seconds": 494.940000000001,
         "n_models": 10000,
-        "n_front": 27,
+        "n_front": 37,
         "decomp_check": 0
       },
       "robyn": {
-        "selected": "1_500_2",
+        "selected": "5_497_1",
         "n_models": 10000,
-        "n_front": 27,
+        "n_front": 37,
         "check": {
           "max_rel_error": 0,
           "note": "re-done decomposition over Robyn's xDecompAgg, every front model"
@@ -161,42 +161,42 @@
       "failed": false,
       "error": null,
       "diag": {
-        "rhat_max": 1.01423520534012,
-        "ess_bulk_min": 293.943825838491,
+        "rhat_max": 1.01302265326355,
+        "ess_bulk_min": 401.609267660214,
         "n_divergent": 0,
-        "seconds": 2016.23,
+        "seconds": 2310.51,
         "n_draws": 16000,
         "n_max_treedepth": 0,
         "init": "pathfinder",
         "n_fits": 2,
         "n_fits_failed": 2,
         "max_divergent_share": 0,
-        "rank_seconds": 82.98,
-        "stan_seconds_max": 1002.58
+        "rank_seconds": 30.43,
+        "stan_seconds_max": 1141.22
       },
       "stack": [
         {
           "set": 1,
-          "label": "tv 0.8/1/0.5; video 0.8/1/2; social 0.2/1/2; retarget 0.2/1/2; search_generic 0.8/0.5/0.5; search_brand 0.8/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.061395598225987,
-          "weight": 0.988892793438421,
-          "rhat_max": 1.01423520534012,
-          "ess_bulk_min": 293.943825838491,
+          "label": "tv 0.8/2/1; video 0.8/2/2; social 0.5/1/0.5; retarget 0.2/2/0.5; search_generic 0.8/1/2; search_brand 0.5/2/0.5",
+          "heldout_rmse": 0.0678517809575897,
+          "weight": 0.274014763218778,
+          "rhat_max": 1.01302265326355,
+          "ess_bulk_min": 401.609267660214,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 1002.58,
+          "seconds": 1141.22,
           "failed": true
         },
         {
           "set": 2,
-          "label": "tv 0.8/0.5/0.5; video 0.8/1/2; social 0.2/1/2; retarget 0.2/1/2; search_generic 0.5/0.5/2; search_brand 0.8/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.061395598226025,
-          "weight": 0.0111072065615794,
-          "rhat_max": 1.00758828935277,
-          "ess_bulk_min": 382.853117425705,
+          "label": "tv 0.5/2/2; video 0.8/2/2; social 0.5/1/0.5; retarget 0.2/2/0.5; search_generic 0.8/1/2; search_brand 0.5/2/0.5",
+          "heldout_rmse": 0.0678517809947527,
+          "weight": 0.725985236781222,
+          "rhat_max": 1.01101757610383,
+          "ess_bulk_min": 423.948993186675,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 913.86,
+          "seconds": 1123.96,
           "failed": true
         }
       ],
@@ -207,14 +207,20 @@
         "social": "spend_social",
         "retarget": "spend_retarget",
         "search_generic": "spend_search_generic",
-        "search_brand": "spend_search_brand",
-        "affiliate": "clicks_affiliate"
+        "search_brand": "spend_search_brand"
       },
       "commission": {
         "affiliate": {
           "rate": 0.069999999687005,
           "attributed_sales": 697193578.403116,
           "source": "export: spend / attributed sales (attributed conversions x sales / orders), fit window"
+        }
+      },
+      "prior_only": {
+        "channels": ["affiliate"],
+        "note": "prior only: exposure follows demand, not identified",
+        "reference_cost": {
+          "affiliate": 17516127.5762548
         }
       }
     },
@@ -225,42 +231,42 @@
       "failed": false,
       "error": null,
       "diag": {
-        "rhat_max": 1.01192105538744,
-        "ess_bulk_min": 371.885552907282,
-        "n_divergent": 0,
-        "seconds": 1923.52,
+        "rhat_max": 1.01737422256666,
+        "ess_bulk_min": 342.786437499304,
+        "n_divergent": 1,
+        "seconds": 2494.62,
         "n_draws": 16000,
         "n_max_treedepth": 0,
         "init": "pathfinder",
         "n_fits": 2,
         "n_fits_failed": 2,
-        "max_divergent_share": 0,
-        "rank_seconds": 71.7700000000004,
-        "stan_seconds_max": 956.559999999999
+        "max_divergent_share": 0.000125,
+        "rank_seconds": 23.6399999999994,
+        "stan_seconds_max": 1251.39
       },
       "stack": [
         {
           "set": 1,
-          "label": "tv 0.8/1/0.5; video 0.8/1/2; social 0.2/1/2; retarget 0.2/1/2; search_generic 0.8/0.5/0.5; search_brand 0.8/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.061395598225987,
-          "weight": 3.95018728771065e-05,
-          "rhat_max": 1.00658500849533,
-          "ess_bulk_min": 371.885552907282,
-          "n_divergent": 0,
+          "label": "tv 0.8/2/1; video 0.8/2/2; social 0.5/1/0.5; retarget 0.2/2/0.5; search_generic 0.8/1/2; search_brand 0.5/2/0.5",
+          "heldout_rmse": 0.0678517809575897,
+          "weight": 0.0932449665903116,
+          "rhat_max": 1.01412436061362,
+          "ess_bulk_min": 342.786437499304,
+          "n_divergent": 1,
           "n_draws": 8000,
-          "seconds": 879.16,
+          "seconds": 1251.39,
           "failed": true
         },
         {
           "set": 2,
-          "label": "tv 0.8/0.5/0.5; video 0.8/1/2; social 0.2/1/2; retarget 0.2/1/2; search_generic 0.5/0.5/2; search_brand 0.8/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.061395598226025,
-          "weight": 0.999960498127123,
-          "rhat_max": 1.01192105538744,
-          "ess_bulk_min": 598.128121226166,
+          "label": "tv 0.5/2/2; video 0.8/2/2; social 0.5/1/0.5; retarget 0.2/2/0.5; search_generic 0.8/1/2; search_brand 0.5/2/0.5",
+          "heldout_rmse": 0.0678517809947527,
+          "weight": 0.906755033409688,
+          "rhat_max": 1.01737422256666,
+          "ess_bulk_min": 428.809107704356,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 956.559999999999,
+          "seconds": 1206.27,
           "failed": true
         }
       ],
@@ -271,14 +277,20 @@
         "social": "spend_social",
         "retarget": "spend_retarget",
         "search_generic": "spend_search_generic",
-        "search_brand": "spend_search_brand",
-        "affiliate": "clicks_affiliate"
+        "search_brand": "spend_search_brand"
       },
       "commission": {
         "affiliate": {
           "rate": 0.069999999687005,
           "attributed_sales": 697193578.403116,
           "source": "export: spend / attributed sales (attributed conversions x sales / orders), fit window"
+        }
+      },
+      "prior_only": {
+        "channels": ["affiliate"],
+        "note": "prior only: exposure follows demand, not identified",
+        "reference_cost": {
+          "affiliate": 17516127.5762548
         }
       }
     },
@@ -289,43 +301,43 @@
       "failed": false,
       "error": null,
       "diag": {
-        "rhat_max": 1.00633513823895,
-        "ess_bulk_min": 473.838455278717,
-        "n_divergent": 35,
-        "seconds": 1813.35,
+        "rhat_max": 1.00692397031863,
+        "ess_bulk_min": 902.665023554567,
+        "n_divergent": 98,
+        "seconds": 1577.84,
         "n_draws": 16000,
-        "n_max_treedepth": 3,
+        "n_max_treedepth": 0,
         "init": "pathfinder",
         "n_fits": 2,
-        "n_fits_failed": 0,
-        "max_divergent_share": 0.003,
-        "rank_seconds": 21.0599999999995,
-        "stan_seconds_max": 891.870000000001
+        "n_fits_failed": 1,
+        "max_divergent_share": 0.01025,
+        "rank_seconds": 19.6700000000001,
+        "stan_seconds_max": 892.05
       },
       "stack": [
         {
           "set": 1,
-          "label": "tv 0.2/0.5/0.5; video 0.2/2/2; social 0.2/1/2; retarget 0.5/2/2; search_generic 0.2/1/2; search_brand 0.5/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.21892611207471,
-          "weight": 0.336469918469719,
-          "rhat_max": 1.00633513823895,
-          "ess_bulk_min": 670.684523218807,
-          "n_divergent": 11,
+          "label": "tv 0.2/0.5/0.5; video 0.2/2/2; social 0.2/1/2; retarget 0.5/2/2; search_generic 0.2/1/2; search_brand 0.5/2/2",
+          "heldout_rmse": 0.219694645769041,
+          "weight": 4.49183213697204e-05,
+          "rhat_max": 1.00692397031863,
+          "ess_bulk_min": 902.665023554567,
+          "n_divergent": 16,
           "n_draws": 8000,
-          "seconds": 886.299999999999,
+          "seconds": 892.05,
           "failed": false
         },
         {
           "set": 2,
-          "label": "tv 0.2/1/0.5; video 0.2/2/2; social 0.2/1/2; retarget 0.5/2/2; search_generic 0.2/1/2; search_brand 0.5/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.218928910082046,
-          "weight": 0.663530081530281,
-          "rhat_max": 1.00443018069754,
-          "ess_bulk_min": 473.838455278717,
-          "n_divergent": 24,
+          "label": "tv 0.2/0.5/2; video 0.2/2/2; social 0.2/1/2; retarget 0.5/2/2; search_generic 0.2/1/2; search_brand 0.5/2/2",
+          "heldout_rmse": 0.219695238943535,
+          "weight": 0.99995508167863,
+          "rhat_max": 1.00385116074303,
+          "ess_bulk_min": 1217.79862671759,
+          "n_divergent": 82,
           "n_draws": 8000,
-          "seconds": 891.870000000001,
-          "failed": false
+          "seconds": 652.889999999999,
+          "failed": true
         }
       ],
       "dropped_channels": [],
@@ -335,14 +347,20 @@
         "social": "spend_social",
         "retarget": "spend_retarget",
         "search_generic": "spend_search_generic",
-        "search_brand": "spend_search_brand",
-        "affiliate": "clicks_affiliate"
+        "search_brand": "spend_search_brand"
       },
       "commission": {
         "affiliate": {
           "rate": null,
           "attributed_sales": null,
           "source": "export: spend / attributed sales (attributed conversions x sales / orders), fit window"
+        }
+      },
+      "prior_only": {
+        "channels": ["affiliate"],
+        "note": "prior only: exposure follows demand, not identified",
+        "reference_cost": {
+          "affiliate": 1834445607
         }
       }
     },
@@ -353,42 +371,42 @@
       "failed": false,
       "error": null,
       "diag": {
-        "rhat_max": 1.02551999998398,
-        "ess_bulk_min": 259.238683725132,
+        "rhat_max": 1.00838711504116,
+        "ess_bulk_min": 533.603053110532,
         "n_divergent": 0,
-        "seconds": 1567.68,
+        "seconds": 2347.49,
         "n_draws": 16000,
         "n_max_treedepth": 0,
         "init": "pathfinder",
         "n_fits": 2,
-        "n_fits_failed": 1,
+        "n_fits_failed": 0,
         "max_divergent_share": 0,
-        "rank_seconds": 80.9199999999996,
-        "stan_seconds_max": 838.41
+        "rank_seconds": 17.84,
+        "stan_seconds_max": 1176.06
       },
       "stack": [
         {
           "set": 1,
-          "label": "tv 0.8/2/0.5; video 0.8/2/2; social 0.2/1/2; retarget 0.5/0.5/2; search_generic 0.2/0.5/2; search_brand 0.2/2/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.0610082653451498,
-          "weight": 4.4212061114511e-05,
-          "rhat_max": 1.02551999998398,
-          "ess_bulk_min": 259.238683725132,
+          "label": "tv 0.8/1/1; video 0.2/0.5/0.5; social 0.5/2/0.5; retarget 0.2/2/2; search_generic 0.2/1/0.5; search_brand 0.5/2/1",
+          "heldout_rmse": 0.0675193049564469,
+          "weight": 3.35245114535618e-09,
+          "rhat_max": 1.00483219523533,
+          "ess_bulk_min": 571.211709203356,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 635.25,
-          "failed": true
+          "seconds": 1176.06,
+          "failed": false
         },
         {
           "set": 2,
-          "label": "tv 0.8/2/0.5; video 0.8/2/2; social 0.2/1/2; retarget 0.5/0.5/1; search_generic 0.2/0.5/2; search_brand 0.2/2/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.0610082653456719,
-          "weight": 0.999955787938886,
-          "rhat_max": 1.00321692642228,
-          "ess_bulk_min": 468.317711865878,
+          "label": "tv 0.8/0.5/1; video 0.2/0.5/0.5; social 0.5/2/0.5; retarget 0.2/2/2; search_generic 0.2/1/0.5; search_brand 0.5/2/1",
+          "heldout_rmse": 0.0675193049587167,
+          "weight": 0.999999996647549,
+          "rhat_max": 1.00838711504116,
+          "ess_bulk_min": 533.603053110532,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 838.41,
+          "seconds": 1140.09,
           "failed": false
         }
       ],
@@ -399,14 +417,20 @@
         "social": "spend_social",
         "retarget": "spend_retarget",
         "search_generic": "spend_search_generic",
-        "search_brand": "spend_search_brand",
-        "affiliate": "clicks_affiliate"
+        "search_brand": "spend_search_brand"
       },
       "commission": {
         "affiliate": {
           "rate": 0.069999999687005,
           "attributed_sales": 697193578.403116,
           "source": "export: spend / attributed sales (attributed conversions x sales / orders), fit window"
+        }
+      },
+      "prior_only": {
+        "channels": ["affiliate"],
+        "note": "prior only: exposure follows demand, not identified",
+        "reference_cost": {
+          "affiliate": 17516127.5762548
         }
       }
     },
@@ -417,43 +441,43 @@
       "failed": false,
       "error": null,
       "diag": {
-        "rhat_max": 1.01671706111431,
-        "ess_bulk_min": 357.326741846192,
-        "n_divergent": 0,
-        "seconds": 1686.91,
+        "rhat_max": 1.00513793313553,
+        "ess_bulk_min": 518.975760182002,
+        "n_divergent": 1,
+        "seconds": 2297.7,
         "n_draws": 16000,
-        "n_max_treedepth": 5,
+        "n_max_treedepth": 0,
         "init": "pathfinder",
         "n_fits": 2,
-        "n_fits_failed": 2,
-        "max_divergent_share": 0,
-        "rank_seconds": 69.2799999999997,
-        "stan_seconds_max": 806.7
+        "n_fits_failed": 0,
+        "max_divergent_share": 0.000125,
+        "rank_seconds": 16.4400000000001,
+        "stan_seconds_max": 1146.78
       },
       "stack": [
         {
           "set": 1,
-          "label": "tv 0.8/2/2; video 0.8/2/2; social 0.2/2/2; retarget 0.5/0.5/2; search_generic 0.8/2/2; search_brand 0.2/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.061239965998703,
-          "weight": 0.976871109480494,
-          "rhat_max": 1.0046370067526,
-          "ess_bulk_min": 357.326741846192,
+          "label": "tv 0.8/0.5/1; video 0.5/1/0.5; social 0.5/2/0.5; retarget 0.5/2/1; search_generic 0.2/2/2; search_brand 0.5/2/2",
+          "heldout_rmse": 0.0677603920888274,
+          "weight": 0.999736109167838,
+          "rhat_max": 1.00507703410681,
+          "ess_bulk_min": 672.574415888025,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 806.7,
-          "failed": true
+          "seconds": 1146.78,
+          "failed": false
         },
         {
           "set": 2,
-          "label": "tv 0.8/2/0.5; video 0.8/2/2; social 0.2/2/2; retarget 0.5/0.5/2; search_generic 0.8/2/2; search_brand 0.2/1/2; affiliate 0.2/2/2",
-          "heldout_rmse": 0.0612399681244717,
-          "weight": 0.0231288905195057,
-          "rhat_max": 1.01671706111431,
-          "ess_bulk_min": 377.108460201531,
-          "n_divergent": 0,
+          "label": "tv 0.8/0.5/2; video 0.5/1/0.5; social 0.5/2/0.5; retarget 0.5/2/1; search_generic 0.2/2/2; search_brand 0.5/2/2",
+          "heldout_rmse": 0.0677603920919857,
+          "weight": 0.000263890832162272,
+          "rhat_max": 1.00513793313553,
+          "ess_bulk_min": 518.975760182002,
+          "n_divergent": 1,
           "n_draws": 8000,
-          "seconds": 797.349999999999,
-          "failed": true
+          "seconds": 1120.53,
+          "failed": false
         }
       ],
       "dropped_channels": [],
@@ -463,14 +487,20 @@
         "social": "spend_social",
         "retarget": "spend_retarget",
         "search_generic": "spend_search_generic",
-        "search_brand": "spend_search_brand",
-        "affiliate": "clicks_affiliate"
+        "search_brand": "spend_search_brand"
       },
       "commission": {
         "affiliate": {
           "rate": 0.069999999687005,
           "attributed_sales": 697193578.403116,
           "source": "export: spend / attributed sales (attributed conversions x sales / orders), fit window"
+        }
+      },
+      "prior_only": {
+        "channels": ["affiliate"],
+        "note": "prior only: exposure follows demand, not identified",
+        "reference_cost": {
+          "affiliate": 17516127.5762548
         }
       }
     },
@@ -481,43 +511,43 @@
       "failed": false,
       "error": null,
       "diag": {
-        "rhat_max": 1.01303675758311,
-        "ess_bulk_min": 565.880365058711,
+        "rhat_max": 1.01351558888476,
+        "ess_bulk_min": 289.134199403802,
         "n_divergent": 0,
-        "seconds": 1722.07,
+        "seconds": 2254.39,
         "n_draws": 16000,
         "n_max_treedepth": 0,
         "init": "pathfinder",
         "n_fits": 2,
-        "n_fits_failed": 1,
+        "n_fits_failed": 2,
         "max_divergent_share": 0,
-        "rank_seconds": 42.9899999999998,
-        "stan_seconds_max": 891.110000000001
+        "rank_seconds": 10.3600000000006,
+        "stan_seconds_max": 1137.37
       },
       "stack": [
         {
           "set": 1,
-          "label": "tv 0.8/1/0.5; video 0.8/1/2; social 0.8/2/2; search_brand 0.8/2/1; affiliate 0.2/2/2",
-          "heldout_rmse": 0.0614057570460691,
-          "weight": 0.00107455456602737,
-          "rhat_max": 1.01303675758311,
-          "ess_bulk_min": 565.880365058711,
+          "label": "tv 0.8/0.5/2; video 0.5/0.5/0.5; social 0.5/2/0.5; search_brand 0.8/2/2",
+          "heldout_rmse": 0.0681278182184809,
+          "weight": 0.999953880540433,
+          "rhat_max": 1.0082361763808,
+          "ess_bulk_min": 367.987132462234,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 776.219999999999,
+          "seconds": 1094.93,
           "failed": true
         },
         {
           "set": 2,
-          "label": "tv 0.8/0.5/0.5; video 0.8/1/2; social 0.8/2/2; search_brand 0.8/2/1; affiliate 0.2/2/2",
-          "heldout_rmse": 0.0614057570470262,
-          "weight": 0.998925445433973,
-          "rhat_max": 1.00667264867641,
-          "ess_bulk_min": 756.642261479893,
+          "label": "tv 0.8/1/2; video 0.5/0.5/0.5; social 0.5/2/0.5; search_brand 0.8/2/2",
+          "heldout_rmse": 0.0681278182764701,
+          "weight": 4.61194595671177e-05,
+          "rhat_max": 1.01351558888476,
+          "ess_bulk_min": 289.134199403802,
           "n_divergent": 0,
           "n_draws": 8000,
-          "seconds": 891.110000000001,
-          "failed": false
+          "seconds": 1137.37,
+          "failed": true
         }
       ],
       "dropped_channels": ["retarget", "search_generic"],
@@ -525,14 +555,20 @@
         "tv": "spend_tv",
         "video": "spend_video",
         "social": "spend_social",
-        "search_brand": "spend_search_brand",
-        "affiliate": "clicks_affiliate"
+        "search_brand": "spend_search_brand"
       },
       "commission": {
         "affiliate": {
           "rate": 0.069999999687005,
           "attributed_sales": 697193578.403116,
           "source": "export: spend / attributed sales (attributed conversions x sales / orders), fit window"
+        }
+      },
+      "prior_only": {
+        "channels": ["affiliate"],
+        "note": "prior only: exposure follows demand, not identified",
+        "reference_cost": {
+          "affiliate": 17516127.5762548
         }
       }
     }
@@ -583,11 +619,22 @@
       "pre_warmup": 150,
       "n_sets": 2
     },
+    "fit_refit": {
+      "warmup": 1000,
+      "sampling": 2000,
+      "pre_warmup": 150,
+      "n_sets": 2
+    },
+    "prior_fit": {
+      "warmup": 300,
+      "sampling": 250,
+      "pre_warmup": 100
+    },
     "time_limit": 7200,
     "chains": 4,
     "controls": ["brand_queries", "pmc_demand"],
-    "exposure": "clicks_affiliate",
+    "prior_only": ["affiliate"],
     "smoke": false
   },
-  "notes": ["M1 to M4 take affiliate by its spend; M5 and M6 by its clicks, its cost being the export's commission rate times the sales the platform attributes to it (ruling R72)", "M6's test cells stay in its likelihood while the experiment prior also informs them (ruling R67): its intervals are optimistic", "T3's observed spend changed is 18 to 22% below E4's, so its prior iROAS runs about 1.2x the E4-based value (carries; not corrected with truth)"]
+  "notes": ["M1 to M4 take affiliate by its spend; in M5 and M6 affiliate is prior only (ruling R73): out of the sales and brand queries equations, its iROAS keeps the lognormal(0, 1) prior with no data update, and its response is linear in its cost (the export's commission rate times the sales the platform attributes to it), counted as a change against the reference year, never as a level", "affiliate's average sales sit in the M5 and M6 base, so the decomposition shows no affiliate level (not separable)", "the clicks-exposure results of ruling R72 (commit b7c34f3) are kept in results/mmm/variant_affiliate_clicks.json", "M5, M6, M5 careless and the arms use 1000 warmup iterations (ruling R74); M3 and M4 keep 500", "M6's test cells stay in its likelihood while the experiment prior also informs them (ruling R67): its intervals are optimistic", "T3's observed spend changed is 18 to 22% below E4's, so its prior iROAS runs about 1.2x the E4-based value (carries; not corrected with truth)"]
 }
