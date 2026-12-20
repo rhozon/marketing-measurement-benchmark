@@ -350,3 +350,20 @@ test_that("test_stacking_works_when_a_fit_lost_a_chain", {
   d <- stack_draws(list(data.frame(a = 1:4000), data.frame(a = -(1:3000))), c(0.3, 0.7), seed = 1)
   expect_equal(nrow(d), 3000L)
 })
+
+test_that("test_prior_fit_ignores_the_data_and_prior_check_reports_coverage", {
+  skip_if_no_cmdstan()
+  of <- own_form()
+  pc <- prior_check(of$fit, of$sim$panel, n_draws = 200, seed = 5, chains = 4, warmup = 200, sampling = 250,
+                    pre_warmup = 100)
+  expect_equal(pc$ppc$level, c(0.5, 0.9))
+  expect_true(all(pc$ppc$inside >= 0 & pc$ppc$inside <= 1))
+  expect_s3_class(pc$plot, "ggplot")
+  expect_equal(nrow(pc$diag), 1)
+  # likelihood off (data flag): iROAS keeps its lognormal(0, 1) prior, away from the data's values
+  for (ch in of$fit$channels) {
+    l <- log(pc$fit$draws[[sprintf("iroas[%d]", match(ch, pc$fit$channels))]])
+    expect_lt(abs(mean(l)), 0.15)
+    expect_lt(abs(stats::sd(l) - 1), 0.15)
+  }
+})

@@ -133,3 +133,20 @@ test_that("test_plan_multipliers_read_nominal_plans_at_the_bought_channels_growt
   expect_equal(k[["search_brand"]], 1.15)       # nominal: the median of the bought channels, not 5
   expect_error(plan_multipliers(bf$fit, now[1:2]), "lacks channels")
 })
+
+test_that("test_optimizer_keeps_prior_only_channel_and_its_budget", {
+  # ruling R73: affiliate is out of the model's equations but in the plan, with a linear prior term
+  panel <- affiliate_panel()
+  fit <- fake_fit(panel, spec = mmm_spec(hier = TRUE, prior_only = "affiliate"))
+  now <- c(tv = 1.2e7, social = 6e6, affiliate = 4e6)
+  out <- optimize_budget(fit, now, sum(now), n_draws = 100)
+  expect_equal(out$channel, names(now))
+  expect_equal(sum(out$spend), sum(now), tolerance = 1e-6)
+  expect_true(all(out$spend >= 0.7 * now - 1e-3 & out$spend <= 1.3 * now + 1e-3))
+  slow <- optimize_budget(fit, now, sum(now), n_draws = 100, engine = "reference")
+  expect_lt(max(abs(out$spend - slow$spend)) / sum(now), 0.01)
+  expect_error(optimize_budget(fit, now[1:2], sum(now[1:2]), n_draws = 50), "every channel")
+  k <- plan_multipliers(fit, now)
+  expect_named(k, c("tv", "social", "affiliate"))
+  expect_equal(k[["affiliate"]], stats::median(k[c("tv", "social")]))    # nominal plan (R26)
+})

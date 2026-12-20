@@ -1,6 +1,6 @@
 # Task 11 pipeline on world-v1 scenario a: MMM M1 to M6 (careful marts), M5 on the careless
-# marts and on marts built with each classification arm; validation (posterior predictive
-# check, LOO, simulation-based calibration); forecasts F1 and F2; budget plans O1 to O5
+# marts and on marts built with each classification arm; validation (prior and posterior
+# predictive checks, LOO, simulation-based calibration); forecasts F1 and F2; budget plans O1 to O5
 # evaluated in the world, regret against E6; value of information of candidate geo tests and
 # the check in the world of four of them; regional reach and the cost of min_reach; sales
 # decomposition; the plan proposal.
@@ -25,8 +25,9 @@
 #   ../results/truth/world-v1/E1 to E7.json  read only to score estimates and plans
 #   ../public/pop_uf.csv, uf_adjacency.csv   regions; neighbours (tv buffer)
 # Writes:
-#   ../results/mmm: estimates.json, curves.json, scores.json, validation.json, sbc.json,
-#                   decomp.json, response_curves.json, meta.json
+#   ../results/mmm: estimates.json, curves.json, scores.json, coverage.json, validation.json,
+#                   sbc.json, decomp.json, response_curves.json, meta.json, ppc_prior_<M>.png and
+#                   ppc_posterior_<M>.png (M3 to M6)
 #   ../results/budget: plans.json, truth_eval.json, metrics.json, evsi.json, checkin.json,
 #                      reach.json, proposal.json
 #   ../results/forecast: forecasts.json, scores.json
@@ -52,10 +53,13 @@ if (!startsWith(tolower(store), tolower(normalizePath(MIX_DATA, winslash = "/", 
 
 FIT <- if (SMOKE) list(warmup = 100, sampling = 100, pre_warmup = 50, n_sets = 1L) else
   list(warmup = 500, sampling = 2000, pre_warmup = 150, n_sets = N_SETS)
+FIT_REFIT <- if (SMOKE) FIT else utils::modifyList(FIT, list(warmup = 1000))   # M5, M6 and arms (ruling R74)
+PRIOR_FIT <- if (SMOKE) list(warmup = 100, sampling = 100, pre_warmup = 50) else
+  list(warmup = 300, sampling = 250, pre_warmup = 100)                       # prior predictive fits
 TIME_LIMIT <- 2 * 60 * 60                       # seconds per Stan fit (ruling R69)
 CHAINS <- 4                                     # at most 4 chains at a time (shared laptop)
 CONTROLS <- c("brand_queries", "pmc_demand")
-EXPOSURE <- c(affiliate = "clicks_affiliate")   # ruling R72, M5 and M6 only
+PRIOR_ONLY <- "affiliate"                       # ruling R73, M5 and M6 only (R72's clicks: a variant)
 E1_WINDOW <- c("2024-01-01", "2024-12-30")
 GRID <- seq(0, 2, by = 0.2)                     # E3's multipliers
 N_DRAWS_PLAN <- if (SMOKE) 60 else 400          # draws of the optimizers and of EVSI
@@ -187,14 +191,62 @@ fit_stan <- function(panel, spec, seed) {
                sampling = FIT$sampling, pre_warmup = FIT$pre_warmup, n_sets = FIT$n_sets, time_limit = TIME_LIMIT)
 }
 
+# M5, M6 and the arms with the longer warmup of ruling R74 (other settings as fit_stan); a fit
+# that still breaks the strict rule keeps its flag and is not refitted again
+fit_stan_refit <- function(panel, spec, seed) {
+  fit_mmm_safe(panel, spec, seed = seed, chains = CHAINS, parallel_chains = CHAINS, warmup = FIT_REFIT$warmup,
+               sampling = FIT_REFIT$sampling, pre_warmup = FIT_REFIT$pre_warmup, n_sets = FIT_REFIT$n_sets,
+               time_limit = TIME_LIMIT)
+}
+
+# M3 at a rolling origin (ruling R79): the fit window ends at `fit_end`
+fit_stan_at <- function(panel, spec, seed, fit_end) {
+  fit_mmm_safe(panel, spec, seed = seed, chains = CHAINS, parallel_chains = CHAINS, warmup = FIT$warmup,
+               sampling = FIT$sampling, pre_warmup = FIT$pre_warmup, n_sets = FIT$n_sets, time_limit = TIME_LIMIT,
+               fit_end = fit_end)
+}
+
+# Robyn and nevergrad seeded (ruling R76: the seed as an integer, see fit_robyn)
 fit_m2 <- function(panel) {
   t0 <- proc.time()[["elapsed"]]
-  tryCatch(fit_robyn(panel, iterations = ROBYN$iterations, trials = ROBYN$trials, cores = CHAINS, seed = 1,
+  tryCatch(fit_robyn(panel, iterations = ROBYN$iterations, trials = ROBYN$trials, cores = CHAINS, seed = 1L,
                      python = dirname(dirname(PYTHON))),
            error = function(e) mmm_failed(NULL, e, panel_channels(panel), proc.time()[["elapsed"]] - t0, "M2"))
 }
 
-spec_m5 <- function() mmm_spec(hier = TRUE, controls = CONTROLS, exposure = EXPOSURE)
+spec_m5 <- function() mmm_spec(hier = TRUE, controls = CONTROLS, prior_only = PRIOR_ONLY)
+
+# Prior predictive check of a careful fit (spec 4.3): its heaviest shape set, likelihood off
+prior_check_of <- function(fit, panel, seed) {
+  out <- tryCatch(prior_check(fit, panel, n_draws = 400, seed = seed, chains = CHAINS, warmup = PRIOR_FIT$warmup,
+                              sampling = PRIOR_FIT$sampling, pre_warmup = PRIOR_FIT$pre_warmup,
+                              time_limit = TIME_LIMIT),
+                  error = function(e) list(plot = NULL, ppc = NULL, diag = NULL, error = conditionMessage(e)))
+  out$fit <- NULL
+  out
+}
+
+save_plot <- function(plot, name) {
+  path <- file.path(RESULTS, "mmm", name)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  ggplot2::ggsave(path, plot, width = 9, height = 4.5, dpi = 120)
+  path
+}
+
+# E1 and E2 coverage of the truth by method, arm, estimand and horizon, with and without
+# affiliate (ruling R73: affiliate is prior only in M5 and M6); rows with an NA estimate are left out
+coverage_table <- function(scores) {
+  s <- as.data.frame(scores[scores$estimand %in% c("E1", "E2") & !is.na(scores$covered), ])
+  one <- function(d, set) {
+    key <- paste(d$method, d$arm, d$estimand, d$horizon, sep = "|")
+    do.call(rbind, lapply(split(d, key), function(x) {
+      tibble::tibble(method = x$method[1], arm = x$arm[1], estimand = x$estimand[1], horizon = x$horizon[1],
+                     channels = set, n = nrow(x), covered = sum(x$covered), coverage = mean(x$covered))
+    }))
+  }
+  out <- rbind(one(s, "with affiliate"), one(s[s$channel != "affiliate", ], "without affiliate"))
+  out[order(out$method, out$arm, out$estimand, out$horizon, out$channels), ]
+}
 
 # E1 (fit window 2024), E2, and for hierarchical Stan fits the model's iROAS over each 2024
 # test's cells (E4 analogue, ruling R67), with the data arm.
@@ -203,10 +255,17 @@ fit_estimates <- function(fit, panel, arm, tests) {
   if (identical(fit$type, "stan") && isTRUE(fit$meta$hier)) {
     rows <- c(rows, lapply(tests, function(t) {
       v <- mmm_cell_iroas(fit, panel, t)
+      note <- attr(v, "note")
+      if (all(is.na(v))) {             # cells under MIN_SPEND: NA with the note "spend too small"
+        return(tibble::tibble(method = fit$method, estimand = "E4", channel = t$channel, test_id = t$test_id,
+                              value = NA_real_, lo = NA_real_, hi = NA_real_, note = note))
+      }
       q <- stats::quantile(v, c(0.025, 0.975), names = FALSE)
       tibble::tibble(method = fit$method, estimand = "E4", channel = t$channel, test_id = t$test_id,
                      value = mean(v), lo = q[1], hi = q[2],
-                     note = "model iROAS over the test's cells: lift between its arms over the observed spend changed (R67)")
+                     note = if (is.null(note)) {
+                       "model iROAS over the test's cells: lift between its arms over the observed spend changed (R67)"
+                     } else note)
     }))
   }
   out <- do.call(rbind, rows)
@@ -270,6 +329,10 @@ fit_meta <- function(fit, arm) {
     base$dropped_channels <- fit$meta$dropped
     base$drivers <- as.list(fit$meta$driver)
     base$commission <- fit$meta$commission
+    if (!is.null(fit$meta$prior_only)) {
+      base$prior_only <- list(channels = I(fit$meta$prior_only$channels), note = fit$meta$prior_only$note,
+                              reference_cost = as.list(fit$meta$prior_only$ref_total))
+    }
   }
   if (identical(fit$type, "robyn")) base$robyn <- list(selected = fit$selected, n_models = fit$n_models,
                                                        n_front = fit$n_front, check = fit$check)
@@ -381,10 +444,18 @@ score_forecast <- function(fc, actual, train) {
   }))
 }
 
-rolling_origins <- function(panel) {
+# Base forecasts from each 2024 origin, 13 weeks ahead, with M3 fitted at the origin (ruling
+# R79; model "M3", its reference year's buying repeated); scored on observed national sales.
+rolling_origins <- function(panel, m3_fits) {
   nat <- national_sales_by_week(panel)
-  do.call(rbind, lapply(FORECAST_ORIGINS, function(o) {
+  do.call(rbind, lapply(m3_fits, function(x) {
+    o <- x$origin
     fc <- forecast_base(panel, h = 13, fit_end = o)
+    if (identical(x$fit$type, "stan")) {
+      m3 <- forecast_plan(x$fit, numeric(), panel, h = 13, n_draws = 1000)
+      m3$model <- "M3"
+      fc <- rbind(fc, m3)
+    }
     s <- score_forecast(fc, nat, nat$sales[nat$week <= as.Date(o)])
     s$origin <- o
     s
@@ -433,21 +504,21 @@ c(
                                       file.path(WORLD, "_oracle", "oracle_channel_mapping.csv"), marts_file)),
 
   # fits on the careful marts (M5 first: the wall-time re-projection, ruling R69)
-  tar_target(fit_M5, fit_stan(panel, spec_m5(), seed = 1005)),
-  tar_target(fit_M6, fit_stan(panel, mmm_spec(hier = TRUE, controls = CONTROLS, roi_prior = priors, exposure = EXPOSURE),
-                              seed = 1006)),
+  tar_target(fit_M5, fit_stan_refit(panel, spec_m5(), seed = 1005)),
+  tar_target(fit_M6, fit_stan_refit(panel, mmm_spec(hier = TRUE, controls = CONTROLS, roi_prior = priors,
+                                                    prior_only = PRIOR_ONLY), seed = 1006)),
   tar_target(fit_M1, fit_loglog(panel)),
   tar_target(fit_M3, fit_stan(panel, mmm_spec(), seed = 1003)),
   tar_target(fit_M4, fit_stan(panel, mmm_spec(hier = TRUE), seed = 1004)),
   tar_target(fit_M2, fit_m2(panel)),
   # M5 on the careless marts and on each classification arm's marts
-  tar_target(fit_M5_careless, fit_stan(panel_careless, spec_m5(), seed = 1105)),
+  tar_target(fit_M5_careless, fit_stan_refit(panel_careless, spec_m5(), seed = 1105)),
   tar_target(arm, ARMS),
   tar_target(arm_mart, build_arm_mart(arm, file.path(REPO, "results", "classify", sprintf("mapping_%s.csv", arm))),
              pattern = map(arm), format = "file", iteration = "list"),
   tar_target(fit_M5_arm, {
     p <- read_mart(arm_mart)
-    f <- fit_stan(p, spec_m5(), seed = 1205)
+    f <- fit_stan_refit(p, spec_m5(), seed = 1205)
     list(arm = arm, fit = f, est = fit_estimates(f, p, arm, list()), meta = fit_meta(f, arm),
          validation = validation_rows(f, arm))
   }, pattern = map(arm, arm_mart), iteration = "list"),
@@ -475,6 +546,12 @@ c(
   tar_target(estimates_json, write_out(estimates, "mmm", "estimates.json"), format = "file"),
   tar_target(curves_json, write_out(curves, "mmm", "curves.json"), format = "file"),
   tar_target(scores_json, write_out(scores, "mmm", "scores.json"), format = "file"),
+  tar_target(coverage, coverage_table(scores)),
+  tar_target(coverage_json, write_out(list(coverage = coverage,
+                                           note = paste("share of E1 and E2 intervals (95%) covering the truth, with and",
+                                                        "without affiliate, whose M5 and M6 rows are its lognormal(0, 1)",
+                                                        "prior (ruling R73); NA estimates left out")),
+                                      "mmm", "coverage.json"), format = "file"),
 
   # validation
   tar_target(validation, c(lapply(list(M3 = fit_M3, M4 = fit_M4, M5 = fit_M5, M6 = fit_M6), validation_rows,
@@ -483,8 +560,30 @@ c(
                            by_arm(fit_M5_arm, "validation"))),
   tar_target(ppc_plots, lapply(list(M3 = fit_M3, M4 = fit_M4, M5 = fit_M5, M6 = fit_M6),
                                function(f) validate_fit(f)$ppc_plot)),
-  tar_target(validation_json, write_out(lapply(validation, function(v) v[c("method", "arm", "ppc", "loo", "diag")]),
-                                        "mmm", "validation.json"), format = "file"),
+  tar_target(prior_M3, prior_check_of(fit_M3, panel, seed = 2003)),
+  tar_target(prior_M4, prior_check_of(fit_M4, panel, seed = 2004)),
+  tar_target(prior_M5, prior_check_of(fit_M5, panel, seed = 2005)),
+  tar_target(prior_M6, prior_check_of(fit_M6, panel, seed = 2006)),
+  tar_target(validation_json, {
+    pri <- list(M3 = prior_M3, M4 = prior_M4, M5 = prior_M5, M6 = prior_M6)
+    out <- lapply(names(validation), function(nm) {
+      v <- validation[[nm]][c("method", "arm", "ppc", "loo", "diag")]
+      if (nm %in% names(pri)) {
+        v$prior_ppc <- pri[[nm]]$ppc
+        v$prior_diag <- if (is.null(pri[[nm]]$diag)) pri[[nm]]$error else as.list(pri[[nm]]$diag[1, ])
+      }
+      v
+    })
+    write_out(stats::setNames(out, names(validation)), "mmm", "validation.json")
+  }, format = "file"),
+  tar_target(check_plots, {
+    pri <- list(M3 = prior_M3, M4 = prior_M4, M5 = prior_M5, M6 = prior_M6)
+    c(unlist(lapply(names(ppc_plots), function(nm) {
+      if (!is.null(ppc_plots[[nm]])) save_plot(ppc_plots[[nm]], sprintf("ppc_posterior_%s.png", nm))
+    })), unlist(lapply(names(pri), function(nm) {
+      if (!is.null(pri[[nm]]$plot)) save_plot(pri[[nm]]$plot, sprintf("ppc_prior_%s.png", nm))
+    })))
+  }, format = "file"),
   tar_target(sbc, {
     t0 <- proc.time()[["elapsed"]]
     res <- run_sbc(sbc_spec(), n_sims = SBC_SIMS, seed = 11)
@@ -500,9 +599,12 @@ c(
              by_arm(fit_M5_arm, "meta")),
     reuse_check = reuse_check, careless_dropped_weeks = attr(panel_careless, "dropped_weeks"),
     priors = priors[c("test_id", "channel", "mean", "sd", "start", "end", "scale", "spend_changed")],
-    settings = list(fit = FIT, time_limit = TIME_LIMIT, chains = CHAINS, controls = CONTROLS, exposure = EXPOSURE,
-                    smoke = SMOKE),
-    notes = c("M1 to M4 take affiliate by its spend; M5 and M6 by its clicks, its cost being the export's commission rate times the sales the platform attributes to it (ruling R72)",
+    settings = list(fit = FIT, fit_refit = FIT_REFIT, prior_fit = PRIOR_FIT, time_limit = TIME_LIMIT, chains = CHAINS,
+                    controls = CONTROLS, prior_only = I(PRIOR_ONLY), smoke = SMOKE),
+    notes = c("M1 to M4 take affiliate by its spend; in M5 and M6 affiliate is prior only (ruling R73): out of the sales and brand queries equations, its iROAS keeps the lognormal(0, 1) prior with no data update, and its response is linear in its cost (the export's commission rate times the sales the platform attributes to it), counted as a change against the reference year, never as a level",
+              "affiliate's average sales sit in the M5 and M6 base, so the decomposition shows no affiliate level (not separable)",
+              "the clicks-exposure results of ruling R72 (commit b7c34f3) are kept in results/mmm/variant_affiliate_clicks.json",
+              "M5, M6, M5 careless and the arms use 1000 warmup iterations (ruling R74); M3 and M4 keep 500",
               "M6's test cells stay in its likelihood while the experiment prior also informs them (ruling R67): its intervals are optimistic",
               "T3's observed spend changed is 18 to 22% below E4's, so its prior iROAS runs about 1.2x the E4-based value (carries; not corrected with truth)")),
     "mmm", "meta.json"), format = "file"),
@@ -638,7 +740,10 @@ c(
   # forecasts: F1 base (2025, h = 52, scored on observed 2025 sales) and F2 under plans (scored on E7)
   tar_target(current_model, k6 * reference_spend(ref_M6)),
   tar_target(forecast_f1, forecast_base(panel, h = 52, fit = ref_M6, plan = current_model, n_draws = 1000)),
-  tar_target(forecast_rolling, rolling_origins(panel)),
+  tar_target(origin, FORECAST_ORIGINS),
+  tar_target(fit_M3_origin, list(origin = origin, fit = fit_stan_at(panel, mmm_spec(), seed = 1303, fit_end = origin)),
+             pattern = map(origin), iteration = "list"),
+  tar_target(forecast_rolling, rolling_origins(panel, fit_M3_origin)),
   tar_target(e7_extra, {
     pf <- write_out(list(world = "world-v1", year = 2025L,
                          plans = list(plan_entry("O1", plan_O1), plan_entry("O2", plan_O2), plan_entry("O3", plan_O3),
@@ -663,17 +768,15 @@ c(
   tar_target(forecast_scores_json, {
     nat <- national_sales_by_week(panel)
     train <- nat$sales[nat$week <= as.Date(FIT_END)]
-    f2 <- do.call(rbind, lapply(split(forecast_f2, forecast_f2$plan), function(x) {
-      tibble::tibble(plan = x$plan[1], mape_vs_e7 = mean(abs(x$mean - x$e7) / x$e7),
-                     coverage80_e7 = interval_coverage(x$e7, x$lo80, x$hi80),
-                     coverage95_e7 = interval_coverage(x$e7, x$lo95, x$hi95),
-                     total_forecast = sum(x$mean), total_e7 = sum(x$e7))
-    }))
+    f2 <- plan_forecast_scores(forecast_f2, train)
     write_out(list(f1_2025 = score_forecast(forecast_f1, nat, train), f1_rolling_2024 = forecast_rolling, f2 = f2,
                    note = paste("F1 scored on observed 2025 national sales (MASE against the seasonal naive on the fit",
-                                "window, lag 52); F2 on E7, the expected sales of each plan (coverage of an expected",
-                                "value by a predictive interval runs high); M6 holds pmc_demand at last year's values",
-                                "(R71) and draws brand queries from their equation")),
+                                "window, lag 52); the 2024 rolling origins add M3 fitted at each origin, its reference",
+                                "year's buying repeated (R79); F2 on E7, the expected sales of each plan, with weekly",
+                                "MASE against E7 (R80; coverage of an expected value by a predictive interval runs",
+                                "high); M6 holds pmc_demand at last year's values (R71) and draws brand queries from",
+                                "their equation; affiliate enters M6's forecasts as its change against the reference",
+                                "year (R73)")),
               "forecast", "scores.json")
   }, format = "file"),
 

@@ -1,7 +1,8 @@
 # MMM outputs on fits whose draws are made up (helper-fake-fit.R): marginal
 # ROAS, curves, the sales decomposition, the experiment arms of ruling R67,
-# the roi_prior checks, the plan proposal; then the slow ones: SBC, the
-# affiliate exposure toy of ruling R72 and the acceptance check on world-v1.
+# the roi_prior checks, the plan proposal, the prior-only affiliate of ruling
+# R73 and the floor on cell iROAS; then the slow ones: SBC, Robyn's seed
+# (ruling R76) and the acceptance check on world-v1.
 
 test_that("test_mroas_na_on_zero_spend", {
   panel <- fake_panel(channels = c("tv", "social", "search_brand"), zero = "social")
@@ -212,6 +213,126 @@ test_that("test_failed_fit_gives_na_rows", {
   expect_true(isTRUE(bad$diag$failed))
 })
 
+# ---------------------------------------------------------------- prior-only affiliate (ruling R73)
+
+PO_NOTE <- "prior only: exposure follows demand, not identified"
+po_spec <- function(...) mmm_spec(hier = TRUE, controls = c("brand_queries", "pmc_demand"), prior_only = "affiliate", ...)
+
+test_that("test_prior_only_channel_leaves_the_likelihood", {
+  panel <- affiliate_panel()
+  dat <- mmm_data(panel, po_spec(), fit_end = max(panel$week))
+  expect_equal(dat$meta$channels, c("tv", "social"))
+  expect_equal(dat$stan$C, 2L)
+  expect_equal(dat$meta$channels[dat$meta$med$channels], c("tv", "social"))   # nor in brand queries' equation
+  po <- dat$meta$prior_only
+  expect_equal(po$channels, "affiliate")
+  expect_equal(po$note, PO_NOTE)
+  # its reference cost is the commission rate times attributed sales (cost_wide), not the exported spend
+  weeks <- dat$meta$weeks
+  T <- length(weeks)
+  cost <- channel_cost(dat$meta, "affiliate", panel, weeks)
+  expect_equal(po$ref_total[["affiliate"]], sum(cost[, (T - 51):T]), tolerance = 1e-12)
+  spend <- wide(panel, "spend_affiliate", dat$meta$ufs, weeks)
+  expect_gt(abs(po$ref_total[["affiliate"]] / sum(spend[, (T - 51):T]) - 1), 1e-3)
+  expect_equal(dim(po$ref_wide$affiliate), c(length(dat$meta$ufs), 52L))
+  expect_error(mmm_spec(hier = TRUE, prior_only = "affiliate", exposure = c(affiliate = "clicks_affiliate")),
+               "prior only")
+  expect_error(mmm_spec(hier = TRUE, prior_only = "affiliate",
+                        roi_prior = tibble::tibble(channel = "affiliate", mean = 1, sd = 1)), "prior only")
+  expect_error(mmm_data(panel, mmm_spec(hier = TRUE, prior_only = "radio"), fit_end = max(panel$week)), "radio")
+})
+
+test_that("test_prior_only_iroas_reproduces_its_prior_with_its_note", {
+  panel <- affiliate_panel()
+  fit <- fake_fit(panel, spec = po_spec(), n_draws = 4000)
+  v <- prior_iroas(fit, "affiliate")
+  expect_length(v, 4000)
+  expect_lt(abs(mean(log(v))), 0.05)                       # lognormal(0, 1), no data update
+  expect_lt(abs(stats::sd(log(v)) - 1), 0.05)
+  expect_gt(stats::ks.test(log(v), "pnorm")$p.value, 0.01)
+  window <- c("2024-01-01", "2024-12-30")
+  i <- mmm_iroas(fit, panel, window)
+  a <- i[i$channel == "affiliate", ]
+  expect_equal(a$value, mean(v))
+  expect_equal(c(a$lo, a$hi), stats::quantile(v, c(0.025, 0.975), names = FALSE))
+  expect_equal(a$note, PO_NOTE)
+  expect_false(any(i$note[i$channel != "affiliate"] == PO_NOTE, na.rm = TRUE))
+  m <- mmm_mroas(fit, panel, window = window)
+  b <- m[m$channel == "affiliate", ]
+  expect_equal(b$value, mean(v))                           # linear: the marginal return is the average
+  expect_equal(b$note, PO_NOTE)
+  # its draws do not depend on the data
+  other <- affiliate_panel(seed = 9)
+  expect_equal(prior_iroas(fake_fit(other, spec = po_spec(), n_draws = 4000), "affiliate"), v)
+})
+
+test_that("test_prior_only_response_is_linear_in_its_cost", {
+  panel <- affiliate_panel()
+  fit <- fake_fit(panel, spec = po_spec(), n_draws = 300)
+  sub <- thin_fit(fit, 100)
+  v <- prior_iroas(sub, "affiliate")
+  ref <- reference_spend(sub)
+  expect_named(ref, c("tv", "social", "affiliate"))
+  r0 <- mmm_response(sub, ref)
+  for (d in c(-2e6, 1e6, 5e6)) {
+    r1 <- mmm_response(sub, replace(ref, "affiliate", ref[["affiliate"]] + d))
+    expect_equal(as.vector(r1 - r0), d * v, tolerance = 1e-10)
+  }
+  # the fast kernel gives the same values; its gradient in affiliate is the reference cost times iROAS
+  K <- response_kernel(sub)
+  expect_equal(K$ref_total, ref)
+  for (mult in list(c(tv = 1, social = 1, affiliate = 1), c(tv = 0.8, social = 1.2, affiliate = 1.3))) {
+    expect_equal(kernel_value(K, mult), as.vector(mmm_response(sub, mult * ref)), tolerance = 1e-8)
+  }
+  G <- kernel_grad(K, c(tv = 0.9, social = 1.1, affiliate = 0.7))
+  expect_equal(unname(G[, "affiliate"]), ref[["affiliate"]] * v, tolerance = 1e-12)
+  # E3: the window's cost times the multiplier times iROAS
+  cv <- mmm_curve(fit, panel, grid = c(0, 0.5, 1, 2))
+  a <- cv[cv$channel == "affiliate", ]
+  cost <- a$spend[a$mult == 1][1]
+  for (m in c(0, 0.5, 1, 2)) expect_equal(a$incr[a$mult == m], m * cost * prior_iroas(fit, "affiliate"))
+  # the response curves the app reads: a straight line through 0
+  rd <- mmm_response_draws(fit, n = 100, grid = c(0, 1, 2))
+  expect_equal(rd$curves$affiliate[, 1], numeric(100))
+  expect_equal(rd$curves$affiliate[, 3], 2 * rd$curves$affiliate[, 2], tolerance = 1e-10)
+})
+
+test_that("test_prior_only_channel_has_no_level_in_the_decomposition", {
+  panel <- affiliate_panel()
+  fit <- fake_fit(panel, spec = po_spec())
+  dd <- mmm_decomp_draws(fit, panel)
+  expect_named(dd$channels, c("tv", "social"))
+  expect_equal(dd$not_separable, c(affiliate = PO_NOTE))
+  dec <- mmm_decomp(fit, panel)
+  expect_false("affiliate" %in% dec$channel)
+  expect_equal(attr(dec, "not_separable"), dd$not_separable)
+})
+
+test_that("test_prior_only_cell_iroas_is_its_prior", {
+  panel <- affiliate_panel(ufs = c("AA", "BB", "CC", "DD"))
+  fit <- fake_fit(panel, spec = po_spec())
+  test <- list(test_id = "V_affiliate", channel = "affiliate", ufs = c("AA", "BB"), start = as.Date("2024-01-08"),
+               end = as.Date("2024-02-26"), scale = 0, applied = FALSE)
+  v <- mmm_cell_iroas(fit, panel, test)
+  expect_equal(as.vector(v), prior_iroas(fit, "affiliate"))
+  expect_equal(attr(v, "note"), PO_NOTE)
+})
+
+test_that("test_cell_iroas_na_below_min_spend", {
+  panel <- fake_panel(ufs = c("AA", "BB", "CC", "DD"))
+  test <- list(test_id = "VX", channel = "tv", ufs = c("AA", "BB"), start = as.Date("2024-01-08"),
+               end = as.Date("2024-02-26"), scale = 0, applied = FALSE)
+  cell <- panel$uf %in% test$ufs & panel$week >= test$start & panel$week <= test$end
+  expect_equal(sum(cell), 16)
+  for (per_cell in c(0, 50)) {                     # R$ 0 and R$ 800 in the test's 16 cells
+    p <- panel
+    p$spend_tv[cell] <- per_cell
+    v <- mmm_cell_iroas(fake_fit(p), p, test)
+    expect_true(all(is.na(v)) && !any(is.nan(v)))
+    expect_equal(attr(v, "note"), "spend too small")
+  }
+})
+
 # ---------------------------------------------------------------- slow
 
 test_that("test_sbc_ranks_uniform", {
@@ -220,55 +341,26 @@ test_that("test_sbc_ranks_uniform", {
   res <- run_sbc(sbc_spec(), n_sims = 100, seed = 11)
   p <- sbc_uniformity(res)
   expect_gt(nrow(p), 2)
-  expect_true(all(p$p_value > 0.01), info = paste(p$variable, signif(p$p_value, 3), collapse = "; "))
+  # ruling R7's threshold, as the pipeline: Bonferroni over the variables (ruling R81)
+  expect_true(all(p$p_value > 0.01 / nrow(p)), info = paste(p$variable, signif(p$p_value, 3), collapse = "; "))
 })
 
-# Toy of ruling R72: affiliate spend is 7% of the sales of members who clicked
-# through the portal, so it follows sales (here sales carry a demand shock the
-# base does not see); the clicks themselves are set by the portal and drive a
-# small true effect. Spend as the regressor over-credits affiliate; its
-# exposure (clicks) does not.
-sim_affiliate <- function(seed = 72, n_weeks = 156) {
-  set.seed(seed)
-  week <- seq(as.Date("2022-01-03"), by = 7, length.out = n_weeks)
-  years <- as.numeric(week - week[1]) / 365.25
-  shock <- as.numeric(stats::arima.sim(list(ar = 0.8), n_weeks, sd = 0.04))
-  base <- 5e7 * exp(0.10 * sin(2 * pi * years) + 0.05 * cos(2 * pi * years) + shock)
-  tv <- 7e5 * exp(0.5 * stats::rnorm(n_weeks)) * (stats::runif(n_weeks) > 0.2)
-  clicks <- 2e5 * exp(0.4 * stats::rnorm(n_weeks)) * (stats::runif(n_weeks) > 0.2)
-  hill <- function(x, kappa = 1, slope = 1) {
-    xt <- x / mean(x)
-    padded <- c(rep(mean(xt[1:13]), 8), xt)
-    w <- 0.5^(0:8)
-    w <- w / sum(w)
-    a <- vapply(seq_along(xt), function(t) sum(w * padded[8 + t - 0:8]), 0)
-    stats::plogis(slope * (log(a + 1e-9) - log(kappa)))
+test_that("test_robyn_selects_the_same_model_twice", {
+  skip_if_not(Sys.getenv("MIX_SLOW") == "1", "slow: set MIX_SLOW=1")
+  skip_if_not_installed("Robyn")
+  py <- file.path(Sys.getenv("USERPROFILE"), "venvs", "mix312")
+  skip_if_not(dir.exists(py), "no Python environment with nevergrad")
+  panel <- fake_panel(n_weeks = 156)
+  panel$promo_depth <- 0.1 * (as.integer(panel$week - min(panel$week)) %/% 7 %% 6 == 0)   # Robyn refuses a constant
+  run <- function() {
+    fit_robyn(panel, fit_end = max(panel$week), iterations = 60, trials = 1, cores = 2, seed = 7, python = py)
   }
-  c_tv <- 6 * mean(tv) * hill(tv)
-  c_aff <- 0.8e6 * hill(clicks)
-  sales <- base + c_tv + c_aff + 0.005 * mean(base) * stats::rt(n_weeks, df = 5)
-  attributed <- 0.25 * sales * (0.5 + 0.5 * clicks / mean(clicks))   # sales of members with a portal click
-  panel <- tibble::tibble(uf = "XX", week = week, spend_tv = tv, spend_affiliate = 0.07 * attributed,
-                          clicks_affiliate = clicks, platform_conv_affiliate = attributed / 650,
-                          orders = sales / 650, sales = sales, promo_depth = 0)
-  list(panel = panel, iroas = sum(c_aff) / sum(panel$spend_affiliate))
-}
-
-test_that("test_affiliate_exposure_does_not_over_credit", {
-  skip_if_no_cmdstan()
-  sim <- sim_affiliate()
-  shapes <- tibble::tibble(channel = c("tv", "affiliate"), decay = 0.5, kappa = 1, slope = 1)
-  fit_of <- function(spec) {
-    fit_mmm(sim$panel, spec, shapes = shapes, chains = 4, warmup = 300, sampling = 500, threads = 1,
-            seed = 9, fit_end = max(sim$panel$week))
-  }
-  window <- range(sim$panel$week)
-  by_spend <- mmm_iroas(fit_of(mmm_spec()), sim$panel, window)
-  by_clicks <- mmm_iroas(fit_of(mmm_spec(exposure = c(affiliate = "clicks_affiliate"))), sim$panel, window)
-  s <- by_spend$value[by_spend$channel == "affiliate"]
-  k <- by_clicks$value[by_clicks$channel == "affiliate"]
-  expect_gt(s, 1.5 * sim$iroas)
-  expect_lt(abs(k - sim$iroas), abs(s - sim$iroas))
+  a <- run()
+  b <- run()
+  # ruling R76: Robyn seeds numpy (nevergrad) only for an integer seed
+  expect_identical(names(a$models), names(b$models))
+  expect_identical(a$selected, b$selected)
+  expect_equal(a$models[[a$selected]]$coef, b$models[[b$selected]]$coef)
 })
 
 test_that("test_m6_covers_search_brand_e1_and_m1_does_not", {

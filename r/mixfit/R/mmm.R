@@ -26,6 +26,9 @@ DENSE_MAX_PARS <- 60L     # stage 2 uses a dense metric up to this many unconstr
 TRUTH_COLUMNS <- c("base_demand", "competitor_promo", "brand_memory", "channel_true", "expected_orders")
 TRUTH_PATTERN <- "^(true|truth)_|_(true|truth)$"
 
+# Note of every estimate of a prior-only channel (ruling R73).
+PRIOR_ONLY_NOTE <- "prior only: exposure follows demand, not identified"
+
 #' Specification of a Stan MMM.
 #'
 #' hier = FALSE fits the panel summed over UFs (M3); hier = TRUE fits UFs with
@@ -48,16 +51,35 @@ TRUTH_PATTERN <- "^(true|truth)_|_(true|truth)$"
 #' channel's media curve instead of its spend, such as
 #' c(affiliate = "clicks_affiliate"): a channel paid by sale, whose spend
 #' (commission x attributed sales) follows sales, enters through its exposure.
+#' `prior_only` (ruling R73) names channels kept out of the likelihood, the
+#' sales terms and the brand queries equation alike, because their exposure
+#' follows demand and the data cannot tell their effect from the base: such a
+#' channel's iROAS keeps the lognormal(0, 1) prior of every channel, with no
+#' data update, its response is linear in its cost (prior_only_term), and
+#' every estimate of it carries PRIOR_ONLY_NOTE.
 mmm_spec <- function(hier = FALSE, controls = character(), roi_prior = NULL, max_lag = 8L,
-                     exposure = character()) {
+                     exposure = character(), prior_only = character()) {
   if (!is.null(roi_prior)) roi_prior <- check_roi_prior(roi_prior)
   if (length(exposure) && (is.null(names(exposure)) || anyNA(names(exposure)) ||
                            anyDuplicated(names(exposure)) || any(!nzchar(names(exposure))))) {
     stop("exposure must be named by channel, once each")
   }
+  prior_only <- as.character(prior_only)
+  if (anyNA(prior_only) || anyDuplicated(prior_only) || any(!nzchar(prior_only))) {
+    stop("prior_only must name each channel once")
+  }
+  if (length(intersect(prior_only, names(exposure)))) {
+    stop("a prior only channel is out of the model's equations and takes no exposure: ",
+         paste(intersect(prior_only, names(exposure)), collapse = " "))
+  }
+  if (!is.null(roi_prior) && any(roi_prior$channel %in% prior_only)) {
+    stop("a prior only channel takes no experiment prior: ",
+         paste(intersect(roi_prior$channel, prior_only), collapse = " "))
+  }
   structure(list(hier = isTRUE(hier), controls = as.character(controls),
                  roi_prior = roi_prior, max_lag = as.integer(max_lag),
-                 exposure = stats::setNames(as.character(exposure), names(exposure))),
+                 exposure = stats::setNames(as.character(exposure), names(exposure)),
+                 prior_only = prior_only),
             class = "mmm_spec")
 }
 
@@ -153,7 +175,12 @@ wide <- function(d, v, ufs, weeks) {
 # channel's media curve is driven by meta$driver (its spend, or its
 # exposure column, ruling R72) over the UF's mean (meta$xnorm); xbar, the
 # UF weights in spend units, is the mean driver times the window's spend per
-# unit of driver, so that it sums to the channel's spend.
+# unit of driver, so that it sums to the channel's spend. A prior-only channel
+# (spec$prior_only, ruling R73) is left out of the model's equations and kept
+# in meta$prior_only: its commission rate (in meta$commission, its cost being
+# the rate times attributed sales, cost_wide) and its cost over the last 52
+# weeks of the fit window, the reference year of the response (ref_wide, U x
+# 52, and ref_total).
 mmm_data <- function(panel, spec, fit_end = FIT_END) {
   all_channels <- panel_channels(panel)
   d <- panel[panel$week <= as.Date(fit_end), ]
@@ -165,7 +192,12 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
   L <- spec$max_lag
   window_spend <- vapply(all_channels, function(ch) sum(d[[paste0("spend_", ch)]]), numeric(1))
   dropped <- all_channels[window_spend < MIN_SPEND]
-  channels <- setdiff(all_channels, dropped)
+  po_spec <- if (is.null(spec$prior_only)) character() else spec$prior_only
+  if (length(setdiff(po_spec, all_channels))) {
+    stop("prior_only names channels not in the panel: ", paste(setdiff(po_spec, all_channels), collapse = " "))
+  }
+  prior_only <- setdiff(intersect(all_channels, po_spec), dropped)
+  channels <- setdiff(all_channels, c(dropped, prior_only))
   if (length(channels) == 0) stop("no channel has spend of R$ ", MIN_SPEND, " or more in the fit window")
   exposure <- if (is.null(spec$exposure)) character() else spec$exposure
   if (length(setdiff(names(exposure), all_channels))) {
@@ -195,8 +227,9 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
     spend[c] <- sum(s)
     xbar[c, ] <- if (sum(drv) > 0) xnorm[c, ] * spend[c] / sum(drv) else xnorm[c, ]
   }
-  commission <- lapply(intersect(names(exposure), channels), function(ch) commission_rate(d, ch))
-  names(commission) <- intersect(names(exposure), channels)
+  paid_by_sale <- c(intersect(names(exposure), channels), prior_only)
+  commission <- lapply(paid_by_sale, function(ch) commission_rate(d, ch))
+  names(commission) <- paid_by_sale
   b <- base_terms(d, weeks)
   ctrl_center <- list()
   ctrl_sd <- numeric(length(spec$controls))
@@ -224,6 +257,14 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
                        hier = spec$hier)
   meta0 <- list(channels = channels, ufs = ufs, L = L, driver = driver, xnorm = xnorm, pad = pad,
                 commission = commission)
+  po_meta <- NULL
+  if (length(prior_only)) {
+    ref_cols <- max(1L, T - 51L):T
+    ref_wide <- lapply(prior_only, function(ch) channel_cost(meta0, ch, d, weeks)[, ref_cols, drop = FALSE])
+    names(ref_wide) <- prior_only
+    po_meta <- list(channels = prior_only, note = PRIOR_ONLY_NOTE, ref_wide = ref_wide,
+                    ref_total = vapply(ref_wide, sum, numeric(1)))
+  }
   cell_spend <- spend
   for (c in which(!vapply(cells, is.null, logical(1)))) {
     cl <- cells[[c]]
@@ -251,7 +292,7 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
     N_cell = 0L, cell_n = as.array(rep(0L, C)), cell_u = integer(), cell_t = integer(),
     cell_dh = numeric(),
     cell_up = as.array(vapply(cells, function(cl) if (is.null(cl)) 0L else as.integer(cl$up), integer(1))),
-    nu = STUDENT_NU, grainsize = 1L
+    nu = STUDENT_NU, grainsize = 1L, likelihood = 1L
   )
   list(stan = stan, meta = list(channels = channels, all_channels = all_channels, dropped = dropped,
                                 ufs = ufs, weeks = weeks, L = L, hier = spec$hier, xbar = xbar, xnorm = xnorm,
@@ -261,7 +302,8 @@ mmm_data <- function(panel, spec, fit_end = FIT_END) {
                                             controls = spec$controls, ctrl_center = ctrl_center,
                                             ctrl_sd = ctrl_sd),
                                 design = c(b, list(ctrl = ctrl)),
-                                med = if (is.na(med_p)) NULL else list(p = med_p, channels = med_c)))
+                                med = if (is.na(med_p)) NULL else list(p = med_p, channels = med_c),
+                                prior_only = po_meta))
 }
 
 # Commission rate of a channel paid by sale (ruling R72), from the export:
@@ -283,8 +325,11 @@ commission_rate <- function(d, ch) {
 # for a channel paid by sale with a known commission rate (ruling R72), the
 # rate times the sales the platform attributes to it. A cell whose platform
 # report is missing (the export has gaps in 2025) costs its exported spend.
-cost_wide <- function(meta, c, p, weeks) {
-  ch <- meta$channels[c]
+cost_wide <- function(meta, c, p, weeks) channel_cost(meta, meta$channels[c], p, weeks)
+
+# cost_wide by channel name: also for a prior-only channel (ruling R73), whose
+# commission rate meta$commission keeps though it is not among meta$channels.
+channel_cost <- function(meta, ch, p, weeks) {
   cm <- meta$commission[[ch]]
   spend <- wide(p, paste0("spend_", ch), meta$ufs, weeks)
   if (is.null(cm) || !is.finite(cm$rate)) return(spend)
@@ -666,12 +711,18 @@ mmm_model <- function() {
 #' `sampling` draws per chain (2000 since ruling R20).
 #' A fit still running after `time_limit` seconds is killed by a watchdog
 #' process and fit_mmm() signals an error of class "mmm_timeout".
+#' `likelihood = FALSE` samples the program with its likelihood off (the
+#' sales and brand queries equations leave the target, the experiment priors
+#' of roi_prior stay): draws from the prior, for the prior predictive check.
+#' Prior-only channels (spec$prior_only, ruling R73) get their lognormal(0, 1)
+#' iROAS draws as columns iroas_prior[k] (prior_only_draws).
 fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, threads = 1, seed,
                     fit_end = FIT_END, time_limit = FIT_TIME_LIMIT, pre_warmup = 150,
                     max_treedepth = 10, adapt_delta = 0.95, shapes = NULL, n_sets = N_SETS,
-                    parallel_chains = chains, metric = NULL) {
+                    parallel_chains = chains, metric = NULL, likelihood = TRUE) {
   if (n_sets > MAX_SETS) stop(sprintf("n_sets is %d: ruling R19 allows at most %d shape sets", n_sets, MAX_SETS))
   if (n_sets < 1) stop("n_sets must be at least 1")
+  if (!isTRUE(likelihood) && is.null(shapes)) stop("a prior fit (likelihood off) needs its shapes given")
   t0 <- proc.time()[["elapsed"]]
   dat <- mmm_data(panel, spec, fit_end)
   channels <- dat$meta$channels
@@ -689,10 +740,13 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, thre
     fit_one_set(mod, dat, spec, sets$shapes[[k]], seed = seed + k - 1, chains = chains,
                 parallel_chains = parallel_chains, warmup = warmup, sampling = sampling,
                 threads = threads, time_limit = time_limit, pre_warmup = pre_warmup,
-                max_treedepth = max_treedepth, adapt_delta = adapt_delta, metric = metric)
+                max_treedepth = max_treedepth, adapt_delta = adapt_delta, metric = metric,
+                likelihood = likelihood)
   })
   weights <- stack_weights(lapply(fits, `[[`, "loo"))
   draws <- stack_draws(lapply(fits, `[[`, "draws"), weights, seed)
+  po <- prior_only_draws(dat$meta, nrow(draws), seed)
+  for (v in names(po)) draws[[v]] <- po[[v]]
   stack <- do.call(rbind, lapply(seq_along(fits), function(k) {
     sh <- sets$shapes[[k]]
     wide_shapes <- stats::setNames(as.list(c(sh$decay, sh$kappa, sh$slope)),
@@ -765,8 +819,9 @@ task12_failed <- function(d) {
 # quantity but log_lik), draws of the quantities iROAS and response need with
 # the shapes as constant columns, and the leave one week out loo object.
 fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, warmup, sampling, threads,
-                        time_limit, pre_warmup, max_treedepth, adapt_delta, metric = NULL) {
+                        time_limit, pre_warmup, max_treedepth, adapt_delta, metric = NULL, likelihood = TRUE) {
   sdat <- dat$stan
+  sdat$likelihood <- as.integer(isTRUE(likelihood))
   sdat$h <- lapply(seq_along(dat$meta$channels), function(c) {
     media_curve(dat, c, shapes$decay[c], shapes$kappa[c], shapes$slope[c])
   })
@@ -825,9 +880,12 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
   summ <- fit$summary(variables = NULL, "rhat", "ess_bulk")
   summ <- summ[!startsWith(summ$variable, "log_lik"), ]
   sampler <- fit$diagnostic_summary(c("divergences", "treedepth"), quiet = TRUE)
-  ll <- posterior::as_draws_array(fit$draws("log_lik"))
-  ll <- unclass(ll)
-  lo <- suppressWarnings(loo::loo(ll, r_eff = loo::relative_eff(exp(ll))))
+  lo <- NULL                             # a prior fit (likelihood off) has no predictive density to stack by
+  if (isTRUE(likelihood)) {
+    ll <- posterior::as_draws_array(fit$draws("log_lik"))
+    ll <- unclass(ll)
+    lo <- suppressWarnings(loo::loo(ll, r_eff = loo::relative_eff(exp(ll))))
+  }
   diag <- tibble::tibble(
     rhat_max = max(summ$rhat, na.rm = TRUE),
     ess_bulk_min = min(summ$ess_bulk, na.rm = TRUE),
@@ -838,8 +896,8 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     n_max_treedepth = sum(sampler$num_max_treedepth),
     init = init$source,
     metric = metric,
-    elpd_loo = lo$estimates["elpd_loo", "Estimate"],
-    pareto_k_over_0.7 = sum(loo::pareto_k_values(lo) > 0.7)
+    elpd_loo = if (is.null(lo)) NA_real_ else lo$estimates["elpd_loo", "Estimate"],
+    pareto_k_over_0.7 = if (is.null(lo)) NA_integer_ else sum(loo::pareto_k_values(lo) > 0.7)
   )
   # the base always (decomposition, forecasts, predictive checks); for a fit
   # with brand queries also their path and equation (iROAS and response by
@@ -886,6 +944,35 @@ stack_draws <- function(draws, weights, seed) {
     draws[[k]][sort(sample.int(nrow(draws[[k]]), take[k])), , drop = FALSE]
   })
   posterior::as_draws_df(do.call(rbind, parts))
+}
+
+#' Draws of the iROAS of each prior-only channel (ruling R73): lognormal(0, 1),
+#' the prior every channel's iROAS takes in mmm.stan, with no data update;
+#' `n` draws from the stream "prior_only" of `seed`, a data frame with columns
+#' iroas_prior[k], k indexing meta$prior_only$channels (no columns without
+#' one).
+prior_only_draws <- function(meta, n, seed) {
+  po <- meta$prior_only$channels
+  if (length(po) == 0) return(data.frame())
+  v <- with_seed(stream_seed(seed, "prior_only"), matrix(stats::rlnorm(n * length(po), 0, 1), n))
+  stats::setNames(as.data.frame(v), sprintf("iroas_prior[%d]", seq_along(po)))
+}
+
+# Channels of a fit that are prior only (ruling R73); none for M1, M2 and fits
+# made before the ruling.
+prior_only_channels <- function(fit) {
+  po <- fit$meta$prior_only$channels
+  if (is.null(po)) character() else po
+}
+
+# Every channel a plan of the fit spends on: the model's, then the prior-only ones.
+plan_channels <- function(fit) c(fit$channels, prior_only_channels(fit))
+
+#' iROAS draws of prior-only channel `ch` of a fit (ruling R73).
+prior_iroas <- function(fit, ch) {
+  k <- match(ch, prior_only_channels(fit))
+  if (is.na(k)) stop("not a prior only channel of the fit: ", ch)
+  fit$draws[[sprintf("iroas_prior[%d]", k)]]
 }
 
 # Watchdog: an R process that, after `limit` seconds, writes a flag file and
@@ -1026,9 +1113,11 @@ fit_panel <- function(fit, panel, last) {
 #' the sales lost include the base falling through brand queries
 #' (lost_sales). M1 reads iROAS off the elasticity: elasticity x sales /
 #' spend in the window (a log-log model has no zero-spend counterfactual).
-#' A channel left out of the model, or with spend below MIN_SPEND in the
-#' window, is NA with the note "spend too small". `level`: coverage of the
-#' interval (lo, hi).
+#' A channel left out of the model for lack of spend (meta$dropped), or with
+#' spend below MIN_SPEND in the window, is NA with the note "spend too small".
+#' A prior-only channel (ruling R73) gives its prior draws with the note
+#' PRIOR_ONLY_NOTE: its response is linear, so its iROAS is its iROAS draw.
+#' `level`: coverage of the interval (lo, hi).
 mmm_iroas <- function(fit, panel, window, level = 0.95) {
   window <- as.Date(window)
   if (inherits(fit, "mmm_failed")) return(failed_rows(fit, "E1"))
@@ -1041,10 +1130,13 @@ mmm_iroas <- function(fit, panel, window, level = 0.95) {
   in_window <- weeks >= window[1] & weeks <= window[2]
   cols <- which(weeks >= window[1]) + L          # counted weeks, in padded columns
   rows <- lapply(fit_channels(fit), function(ch) {
-    c <- match(ch, meta$channels)
-    if (is.na(c)) return(na_row(fit, "E1", ch))
-    spend <- sum(cost_wide(meta, c, p, weeks)[, in_window])
+    if (ch %in% meta$dropped) return(na_row(fit, "E1", ch))
+    spend <- sum(channel_cost(meta, ch, p, weeks)[, in_window])
     if (spend < MIN_SPEND) return(na_row(fit, "E1", ch))
+    if (ch %in% prior_only_channels(fit)) {
+      return(est_row(fit, "E1", ch, prior_iroas(fit, ch), level = level, note = PRIOR_ONLY_NOTE))
+    }
+    c <- model_channel(fit, ch)
     on <- channel_x(meta, c, p, weeks)
     off <- on
     off[, which(in_window) + L] <- 0
@@ -1057,13 +1149,23 @@ mmm_iroas <- function(fit, panel, window, level = 0.95) {
 # Every channel of the panel a fit was given, those left out of the model too.
 fit_channels <- function(fit) if (is.null(fit$all_channels)) fit$channels else fit$all_channels
 
+# Index of channel `ch` among the model's channels; an error for a channel the
+# fit does not know (callers handle dropped and prior-only channels first).
+model_channel <- function(fit, ch) {
+  c <- match(ch, fit$meta$channels)
+  if (is.na(c)) stop("channel not in the fit: ", ch)
+  c
+}
+
 #' Marginal ROAS (E2) of each channel: the sales in `window` that `step` more
 #' of the channel's buying in every week brings (its spend or exposure times
 #' 1 + step in every week, the lags before the window too, as E2 of the
 #' truth), over the spend it adds in the window (step x the window's cost).
 #' Through brand queries too for a channel in their equation, the panel
 #' holding the lower arm. Spend added below MIN_SPEND, or a channel left out
-#' of the model, is NA with the note "spend too small"; a failed fit is NA.
+#' of the model for lack of spend, is NA with the note "spend too small"; a
+#' failed fit is NA. A prior-only channel (ruling R73) is linear: its marginal
+#' ROAS is its iROAS draw, with the note PRIOR_ONLY_NOTE.
 #' M1 uses its elasticity (constant elasticity: marginal equals average
 #' return per unit of elasticity); Robyn (M2) its own response curves.
 mmm_mroas <- function(fit, panel, step = 0.10, window = c("2024-01-01", "2024-12-30"), level = 0.95) {
@@ -1083,10 +1185,13 @@ mmm_mroas <- function(fit, panel, step = 0.10, window = c("2024-01-01", "2024-12
   weeks <- sort(unique(p$week))
   in_window <- weeks >= window[1] & weeks <= window[2]
   rows <- lapply(fit_channels(fit), function(ch) {
-    c <- match(ch, meta$channels)
-    if (is.na(c)) return(na_row(fit, "E2", ch))
-    d_spend <- step * sum(cost_wide(meta, c, p, weeks)[, in_window])
+    if (ch %in% meta$dropped) return(na_row(fit, "E2", ch))
+    d_spend <- step * sum(channel_cost(meta, ch, p, weeks)[, in_window])
     if (d_spend < MIN_SPEND) return(na_row(fit, "E2", ch))
+    if (ch %in% prior_only_channels(fit)) {
+      return(est_row(fit, "E2", ch, prior_iroas(fit, ch), level = level, note = PRIOR_ONLY_NOTE))
+    }
+    c <- model_channel(fit, ch)
     x <- channel_x(meta, c, p, weeks)
     gain <- lost_sales(fit, c, (1 + step) * x, x, which(in_window) + L, p, weeks, obs = x)
     est_row(fit, "E2", ch, gain / d_spend, level = level, note = note)
@@ -1099,7 +1204,8 @@ mmm_mroas <- function(fit, panel, step = 0.10, window = c("2024-01-01", "2024-12
 #' week (steady state, as E3 of the truth), through brand queries too, the
 #' panel holding mult 1. Returns tibble(channel, mult, draw, incr, spend),
 #' spend being the window's cost times mult; NA incr for a channel left out
-#' of the model or a failed fit.
+#' of the model for lack of spend or a failed fit. A prior-only channel
+#' (ruling R73) is the straight line mult x cost x its iROAS draw.
 mmm_curve <- function(fit, panel, grid = seq(0, 2, by = 0.2), window = c("2024-01-01", "2024-12-30")) {
   window <- as.Date(window)
   na_curve <- function(ch, cost) {
@@ -1116,9 +1222,15 @@ mmm_curve <- function(fit, panel, grid = seq(0, 2, by = 0.2), window = c("2024-0
   cols <- which(in_window) + L
   n <- nrow(fit$draws)
   out <- lapply(fit_channels(fit), function(ch) {
-    c <- match(ch, meta$channels)
-    if (is.na(c)) return(na_curve(ch, sum(p[[paste0("spend_", ch)]][p$week >= window[1]])))
-    cost <- sum(cost_wide(meta, c, p, weeks)[, in_window])
+    if (ch %in% meta$dropped) return(na_curve(ch, sum(p[[paste0("spend_", ch)]][p$week >= window[1]])))
+    cost <- sum(channel_cost(meta, ch, p, weeks)[, in_window])
+    if (ch %in% prior_only_channels(fit)) {
+      v <- prior_iroas(fit, ch)
+      return(do.call(rbind, lapply(grid, function(m) {
+        tibble::tibble(channel = ch, mult = m, draw = seq_len(n), incr = m * cost * v, spend = m * cost)
+      })))
+    }
+    c <- model_channel(fit, ch)
     x <- channel_x(meta, c, p, weeks)
     do.call(rbind, lapply(grid, function(m) {
       incr <- if (m == 0) numeric(n) else lost_sales(fit, c, m * x, 0 * x, cols, p, weeks, obs = x)
@@ -1136,23 +1248,31 @@ mmm_curve <- function(fit, panel, grid = seq(0, 2, by = 0.2), window = c("2024-0
 #' 0: the channel switched off there) or one the panel holds (`applied`, with
 #' `scale`, `controls` and `pre_mask`). For a fit with brand queries this is
 #' what the experiment's calibration term and iroas_cell refer to.
+#' Cells whose spend changed is below MIN_SPEND, or a channel left out of the
+#' model for lack of spend, give NA draws with the attribute note "spend too
+#' small", never a division by (nearly) zero. A prior-only channel (ruling
+#' R73) gives its iROAS draws (linear response) with the note PRIOR_ONLY_NOTE.
 mmm_cell_iroas <- function(fit, panel, test) {
   if (!identical(fit$type, "stan")) stop("mmm_cell_iroas needs a Stan fit")
   meta <- fit$meta
   L <- meta$L
-  c <- match(test$channel, meta$channels)
-  if (is.na(c)) stop("channel not in the fit: ", test$channel)
+  too_small <- structure(rep(NA_real_, nrow(fit$draws)), note = "spend too small")
+  if (test$channel %in% meta$dropped) return(too_small)
+  prior_only <- test$channel %in% prior_only_channels(fit)
+  c <- if (prior_only) NA_integer_ else model_channel(fit, test$channel)
   p <- fit_panel(fit, panel, test$end)
   weeks <- sort(unique(p$week))
   rows <- if (meta$hier) match(unlist(test$ufs), meta$ufs) else 1L
   if (anyNA(rows)) stop("the test names UFs not in the fit")
+  a_s <- test_arms(channel_cost(meta, test$channel, p, weeks), test, meta$ufs, weeks, rows)
+  changed <- sum(a_s$high - a_s$low)
+  if (!is.finite(changed) || changed < MIN_SPEND) return(too_small)
+  if (prior_only) return(structure(prior_iroas(fit, test$channel), note = PRIOR_ONLY_NOTE))
   a_x <- test_arms(wide(p, meta$driver[[c]], meta$ufs, weeks), test, meta$ufs, weeks, rows)
-  a_s <- test_arms(cost_wide(meta, c, p, weeks), test, meta$ufs, weeks, rows)
   norm <- ifelse(meta$xnorm[c, ] > 0, meta$xnorm[c, ], 1)
   padded <- function(m) cbind(matrix(meta$pad[c, ], nrow(m), L), m / norm)
   high <- padded(a_x$high)
   low <- padded(a_x$low)
-  changed <- sum(a_s$high - a_s$low)
   lost_sales(fit, c, high, low, a_x$cols + L, p, weeks, obs = if (a_x$up) low else NULL) / changed
 }
 
@@ -1192,7 +1312,10 @@ lost_sales <- function(fit, c, on, off, cols, p, weeks, obs = NULL) {
 #' queries (gamma_c x h_c over the sum of gamma x h, ruling R21), and the base
 #' without media. The channels add up, draw by draw, to the predicted sales
 #' minus the predicted sales with every channel off. `n_draws` draws taken
-#' evenly. Returns weeks, channels (draws x weeks by channel) and base.
+#' evenly. Returns weeks, channels (draws x weeks by channel) and base. A
+#' prior-only channel (ruling R73) has no level: its sales sit in the base,
+#' not separable from it; `not_separable` names it with PRIOR_ONLY_NOTE (over
+#' the fit window its plan is its reference, so its change term is zero).
 mmm_decomp_draws <- function(fit, panel = NULL, n_draws = 1000) {
   if (!identical(fit$type, "stan")) stop("mmm_decomp needs a Stan fit")
   fit <- thin_fit(fit, n_draws)
@@ -1219,13 +1342,16 @@ mmm_decomp_draws <- function(fit, panel = NULL, n_draws = 1000) {
       parts[[c]] <- parts[[c]] + lift * share_of(gh[[k]])
     }
   }
+  po <- prior_only_channels(fit)
   list(weeks = meta$weeks, channels = stats::setNames(lapply(parts, function(m) m %*% by_week), meta$channels),
-       base = base %*% by_week)
+       base = base %*% by_week, not_separable = stats::setNames(rep(PRIOR_ONLY_NOTE, length(po)), po))
 }
 
 #' Sales decomposition (spec section 6.5): mean and `level` interval by week of
 #' each channel's contribution and of the base without media (channel
-#' "base"), national, over the fit window. tibble(week, channel, mean, lo, hi).
+#' "base"), national, over the fit window. tibble(week, channel, mean, lo, hi),
+#' with attribute not_separable: prior-only channels, whose sales are in the
+#' base (ruling R73).
 mmm_decomp <- function(fit, panel = NULL, level = 0.90, n_draws = 1000) {
   dd <- mmm_decomp_draws(fit, panel, n_draws)
   q <- c(1 - level, 1 + level) / 2
@@ -1234,7 +1360,9 @@ mmm_decomp <- function(fit, panel = NULL, level = 0.90, n_draws = 1000) {
                    lo = apply(m, 2, stats::quantile, q[1], names = FALSE),
                    hi = apply(m, 2, stats::quantile, q[2], names = FALSE))
   }
-  do.call(rbind, c(Map(one, names(dd$channels), dd$channels), list(one("base", dd$base))))
+  out <- do.call(rbind, c(Map(one, names(dd$channels), dd$channels), list(one("base", dd$base))))
+  attr(out, "not_separable") <- dd$not_separable
+  out
 }
 
 #' Response curves by draw for the optimizer and the app: `n` draws taken
@@ -1373,14 +1501,18 @@ loglog_iroas <- function(fit, panel, window, level = 0.95) {
 #' against no media at all. With brand queries (ruling R21) the channels in
 #' their equation also move the base through them: the base without media,
 #' exp(log_base - b x sum of gamma[c] x h[c] as observed), times
-#' exp(b x sum of gamma[c] x h[c] at the budget) - 1. Returns a draws x 1 matrix.
+#' exp(b x sum of gamma[c] x h[c] at the budget) - 1. A prior-only channel
+#' (ruling R73) adds its change against the reference year, never a level
+#' (its average sales are in the base): (spend - reference cost) x its iROAS
+#' draw (prior_only_term); a channel missing from `spend` counts as zero
+#' spend, as for the model's channels. Returns a draws x 1 matrix.
 mmm_response <- function(fit, spend) {
   if (!identical(fit$type, "stan")) stop("mmm_response needs a Stan fit")
   ref <- response_reference(fit)
   stopifnot(all(names(spend) %in% fit_channels(fit)))
-  total <- 0
+  total <- prior_only_term(fit, spend, ref)
   eta <- 0
-  for (ch in intersect(names(spend), fit$channels)) {   # channels left out of the model bring nothing
+  for (ch in intersect(names(spend), fit$channels)) {   # channels dropped for lack of spend bring nothing
     r <- ref$channels[[ch]]
     m <- spend[[ch]] / r$total
     if (m <= 0) next
@@ -1394,11 +1526,24 @@ mmm_response <- function(fit, spend) {
   matrix(total, ncol = 1)
 }
 
+# Sum over prior-only channels (ruling R73) of (spend - reference cost) x the
+# channel's iROAS draws: the response of a linear channel, as a change against
+# the reference year (response_reference). 0 without prior-only channels.
+prior_only_term <- function(fit, spend, ref = response_reference(fit)) {
+  out <- 0
+  for (ch in prior_only_channels(fit)) {
+    s <- if (ch %in% names(spend)) spend[[ch]] else 0
+    out <- out + (s - ref$prior_only[[ch]]) * prior_iroas(fit, ch)
+  }
+  out
+}
+
 # `channels`, per channel: log adstock of the reference year by draw (adstock
 # is linear in a common scale of spend, so a budget only shifts it), the R$
 # factor per draw and UF, and the reference spend. `med`, for a fit with brand
 # queries: the base without media (R$, draws x UF-weeks), b and each mediated
-# channel's gamma by draw. Cached in the fit.
+# channel's gamma by draw. `prior_only`: each prior-only channel's cost in
+# the reference year (ruling R73). Cached in the fit.
 response_reference <- function(fit) {
   if (!is.null(fit$cache$ref)) return(fit$cache$ref)
   meta <- fit$meta
@@ -1407,7 +1552,7 @@ response_reference <- function(fit) {
   L <- meta$L
   cols <- (T - 51L):T + L                              # last 52 weeks, in padded columns
   U <- length(meta$ufs)
-  ref <- list(channels = list(), med = NULL)
+  ref <- list(channels = list(), med = NULL, prior_only = as.list(meta$prior_only$ref_total))
   for (c in seq_along(meta$channels)) {
     x <- if (is.null(meta$ref_x)) meta$x[[c]] else meta$ref_x[[c]]   # with_reference: test cells restored
     a <- adstock_draws(fit, c, x, cols)

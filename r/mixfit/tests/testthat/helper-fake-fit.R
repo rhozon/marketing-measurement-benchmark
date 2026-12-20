@@ -31,11 +31,24 @@ fake_panel <- function(channels = c("tv", "social", "search_brand"), ufs = c("AA
   do.call(rbind, rows)
 }
 
+# fake_panel with affiliate paid by sale (ruling R72): its attributed
+# conversions are about its spend over 7% commission and a R$ 650 order, with
+# noise, so its cost (commission rate x attributed sales) differs week by week
+# from the exported spend.
+affiliate_panel <- function(channels = c("tv", "social", "affiliate"), seed = 3, ...) {
+  panel <- fake_panel(channels = channels, seed = seed, ...)
+  set.seed(seed + 100)
+  panel$orders <- panel$sales / 650
+  panel$platform_conv_affiliate <- panel$spend_affiliate / 0.07 / 650 * exp(0.2 * stats::rnorm(nrow(panel)))
+  panel
+}
+
 # A fit of `spec` on `panel` whose draws are made up: `beta` (sales per unit of
 # mean spend at full saturation, by channel) times lognormal noise of SD
 # `spread` across draws (one number, or named by channel), UF deviations of SD 0.05; base at 80% of each UF's
 # sales; brand queries path (when spec has brand_queries) with b = 0.1 and
 # gamma = 0.2. `same = TRUE` repeats one draw (a degenerate posterior).
+# Prior-only channels (spec$prior_only) get their lognormal(0, 1) draws.
 fake_fit <- function(panel, spec = mmm_spec(hier = TRUE), beta = NULL, spread = 0.2, n_draws = 200,
                      shapes = NULL, same = FALSE, seed = 1, fit_end = max(panel$week)) {
   set.seed(seed)
@@ -73,6 +86,8 @@ fake_fit <- function(panel, spec = mmm_spec(hier = TRUE), beta = NULL, spread = 
   }
   d <- as.data.frame(d, check.names = FALSE)
   if (same) d <- d[rep(1, n_draws), , drop = FALSE]
+  po <- prior_only_draws(dat$meta, nrow(d), seed)          # ruling R73: as fit_mmm draws them
+  if (ncol(po)) d <- cbind(d, po)
   structure(list(draws = posterior::as_draws_df(d), spec = spec, diag = tibble::tibble(rhat_max = 1),
                  method = method_label(spec), channels = ch, all_channels = panel_channels(panel),
                  meta = dat$meta, type = "stan", cache = new.env(parent = emptyenv())),

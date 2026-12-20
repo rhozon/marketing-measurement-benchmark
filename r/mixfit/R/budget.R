@@ -7,7 +7,9 @@
 # through multipliers of its reference year (response_reference): channel c
 # at plan p_c is the reference year's buying times p_c / current_c x k_c,
 # k_c being the multiplier of the current plan (by default current_c over
-# the reference year's spend, the plan read as realised spend).
+# the reference year's spend, the plan read as realised spend). A prior-only
+# channel (ruling R73) is in every plan too: out of the model's equations, its
+# response is linear in its cost, as a change against the reference year.
 
 #' Split `total` across channels to maximise the posterior mean (or 20th
 #' percentile) of next year's incremental sales (mmm_response), with every
@@ -25,13 +27,14 @@
 #' ruling R69 (no min_reach). `weights` (summing to 1 over the thinned draws)
 #' weight the posterior mean (value of information). Returns tibble(channel,
 #' spend) with attributes value, value_current (the objective at the plan and
-#' at `current`), mult (plan over current) and k.
+#' at `current`), mult (plan over current) and k. `current` needs every
+#' channel of the plan (plan_channels: the model's and the prior-only ones).
 optimize_budget <- function(fit, current, total, max_change = 0.30, tv_min = 0,
                             objective = c("mean", "p20"), n_draws = 500, cap = NULL, min_reach = NULL,
                             k = NULL, engine = c("fast", "reference"), weights = NULL) {
   objective <- match.arg(objective)
   engine <- match.arg(engine)
-  current <- current[fit$channels]
+  current <- current[plan_channels(fit)]
   if (anyNA(current) || any(current <= 0)) stop("current needs a positive spend for every channel of the fit")
   box <- plan_box(current, max_change, tv_min, cap)
   lower <- box$lower / current
@@ -77,7 +80,9 @@ plan_box <- function(current, max_change = 0.30, tv_min = 0, cap = NULL) {
 #' Each channel's spend in the reference year of a Stan fit's response
 #' (response_reference: the last 52 weeks of the fit window, test cells
 #' restored by with_reference), in R$ (for a channel paid by sale, its cost:
-#' commission rate x attributed sales, ruling R72). Needs no draws.
+#' commission rate x attributed sales, ruling R72). A prior-only channel
+#' (ruling R73) follows the model's channels, its cost from cost_wide (the
+#' units of its iROAS). Needs no draws.
 reference_spend <- function(fit) {
   meta <- fit$meta
   T <- length(meta$weeks)
@@ -86,7 +91,7 @@ reference_spend <- function(fit) {
     x <- if (is.null(meta$ref_x)) meta$x[[c]] else meta$ref_x[[c]]
     sum(meta$xbar[c, ] * rowSums(x[, cols, drop = FALSE]))
   }, numeric(1))
-  stats::setNames(out, meta$channels)
+  c(stats::setNames(out, meta$channels), meta$prior_only$ref_total[prior_only_channels(fit)])
 }
 
 #' Multipliers k of the reference year at the current plan (plan units, R26):
@@ -123,7 +128,7 @@ optimize_kernel <- function(K, current, total, lower, upper, k = NULL, objective
   objective_of <- function(r) if (objective == "mean") sum(w * r) else stats::quantile(r, 0.2, names = FALSE)
   value <- function(m) objective_of(kernel_value(K, m * kk))
   grad <- function(m) {
-    G <- kernel_grad(K, m * kk)                # draws x channels, d response / d multiplier
+    G <- kernel_grad(K, m * kk)[, names(current), drop = FALSE]   # draws x channels, d response / d multiplier
     if (objective == "mean") return(as.vector(crossprod(w, G)) * kk)
     o <- order(kernel_value(K, m * kk))
     pos <- 1 + 0.2 * (n - 1)                   # the 20th percentile, quantile type 7
@@ -210,18 +215,22 @@ thin_fit <- function(fit, n) {
 # over UF-weeks per set, shared by the set's draws: the direct term is the
 # draws' UF factors times that curve summed by UF, and the brand queries term
 # a matrix product of the draws' gamma with the curves. The gradient follows
-# from dh/dm = slope h (1 - h) / m.
+# from dh/dm = slope h (1 - h) / m. A prior-only channel (ruling R73) adds
+# (m - 1) x its reference cost x its iROAS draw, with gradient reference cost
+# x iROAS.
 
 #' Response kernel of a fit (its draws as they are; thin first): per shape
 #' set, the draws in it, each channel's curve offset (slope x (log adstock of
 #' the reference year - log kappa)), slope and UF factors, and for brand
 #' queries the base without media, b and gamma. `ref_total`: each channel's
-#' reference spend.
+#' reference spend, the model's channels then the prior-only ones (`all`);
+#' `po_iroas`: the prior-only channels' iROAS draws (draws x channels).
 response_kernel <- function(fit) {
   ref <- response_reference(fit)
   dr <- fit$draws
   meta <- fit$meta
   chans <- meta$channels
+  po <- prior_only_channels(fit)
   n <- nrow(dr)
   U <- length(meta$ufs)
   key <- do.call(paste, lapply(seq_along(chans), function(c) {
@@ -231,8 +240,11 @@ response_kernel <- function(fit) {
   nw <- ncol(ref$channels[[1]]$log_a) / U
   med <- ref$med
   med_ch <- if (is.null(med)) character() else names(med$gamma)
-  K <- list(n_draws = n, U = U, nw = nw, channels = chans, med_channels = med_ch,
-            ref_total = vapply(chans, function(ch) ref$channels[[ch]]$total, numeric(1)),
+  K <- list(n_draws = n, U = U, nw = nw, channels = chans, med_channels = med_ch, prior_only = po,
+            all = c(chans, po),
+            ref_total = c(vapply(chans, function(ch) ref$channels[[ch]]$total, numeric(1)),
+                          vapply(po, function(ch) ref$prior_only[[ch]], numeric(1))),
+            po_iroas = matrix(vapply(po, function(ch) prior_iroas(fit, ch), numeric(n)), nrow = n),
             uf_sum = kronecker(diag(U), matrix(1, nw, 1)))          # UF-weeks to UFs
   K$sets <- lapply(sets, function(idx) {
     i <- idx[1]
@@ -267,9 +279,9 @@ kernel_curves <- function(K, s, mult, grad = FALSE) {
 }
 
 #' Incremental sales by draw at multipliers `mult` of the reference year
-#' (named by channel): mmm_response(fit, mult * ref_total).
+#' (named by channel, every channel of K$all): mmm_response(fit, mult * ref_total).
 kernel_value <- function(K, mult) {
-  mult <- mult[K$channels]
+  mult <- kernel_mult(K, mult)
   out <- numeric(K$n_draws)
   for (s in K$sets) {
     hs <- kernel_curves(K, s, mult)
@@ -281,13 +293,24 @@ kernel_value <- function(K, mult) {
     }
     out[s$idx] <- v
   }
+  for (j in seq_along(K$prior_only)) {
+    ch <- K$prior_only[j]
+    out <- out + (mult[[ch]] - 1) * K$ref_total[[ch]] * K$po_iroas[, j]
+  }
   out
+}
+
+# The multipliers of every channel of a kernel, in K$all order.
+kernel_mult <- function(K, mult) {
+  chans <- if (is.null(K$all)) K$channels else K$all
+  if (!all(chans %in% names(mult))) stop("multipliers needed for: ", paste(setdiff(chans, names(mult)), collapse = " "))
+  mult[chans]
 }
 
 #' Gradient of kernel_value with respect to the multipliers: draws x channels.
 kernel_grad <- function(K, mult) {
-  mult <- mult[K$channels]
-  G <- matrix(0, K$n_draws, length(K$channels), dimnames = list(NULL, K$channels))
+  mult <- kernel_mult(K, mult)
+  G <- matrix(0, K$n_draws, length(mult), dimnames = list(NULL, names(mult)))
   for (s in K$sets) {
     hs <- kernel_curves(K, s, mult, grad = TRUE)
     for (ch in K$channels) G[s$idx, ch] <- as.vector(s$ch[[ch]]$F %*% crossprod(K$uf_sum, hs[[ch]]$dh))
@@ -300,6 +323,7 @@ kernel_grad <- function(K, mult) {
       }
     }
   }
+  for (j in seq_along(K$prior_only)) G[, K$prior_only[j]] <- K$ref_total[[K$prior_only[j]]] * K$po_iroas[, j]
   G
 }
 

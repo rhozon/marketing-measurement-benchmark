@@ -36,7 +36,12 @@ forecast_base <- function(panel, h = 52, fit_end = FIT_END, fit = NULL, plan = N
 #' the base with the trend extended, the calendar and promotion of the panel's
 #' weeks, controls held at last year's values (pmc_demand, ruling R71) and
 #' brand queries from their own equation (ruling R21) with its noise, plus the
-#' media terms, plus Student-t noise. model "mmm".
+#' media terms, plus Student-t noise. A prior-only channel (ruling R73) adds
+#' its change against the reference year, never a level: (plan / reference
+#' cost - 1) x its reference year's cost in each UF and week x its iROAS draw
+#' (zero at its reference; a channel missing from `plan` stays at it). The
+#' predictive SD is never below the likelihood's noise scale (ruling R75
+#' guard). model "mmm".
 forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
   if (!identical(fit$type, "stan")) stop("forecast_plan needs a Stan fit")
   fit <- thin_fit(fit, n_draws)
@@ -64,6 +69,11 @@ forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
       matrix(0, n, U * h)
     hs[[c]] <- hc
     direct <- direct + hc * r$factor[, ref_cols, drop = FALSE]
+  }
+  for (ch in prior_only_channels(fit)) {
+    m <- if (ch %in% names(plan)) plan[[ch]] / ref$prior_only[[ch]] else 1
+    cells <- as.vector(t(meta$prior_only$ref_wide[[ch]]))[ref_cols]       # UF-major, the forecast weeks
+    direct <- direct + outer(prior_iroas(fit, ch), (m - 1) * cells)
   }
   bm <- meta$base
   b <- base_terms(p, weeks, origin = bm$origin, mid = bm$mid, holidays = bm$holidays)
@@ -119,3 +129,18 @@ mase <- function(actual, forecast, train, m = 52) {
 
 #' Share of `actual` values inside [lo, hi].
 interval_coverage <- function(actual, lo, hi) mean(actual >= lo & actual <= hi)
+
+#' Scores of forecasts under plans (F2) against E7, the expected weekly sales
+#' of each plan in the world: by plan, weekly MASE against E7 (ruling R80;
+#' the scale is the seasonal naive error of `train`, lag m), MAPE, the share
+#' of E7's weeks inside the 80% and 95% intervals, and the year's totals.
+#' `f2`: forecasts (plan, week, mean, lo80, hi80, lo95, hi95) with column e7.
+plan_forecast_scores <- function(f2, train, m = 52) {
+  do.call(rbind, lapply(split(f2, f2$plan), function(x) {
+    tibble::tibble(plan = x$plan[1], n_weeks = nrow(x), mase_e7 = mase(x$e7, x$mean, train, m),
+                   mape_vs_e7 = mean(abs(x$mean - x$e7) / x$e7),
+                   coverage80_e7 = interval_coverage(x$e7, x$lo80, x$hi80),
+                   coverage95_e7 = interval_coverage(x$e7, x$lo95, x$hi95),
+                   total_forecast = sum(x$mean), total_e7 = sum(x$e7))
+  }))
+}

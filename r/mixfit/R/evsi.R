@@ -21,11 +21,14 @@
 #' Returns tibble(channel, test_id, evsi, evsi_se, null_sd, theta_mean,
 #' theta_sd, ess_mean, ess_min, share_moved, n_outcomes, value_star, note) in R$
 #' of incremental sales; a test whose cells hold less than MIN_SPEND of the
-#' channel is NA with a note.
+#' channel is NA with the note "spend too small" (mmm_cell_iroas). For a
+#' prior-only channel (ruling R73) theta is its prior iROAS draw (its
+#' response is linear), and the re-optimized plan moves its budget through
+#' the linear term of the response.
 evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, total, max_change = 0.30,
                  tv_min = 0, cap = NULL, k = NULL, min_reach = NULL, n_draws = 400, seed = 1) {
   sub <- thin_fit(fit, n_draws)
-  current <- current[sub$channels]
+  current <- plan_current(sub, current)
   box <- plan_box(current, max_change, tv_min, cap)
   lower <- box$lower / current
   upper <- box$upper / current
@@ -41,7 +44,7 @@ evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, tot
       return(tibble::tibble(channel = test$channel, test_id = test$test_id, evsi = NA_real_, evsi_se = NA_real_,
                             null_sd = sd, theta_mean = NA_real_, theta_sd = NA_real_, ess_mean = NA_real_,
                             ess_min = NA_real_, share_moved = NA_real_, n_outcomes = n_outcomes,
-                            value_star = mean(r_star), note = "spend too small in the test's cells"))
+                            value_star = mean(r_star), note = "spend too small"))
     }
     draws <- with_seed(stream_seed(seed, paste0("evsi_", test$test_id)), {
       j <- sample.int(n, n_outcomes, replace = TRUE)
@@ -63,7 +66,7 @@ evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, tot
                    evsi_se = stats::sd(gain) / sqrt(n_outcomes), null_sd = sd, theta_mean = mean(theta),
                    theta_sd = stats::sd(theta), ess_mean = mean(eff), ess_min = min(eff),
                    share_moved = mean(moved), n_outcomes = n_outcomes, value_star = mean(r_star),
-                   note = NA_character_)
+                   note = if (is.null(attr(theta, "note"))) NA_character_ else attr(theta, "note"))
   })
   do.call(rbind, rows)
 }
@@ -77,18 +80,22 @@ evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, tot
 #' maximises the unweighted posterior mean. No refit. Returns plan and
 #' plan_star (tibbles channel, spend in plan units), ess, flag, the prior and
 #' reweighted mean and SD of the model's cell iROAS, and gain_model, the
-#' weighted posterior mean at the new plan minus at plan_star (R$).
+#' weighted posterior mean at the new plan minus at plan_star (R$). Cells
+#' holding less than MIN_SPEND of the channel are an error ("spend too
+#' small"); a prior-only channel (ruling R73) is updated through its prior
+#' draws.
 checkin_update <- function(fit, test, y, sd, panel, current, total, max_change = 0.30, tv_min = 0, cap = NULL,
                            k = NULL, min_reach = NULL, n_draws = 400, ess_flag = 50) {
   sub <- thin_fit(fit, n_draws)
-  current <- current[sub$channels]
+  current <- plan_current(sub, current)
   box <- plan_box(current, max_change, tv_min, cap)
   lower <- box$lower / current
   upper <- box$upper / current
   K <- response_kernel(sub)
   star <- optimize_kernel(K, current, total, lower, upper, k = k, min_reach = min_reach)
   theta <- mmm_cell_iroas(sub, panel, test)
-  if (any(!is.finite(theta))) stop("the check-in test's cells hold too little spend of ", test$channel)
+  if (any(!is.finite(theta))) stop("spend too small: the check-in test's cells hold less than R$ ", MIN_SPEND, " of ",
+                                   test$channel)
   w <- reweight(theta, y, sd)
   o <- optimize_kernel(K, current, total, lower, upper, k = k, weights = w, min_reach = min_reach,
                        start = star$m)
@@ -99,6 +106,14 @@ checkin_update <- function(fit, test, y, sd, panel, current, total, max_change =
        theta_mean = mean(theta), theta_sd = stats::sd(theta), post_mean = post_mean,
        post_sd = sqrt(sum(w * (theta - post_mean)^2)),
        gain_model = sum(w * kernel_value(K, o$m * kk)) - sum(w * kernel_value(K, star$m * kk)))
+}
+
+# `current` in the order of the fit's plan channels (the model's, then the
+# prior-only ones), every one of them with a positive spend.
+plan_current <- function(fit, current) {
+  current <- current[plan_channels(fit)]
+  if (anyNA(current) || any(current <= 0)) stop("current needs a positive spend for every channel of the fit")
+  current
 }
 
 #' Normalised weights of draws whose outcome is `theta`, given a result `y`

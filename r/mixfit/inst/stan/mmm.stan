@@ -77,6 +77,10 @@
 // log_lik[t] is the log density of the sales of week t summed over UFs, for
 // leave one week out cross validation (stacking weights); the brand queries
 // equation does not enter it.
+//
+// likelihood = 0 leaves the sales and brand queries equations out of the
+// target: the draws are then from the prior (experiment priors included),
+// for the prior predictive check.
 functions {
   // UF weights of each channel: w = xbar (times exp(z * tau) when hier).
   matrix media_weights(matrix xbar, int hier, vector tau, array[] vector z) {
@@ -179,6 +183,7 @@ data {
   array[C] int<lower=0, upper=1> cell_up;  // 1: the panel holds the lower arm (ruling R67)
   real<lower=1> nu;                     // Student-t degrees of freedom
   int<lower=1> grainsize;
+  int<lower=0, upper=1> likelihood;      // 0: sales and brand queries leave the target (prior predictive)
 }
 transformed data {
   array[U] matrix[T, P] ctrl_uf;         // controls of UF u, weeks x controls
@@ -233,12 +238,16 @@ model {
   matrix[C, U] w = media_weights(xbar, hier, tau, z);
   matrix[C, U] coef = media_coef(w, hsum, spend, iroas);
   vector[C] g = cell_ratio(w, hsum, cell_h, spend, cell_spend);
-  target += reduce_sum(partial_sum, y, grainsize, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef,
-                       size, sigma, nu);
+  if (likelihood) {
+    target += reduce_sum(partial_sum, y, grainsize, alpha, season, ctrl_uf, ctrl_coef, h_uf, coef,
+                         size, sigma, nu);
+  }
   if (med) {
     vector[T] bq_cal = calendar * bq_season;
-    for (u in 1:U) {
-      target += normal_lpdf(ctrl[med_p][u]' | bq_alpha[u] + bq_cal + h_uf[u][, med_c] * gamma_m, sigma_bq[1]);
+    if (likelihood) {
+      for (u in 1:U) {
+        target += normal_lpdf(ctrl[med_p][u]' | bq_alpha[u] + bq_cal + h_uf[u][, med_c] * gamma_m, sigma_bq[1]);
+      }
     }
     bq_alpha ~ normal(0, 1);
     bq_season ~ normal(0, 1);

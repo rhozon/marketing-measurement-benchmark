@@ -1,5 +1,5 @@
-# Validation of the Stan MMMs (spec section 4.3): posterior predictive check
-# (bayesplot), leave one week out cross validation (loo), sampler
+# Validation of the Stan MMMs (spec section 4.3): prior and posterior
+# predictive checks (bayesplot), leave one week out cross validation (loo), sampler
 # diagnostics, and simulation-based calibration (SBC package; Talts et al.
 # 2018, Modrak et al. 2025).
 
@@ -13,10 +13,6 @@ validate_fit <- function(fit, n_draws = 400, seed = 1) {
   if (!identical(fit$type, "stan")) return(list(ppc_plot = NULL, ppc = NULL, loo = NULL, diag = fit$diag))
   yrep <- predictive_draws(fit, n_draws, seed)
   y <- national_sales(fit)
-  inside <- function(level) {
-    q <- apply(yrep, 2, stats::quantile, c(1 - level, 1 + level) / 2, names = FALSE)
-    mean(y >= q[1, ] & y <= q[2, ])
-  }
   plot <- bayesplot::ppc_intervals(y, yrep, x = seq_along(y), prob = 0.5, prob_outer = 0.9) +
     ggplot2::labs(x = "week of the fit window", y = "national sales (R$)",
                   title = paste(fit$method, "posterior predictive check"))
@@ -27,8 +23,48 @@ validate_fit <- function(fit, n_draws = 400, seed = 1) {
                    pareto_k_over_0.7 = sum(pk > 0.7), pareto_k_over_1 = sum(pk > 1),
                    weight = fit$stack$weight[k])
   }))
-  list(ppc_plot = plot, ppc = tibble::tibble(level = c(0.5, 0.9), inside = c(inside(0.5), inside(0.9))),
-       loo = loo_rows, diag = fit$diag)
+  list(ppc_plot = plot, ppc = inside_share(y, yrep), loo = loo_rows, diag = fit$diag)
+}
+
+# Share of the weeks of y inside the central `levels` intervals of the
+# predictive draws yrep (draws x weeks).
+inside_share <- function(y, yrep, levels = c(0.5, 0.9)) {
+  tibble::tibble(level = levels, inside = vapply(levels, function(level) {
+    q <- apply(yrep, 2, stats::quantile, c(1 - level, 1 + level) / 2, names = FALSE)
+    mean(y >= q[1, ] & y <= q[2, ])
+  }, numeric(1)))
+}
+
+#' Prior predictive check of a Stan fit (spec section 4.3): the program
+#' sampled with its likelihood off (fit_mmm, likelihood = FALSE: the sales
+#' and brand queries equations leave the target, roi_prior's experiment
+#' priors stay) at the fit's heaviest shape set, on the fit's panel and
+#' window; `n_draws` prior predictive draws of national weekly sales
+#' (predictive_draws). Returns `plot` (bayesplot::ppd_intervals, 50% and
+#' 90%, with the observed sales as points, log scale: the prior spans orders
+#' of magnitude at event weeks), `ppc` (the share of observed
+#' weeks inside each interval), `diag` (the prior fit's diagnostics) and
+#' `fit`, the prior fit. NULLs for a fit that is not a Stan fit.
+prior_check <- function(fit, panel, n_draws = 400, seed = 1, chains = 4, warmup = 300, sampling = 250,
+                        pre_warmup = 100, time_limit = FIT_TIME_LIMIT) {
+  if (!identical(fit$type, "stan")) return(list(plot = NULL, ppc = NULL, diag = NULL, fit = NULL))
+  k <- which.max(fit$stack$weight)
+  pick <- function(v) vapply(fit$channels, function(ch) fit$stack[[paste0(v, "_", ch)]][k], numeric(1))
+  shapes <- tibble::tibble(channel = fit$channels, decay = pick("decay"), kappa = pick("kappa"),
+                           slope = pick("slope"))
+  prior <- fit_mmm(panel, fit$spec, chains = chains, warmup = warmup, sampling = sampling, seed = seed,
+                   fit_end = max(fit$meta$weeks), time_limit = time_limit, pre_warmup = pre_warmup,
+                   shapes = shapes, n_sets = 1, likelihood = FALSE)
+  yrep <- predictive_draws(prior, n_draws, seed)
+  y <- national_sales(fit)
+  plot <- bayesplot::ppd_intervals(yrep, x = seq_along(y), prob = 0.5, prob_outer = 0.9) +
+    ggplot2::geom_point(data = data.frame(x = seq_along(y), y = y), ggplot2::aes(x = x, y = y),
+                        inherit.aes = FALSE, size = 0.7) +
+    ggplot2::scale_y_log10() +
+    ggplot2::labs(x = "week of the fit window", y = "national sales (R$, log scale)",
+                  title = paste(fit$method, "prior predictive check"),
+                  subtitle = "50% and 90% intervals of the prior predictive, circles at its median; black dots: observed sales")
+  list(plot = plot, ppc = inside_share(y, yrep), diag = prior$diag, fit = prior)
 }
 
 # National weekly sales of a fit's window (R$).
@@ -40,7 +76,8 @@ national_sales <- function(fit) {
 
 #' Posterior predictive draws of national weekly sales over the fit window
 #' (n_draws x weeks, R$): the base and media terms of each draw plus its
-#' Student-t noise, summed over UFs.
+#' Student-t noise, summed over UFs. In sample, so a prior-only channel
+#' (ruling R73) adds nothing: its sales over the fit window are in the base.
 predictive_draws <- function(fit, n_draws = 400, seed = 1) {
   fit <- thin_fit(fit, n_draws)
   meta <- fit$meta
@@ -93,7 +130,7 @@ sbc_data <- function(spec, y) {
        has_prior = c(0L, 0L), prior_mean = c(0, 0), prior_sd = c(1, 1), cell_h = matrix(hsum, 2, 1),
        cell_spend = spend, med = 0L, med_p = 0L, M = 0L, med_c = integer(), N_cell = 0L,
        cell_n = c(0L, 0L), cell_u = integer(), cell_t = integer(), cell_dh = numeric(), cell_up = c(0L, 0L),
-       nu = STUDENT_NU, grainsize = 1L)
+       nu = STUDENT_NU, grainsize = 1L, likelihood = 1L)
 }
 
 # One draw from the program's priors and the sales it implies (the SBC

@@ -57,3 +57,39 @@ test_that("test_checkin_update_moves_towards_the_observed_result", {
                           total = sum(ec$current), n_draws = 100)
   expect_equal(vague$plan$spend, vague$plan_star$spend, tolerance = 1e-6)
 })
+
+test_that("test_evsi_na_with_exact_note_when_cells_hold_too_little", {
+  ec <- evsi_case()
+  p <- ec$panel
+  cand <- ec$cand[[1]]
+  cell <- p$uf %in% cand$ufs & p$week >= cand$start & p$week <= cand$end
+  p$spend_tv[cell] <- 50                               # R$ 800 in the 16 cells
+  fit <- fake_fit(p)
+  out <- evsi(fit, list(cand), null_sd = c(tv = 2), n_outcomes = 10, panel = p, current = ec$current,
+              total = sum(ec$current), n_draws = 50, seed = 3)
+  expect_true(is.na(out$evsi))
+  expect_equal(out$note, "spend too small")
+  expect_error(checkin_update(fit, cand, y = 1, sd = 1, panel = p, current = ec$current, total = sum(ec$current),
+                              n_draws = 50), "spend too small")
+})
+
+test_that("test_evsi_and_checkin_use_the_prior_draws_of_a_prior_only_channel", {
+  panel <- affiliate_panel(ufs = c("AA", "BB", "CC", "DD"))
+  fit <- fake_fit(panel, spec = mmm_spec(hier = TRUE, prior_only = "affiliate"))
+  cand <- list(test_id = "V_affiliate", channel = "affiliate", ufs = c("AA", "BB"), start = as.Date("2024-01-08"),
+               end = as.Date("2024-02-26"), scale = 0, applied = FALSE)
+  current <- c(tv = 1.2e7, social = 6e6, affiliate = 4e6)
+  out <- evsi(fit, list(cand), null_sd = c(affiliate = 0.3), n_outcomes = 30, panel = panel, current = current,
+              total = sum(current), n_draws = 100, seed = 4)
+  expect_true(is.finite(out$evsi) && out$evsi >= 0)
+  expect_equal(out$theta_mean, mean(prior_iroas(thin_fit(fit, 100), "affiliate")))
+  hi <- checkin_update(fit, cand, y = 6, sd = 0.3, panel = panel, current = current, total = sum(current),
+                       n_draws = 100)
+  lo <- checkin_update(fit, cand, y = 0.01, sd = 0.3, panel = panel, current = current, total = sum(current),
+                       n_draws = 100)
+  expect_gt(hi$post_mean, hi$theta_mean)
+  aff <- function(p) p$spend[p$channel == "affiliate"]
+  expect_equal(aff(hi$plan), 1.3 * current[["affiliate"]], tolerance = 1e-4)   # a high iROAS: up to its bound
+  expect_equal(aff(lo$plan), 0.7 * current[["affiliate"]], tolerance = 1e-4)
+  expect_equal(sum(hi$plan$spend), sum(current), tolerance = 1e-6)
+})
