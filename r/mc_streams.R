@@ -11,9 +11,9 @@
 #   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After each scenario, if
 #   its rate (its reps of this run) projects the remaining scenarios past the mark (a rep of f
 #   counted at F_WEIGHT of one of a), the reps are cut to the count that fits, never below 50 (below
-#   50 the stream stops and says so); every scenario is then scored on that count. A restarted
-#   stream resumes from the checkpoints.
-# bayes (R84, order amended by R88 and R89): M5 and M6 only, both shape sets with loo stacking (R19),
+#   50 the stream stops and says so); the scenarios before the cut keep their 100 reps (R90). A
+#   restarted stream resumes from the checkpoints.
+# bayes (R84, order amended by R88, R89 and R91): M5 and M6 only, both shape sets with loo stacking (R19),
 #   one fit at a time (4 chains). Order: a rep 2 (reps 0 and 1 are the quick run's); f reps 0 to 9
 #   (M5 only: f has no geo tests, R86); a reps 3 and 4; then b pairs, reps 0 to 9. A rep is ready
 #   once the fast stream has checkpointed and cleaned it (M6 needs its G4; no two processes in one
@@ -22,8 +22,10 @@
 #   each method (f's fits apart) plus that of the time a rep spends outside its fits. While the fast
 #   stream runs, the fits are those of this run, beside it; once it has ended, this run's fits run
 #   alone, the quick run's (and the f trial's) until one exists (R89). A rep that cannot end before
-#   the mark is passed over for a later, shorter one. A fit is never killed. A fit that errors
-#   (rather than failing the rule) stops the stream. A restarted stream keeps its state's items.
+#   the mark is passed over for a later, shorter one. An f rep runs only if a rep 3's pair, projected
+#   after it, still ends before the mark; otherwise, if a rep 3 can still start, the rest of f is
+#   skipped (R91). A fit is never killed. A fit that errors (rather than failing the rule) stops the
+#   stream. A restarted stream keeps its state's items.
 #
 # Each stream logs to $MIX_DATA/mc/logs and keeps its state in $MIX_DATA/mc/streams/<stream>.json.
 
@@ -199,8 +201,10 @@ if (STREAM == "bayes") {
   # R89: a rep 2 (running at the restart), f's M5 reps 0 to 9, a reps 3 and 4, then b pairs
   ORDER <- rbind(data.frame(s = "a", r = 2L), data.frame(s = "f", r = 0:9), data.frame(s = "a", r = 3:4),
                  data.frame(s = "b", r = 0:9))
+  state$f_skipped <- old$f_skipped
   todo <- function() {
     q <- ORDER[ORDER$s %in% SCENARIOS, ]
+    if (!is.null(state$f_skipped)) q <- q[!q$s %in% NO_GEO, ]
     q[!mapply(done, q$s, q$r), , drop = FALSE]
   }
   repeat {
@@ -225,6 +229,18 @@ if (STREAM == "bayes") {
       break
     }
     k <- which(fits)[1]
+    # R91: an f rep runs only if a rep 3's pair, projected after it, still ends before the mark;
+    # otherwise, if a rep 3 can still start now, the rest of f is skipped and a rep 3 goes next (M6
+    # exists only on a)
+    if (q$s[k] %in% NO_GEO && "a" %in% SCENARIOS && !done("a", 3L) && now() + projected("a") <= MARK &&
+        now() + proj[["f"]] + projected("a") > MARK) {
+      state$f_skipped <- list(reps = q$r[q$s %in% NO_GEO], at = stamp(),
+                              reason = sprintf("f rep %d (%.0f s) then a rep 3 (%.0f s) would end %.0f s past the mark",
+                                               q$r[k], proj[["f"]], projected("a"), now() + proj[["f"]] + projected("a") - MARK))
+      save_state(state)
+      say("skip: f reps %s (%s), ruling R91", paste(state$f_skipped$reps, collapse = ", "), state$f_skipped$reason)
+      next
+    }
     if (!ready(q$s[k], q$r[k])) {
       Sys.sleep(60)
       next
