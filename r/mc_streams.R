@@ -11,14 +11,17 @@
 #   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After scenario a, if its
 #   measured rate projects the remaining scenarios past the mark, the reps are cut to the count that
 #   fits, the same in every scenario, never below 50 (below 50 the stream stops and says so).
-# bayes (R84): M5 and M6 only, both shape sets with loo stacking (R19), one fit at a time (4 chains),
-#   in the order a reps 2 to 4 (reps 0 and 1 are the quick run's), b reps 0 to 9, e reps 0 to 9 and
-#   f reps 0 to 9 (M5 only: f has no geo tests, R86). A rep waits until the fast stream has
-#   checkpointed and cleaned it (M6 needs its G4), then writes its world again (same seed, same
-#   world). M5 and M6 of a rep start as a pair only if both can end before the mark, judged from the
-#   rolling mean of the last 3 fits of each method (the quick run's fits seed it) plus the rolling
-#   mean of the time a rep spends outside its fits. A fit is never killed. A fit that errors (rather
-#   than failing the rule) stops the stream.
+# bayes (R84, order amended by R88): M5 and M6 only, both shape sets with loo stacking (R19), one
+#   fit at a time (4 chains). Order: a reps 2 to 4 (reps 0 and 1 are the quick run's); then the f
+#   reps 0 to 9 (M5 only: f has no geo tests, R86) as soon as each is ready; then b pairs, reps 0 to
+#   9, until the mark, an f rep going first whenever one is ready. A rep is ready once the fast
+#   stream has checkpointed and cleaned it (M6 needs its G4; no two processes in one rep); the stream
+#   then writes its world again (same seed, same world). A rep starts (M5 and M6 as a pair) only if
+#   it can end before the mark, judged from the rolling mean of the last 3 fits of each method
+#   (from the checkpoints, by time written; f's fits apart, as they are about a tenth of a or b's;
+#   the quick run's fits and the f trial seed them) plus the rolling mean of the time a rep spends
+#   outside its fits. A fit is never killed. A fit that errors (rather than failing the rule) stops
+#   the stream. A restarted stream keeps the items of its state file.
 #
 # Each stream logs to $MIX_DATA/mc/logs and keeps its state in $MIX_DATA/mc/streams/<stream>.json.
 
@@ -114,37 +117,61 @@ if (STREAM == "fast") {
   say("fast stream done")
 }
 
-# ---------------------------------------------------------------- Bayesian stream (R84)
+# ---------------------------------------------------------------- Bayesian stream (R84, R88)
 
 if (STREAM == "bayes") {
-  queue <- rbind(data.frame(s = "a", r = 2:4), data.frame(s = "b", r = 0:9), data.frame(s = "e", r = 0:9),
-                 data.frame(s = "f", r = 0:9))
-  queue <- queue[queue$s %in% SCENARIOS, ]
-  fits <- list(M5 = c(2423.14, 2419.30), M6 = c(2690.23, 2689.62))   # the quick run's fits seed the means
-  outside <- 90                                                      # world written again, marts read
+  seed_fits <- list(M5 = c(2423.14, 2419.30), M6 = c(2690.23, 2689.62), M5_f = 292)   # quick run, f trial
   roll <- function(x) mean(utils::tail(x, 3))
-  state <- list(start_epoch = START, mark_epoch = MARK, items = list())
-  for (i in seq_len(nrow(queue))) {
-    s <- queue$s[i]
-    r <- queue$r[i]
-    ms <- if (s %in% NO_GEO) "M5" else c("M5", "M6")
-    if (all(vapply(ms, has_ckpt, TRUE, s = s, r = r))) next
-    # the fast stream checkpoints and cleans the rep first (M6 needs its G4; no two processes in one rep)
-    repeat {
-      cleaned <- all(vapply(fast_methods(s), has_ckpt, TRUE, s = s, r = r)) &&
-        !file.exists(file.path(rep_dir(s, r), "mixmarts.duckdb"))
-      if (cleaned) break
-      if (now() + sum(vapply(ms, function(m) roll(fits[[m]]), 0)) + roll(outside) > MARK) break
-      Sys.sleep(60)
+  fit_times <- function(m, small) {
+    sc <- if (small) NO_GEO else c("a", "b")
+    f <- unlist(lapply(sc, function(s) Sys.glob(file.path(ROOT, s, "rep_*", "est", paste0(m, ".rds")))))
+    f <- f[order(file.mtime(f))]
+    x <- vapply(f, function(p) as.numeric(readRDS(p)$seconds), 0)
+    c(seed_fits[[if (small) paste0(m, "_f") else m]], unname(x))
+  }
+  state_file <- file.path(STATE, "bayes.json")
+  old <- if (file.exists(state_file)) jsonlite::read_json(state_file) else NULL
+  state <- list(start_epoch = START, mark_epoch = MARK, items = if (is.null(old)) list() else old$items,
+                restarts = c(if (!is.null(old)) old$restarts, stamp()))
+  outside <- c(90, vapply(state$items, function(it) as.numeric(it$outside_s %||% NA_real_), 0))
+  outside <- outside[!is.na(outside)]
+  methods_for <- function(s) if (s %in% NO_GEO) "M5" else c("M5", "M6")
+  done <- function(s, r) all(vapply(methods_for(s), has_ckpt, TRUE, s = s, r = r))
+  ready <- function(s, r) all(vapply(fast_methods(s), has_ckpt, TRUE, s = s, r = r)) &&
+    !file.exists(file.path(rep_dir(s, r), "mixmarts.duckdb"))
+  projected <- function(s) sum(vapply(methods_for(s), function(m) roll(fit_times(m, s %in% NO_GEO)), 0)) + roll(outside)
+  todo <- function() {
+    q <- rbind(data.frame(s = "a", r = 2:4), data.frame(s = "f", r = 0:9), data.frame(s = "b", r = 0:9))
+    q <- q[q$s %in% SCENARIOS, ]
+    q[!mapply(done, q$s, q$r), , drop = FALSE]
+  }
+  repeat {
+    q <- todo()
+    if (!nrow(q)) {
+      say("queue empty")
+      break
     }
-    est <- sum(vapply(ms, function(m) roll(fits[[m]]), 0)) + roll(outside)
-    if (!cleaned || now() + est > MARK) {
-      state$stopped <- sprintf("%s rep %d: %s; projected %.0f s to the end, %.0f s to the mark", s, r,
-                               if (cleaned) "cannot end before the mark" else "not reached by the fast stream in time",
-                               est, MARK - now())
+    # a reps in order first; then a ready f rep; then the next b rep (in order)
+    a_left <- q[q$s == "a", ]
+    cand <- if (nrow(a_left)) a_left[1, ] else rbind(q[q$s %in% NO_GEO, ], q[q$s == "b", ][1, ])
+    cand <- cand[!is.na(cand$r), , drop = FALSE]
+    fits <- vapply(cand$s, function(s) now() + projected(s) <= MARK, logical(1))
+    ok <- mapply(ready, cand$s, cand$r) & fits
+    if (!any(fits)) {
+      state$stopped <- sprintf("no rep left can end before the mark (%s); %.0f s to the mark",
+                               paste(sprintf("%s rep %d %.0f s", cand$s, cand$r, vapply(cand$s, projected, 0)),
+                                     collapse = ", "), MARK - now())
       say("stop: %s", state$stopped)
       break
     }
+    if (!any(ok)) {
+      Sys.sleep(60)
+      next
+    }
+    s <- cand$s[ok][1]
+    r <- cand$r[ok][1]
+    ms <- methods_for(s)
+    est <- projected(s)
     t0 <- now()
     say("bayes %s rep %d: %s start (projected %.0f s, %.0f s to the mark)", s, r, paste(ms, collapse = " and "),
         est, MARK - now())
@@ -152,19 +179,21 @@ if (STREAM == "bayes") {
                  "--bayes-reps", "10", "--methods", paste(ms, collapse = ","), "--generate", "--resume")
     wall <- now() - t0
     item <- list(scenario = s, rep = r, methods = ms, started = format(as.POSIXct(t0, origin = "1970-01-01")),
-                 wall_s = wall, status = status)
+                 projected_s = est, wall_s = wall, status = status)
     errors <- character()
+    fit_s <- 0
     for (m in ms) {
       if (!has_ckpt(s, r, m)) {
         errors <- c(errors, paste(m, "has no checkpoint"))
         next
       }
       ck <- readRDS(file.path(rep_dir(s, r), "est", paste0(m, ".rds")))
-      fits[[m]] <- c(fits[[m]], ck$seconds)
+      fit_s <- fit_s + ck$seconds
       item[[m]] <- list(seconds = ck$seconds, failed = ck$failed, error = ck$error)
       if (isTRUE(!is.na(ck$error %||% NA_character_))) errors <- c(errors, paste(m, "errored:", ck$error))
     }
-    outside <- c(outside, wall - sum(vapply(ms, function(m) if (is.null(item[[m]])) 0 else item[[m]]$seconds, 0)))
+    item$outside_s <- wall - fit_s
+    outside <- c(outside, item$outside_s)
     state$items[[length(state$items) + 1]] <- item
     save_state(state)
     say("bayes %s rep %d: exit %s, %.0f s (%s)", s, r, status, wall,
