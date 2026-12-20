@@ -786,19 +786,22 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, thre
 #' that is not a Stan MMM (Robyn).
 fit_mmm_safe <- function(panel, spec, ..., fitter = fit_mmm, method = NULL) {
   t0 <- proc.time()[["elapsed"]]
+  fit_end <- list(...)[["fit_end"]]
   tryCatch(fitter(panel, spec, ...), error = function(e) {
     mmm_failed(spec, e, channels = panel_channels(panel), seconds = proc.time()[["elapsed"]] - t0,
-               method = method)
+               method = method, fit_end = if (is.null(fit_end)) FIT_END else fit_end)
   })
 }
 
-#' A failed fit: the method, the channels, the error and its class, and
-#' diagnostics with `failed` TRUE.
-mmm_failed <- function(spec, error, channels = character(), seconds = NA_real_, method = NULL) {
+#' A failed fit: the method, the channels, the error and its class, the last
+#' week of its fit window (`fit_end`, for the weeks a forecast would have
+#' covered) and diagnostics with `failed` TRUE.
+mmm_failed <- function(spec, error, channels = character(), seconds = NA_real_, method = NULL,
+                       fit_end = FIT_END) {
   if (is.null(method)) method <- if (inherits(spec, "mmm_spec")) method_label(spec) else NA_character_
   msg <- conditionMessage(error)
   structure(list(spec = spec, method = method, channels = channels, all_channels = channels, type = "failed",
-                 error = msg, error_class = class(error)[1],
+                 error = msg, error_class = class(error)[1], fit_end = as.character(fit_end),
                  diag = tibble::tibble(rhat_max = NA_real_, ess_bulk_min = NA_real_, n_divergent = NA_integer_,
                                        seconds = seconds, failed = TRUE, error = msg)),
             class = c("mmm_failed", "mmm_fit"))
@@ -1351,8 +1354,15 @@ mmm_decomp_draws <- function(fit, panel = NULL, n_draws = 1000) {
 #' each channel's contribution and of the base without media (channel
 #' "base"), national, over the fit window. tibble(week, channel, mean, lo, hi),
 #' with attribute not_separable: prior-only channels, whose sales are in the
-#' base (ruling R73).
+#' base (ruling R73). A failed fit gives NA rows (week NA) with attribute note
+#' "fit failed: ..." (Task 12 carries 2).
 mmm_decomp <- function(fit, panel = NULL, level = 0.90, n_draws = 1000) {
+  if (inherits(fit, "mmm_failed")) {
+    out <- tibble::tibble(week = as.Date(NA), channel = c(fit$all_channels, "base"), mean = NA_real_,
+                          lo = NA_real_, hi = NA_real_)
+    attr(out, "note") <- paste("fit failed:", fit$error)
+    return(out)
+  }
   dd <- mmm_decomp_draws(fit, panel, n_draws)
   q <- c(1 - level, 1 + level) / 2
   one <- function(name, m) {

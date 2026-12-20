@@ -148,8 +148,9 @@ geo_asc <- function(panel, test, alpha = 0.05) {
   ci <- conformal_constant_effect(fit, est, alpha)
   n_post <- length(g$post)
   ends <- gap_to_lift(g, ci * n_post)
-  geo_est("G4", g, gap_to_lift(g, est * n_post), min(ends), max(ends),
-          sprintf("augsynth ridge; conformal block CI; lambda %.3g", fit$lambda))
+  note <- sprintf("augsynth ridge; conformal block CI; lambda %.3g", fit$lambda)
+  if (!is.null(attr(ci, "note"))) note <- paste0(note, "; ", attr(ci, "note"))
+  geo_est("G4", g, gap_to_lift(g, est * n_post), min(ends), max(ends), note)
 }
 
 # augsynth on the series of geo_series: ridge outcome model on the synthetic
@@ -168,14 +169,18 @@ asc_fit <- function(g, progfunc = "Ridge") {
 
 # Bounds of the confidence set {h : pval(h) > alpha} (Chernozhukov et al.
 # 2021) around `est`: step out by `step` until the p-value is alpha or less,
-# then bisect each bound to `tol`.
-invert_pvalue <- function(pval, est, step, alpha, tol) {
+# then bisect each bound to `tol`. A bound not reached in `max_steps` steps
+# out is NA.
+invert_pvalue <- function(pval, est, step, alpha, tol, max_steps = Inf) {
   bound <- function(dir) {
     inside <- est
     out <- est + dir * step
+    steps <- 1
     while (pval(out) > alpha) {
+      if (steps >= max_steps) return(NA_real_)
       inside <- out
       out <- out + dir * step
+      steps <- steps + 1
     }
     while (abs(out - inside) > tol) {
       mid <- (inside + out) / 2
@@ -184,6 +189,22 @@ invert_pvalue <- function(pval, est, step, alpha, tol) {
     inside
   }
   c(bound(-1), bound(1))
+}
+
+# invert_pvalue, or c(NA, NA) with a note where the bounds cannot be found, so
+# that one Monte Carlo rep neither hangs nor stops (Task 12 carries 1): an
+# estimate that is not finite, a step that is not a positive number (pre-test
+# residuals with no spread: stepping by 0 never ends), an estimate the test
+# rejects itself (`check_estimate`) or a bound not reached in `max_steps`
+# steps out.
+conformal_interval <- function(pval, est, step, alpha, tol, max_steps = 1000L, check_estimate = TRUE) {
+  na <- function(why) structure(c(NA_real_, NA_real_), note = paste("conformal interval not available:", why))
+  if (!is.finite(est)) return(na("the estimate is not finite"))
+  if (!is.finite(step) || step <= 0) return(na(sprintf("step %s (the pre-test residuals have no spread)", format(step))))
+  if (check_estimate && pval(est) <= alpha) return(na("the test rejects the synthetic control estimate itself"))
+  ci <- invert_pvalue(pval, est, step, alpha, tol, max_steps)
+  if (anyNA(ci)) return(na(sprintf("no bound within %d steps of %.3g", as.integer(max_steps), step)))
+  ci
 }
 
 # Interval for a constant post-test effect h0 (per week, normalised units):
@@ -201,7 +222,8 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
     augsynth:::compute_permute_pval(joint, fit, h0, n_post, "block", 1, 1000, NULL)
   }
   step <- stats::sd(stats::predict(fit, att = TRUE)[seq_len(t0)])
-  invert_pvalue(pval, est, step, alpha, tol)
+  # no check of the estimate itself, as in Task 10's G4 runs: only the NA guards
+  conformal_interval(pval, est, step, alpha, tol, check_estimate = FALSE)
 }
 
 #' G1: difference in differences on the normalised series. The counterfactual
@@ -378,7 +400,8 @@ geo_placebo <- function(panel, test, method) {
 #' (circular) shift of the residuals, which keeps serial correlation; the
 #' interval is every h whose p-value is above alpha, found by stepping out
 #' from the synthetic control estimate and bisecting. Returns c(lo, hi) in R$
-#' of lift (E4 sign).
+#' of lift (E4 sign), or c(NA, NA) with attribute note where conformal_interval
+#' finds no bounds (a zero step, the estimate rejected, no bound in 1000 steps).
 geo_conformal <- function(panel, test, alpha = 0.05, tol = 1e-6) {
   g <- geo_series(panel, test)
   w <- geo_wide(g)
@@ -395,8 +418,8 @@ geo_conformal <- function(panel, test, alpha = 0.05, tol = 1e-6) {
   }
   pre_fit <- w$y - drop(w$X %*% sc_simplex(w$y[g$pre], w$X[g$pre, , drop = FALSE]))
   est <- mean(pre_fit[g$post])
-  if (pval(est) <= alpha) stop("conformal test rejects the synthetic control estimate itself")
-  ci <- invert_pvalue(pval, est, stats::sd(pre_fit[g$pre]), alpha, tol)
+  ci <- conformal_interval(pval, est, stats::sd(pre_fit[g$pre]), alpha, tol)
+  if (anyNA(ci)) return(ci)                    # c(NA, NA) with the note: sort() would drop them
   sort(gap_to_lift(g, ci * n_post))
 }
 

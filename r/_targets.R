@@ -125,37 +125,7 @@ read_experiment_spend <- function(path) {
   s
 }
 
-load_tests <- function(path) {
-  tests <- yaml::read_yaml(path)$tests
-  names(tests) <- vapply(tests, `[[`, "", "test_id")
-  masks <- lapply(names(tests), function(id) geo_pre_mask(tests, id, WASHOUT))
-  for (i in seq_along(tests)) {
-    tests[[i]]$pre_mask <- masks[[i]]
-    tests[[i]]$applied <- TRUE
-  }
-  tests
-}
-
-# M6's experiment priors (carries, R64, R65, R67): G4 masked (T1 has no earlier test: "none"),
-# with the design's buffer; mean = lift / observed spend changed, sd = interval half-width /
-# 1.96 / spend changed; each prior on the lift between the test's arms in its cells.
-geo_priors <- function(path, tests, spend) {
-  est <- jsonlite::read_json(path, simplifyVector = TRUE)
-  g4 <- est[est$method == "G4" & est$pre_mask %in% c("masked", "none") & est$buffer %in% c("with", "none"), ]
-  if (!setequal(g4$test_id, names(tests)) || anyDuplicated(g4$test_id)) stop("one G4 main row per test expected")
-  g4 <- g4[match(names(tests), g4$test_id), ]
-  sc <- vapply(names(tests), function(id) geo_spend_changed(spend[spend$test_id == id, ], tests[[id]]), numeric(1))
-  if (any(abs(sc / g4$spend_changed - 1) > 1e-6)) stop("observed spend changed differs from results/geo/estimates.json")
-  tibble::tibble(channel = g4$channel, mean = g4$value / g4$spend_changed,
-                 sd = (g4$hi - g4$lo) / (2 * stats::qnorm(0.975)) / g4$spend_changed,
-                 ufs = lapply(tests, function(t) unlist(t$ufs)),
-                 start = vapply(tests, function(t) as.character(t$start), ""),
-                 end = vapply(tests, function(t) as.character(t$end), ""),
-                 scale = vapply(tests, function(t) as.numeric(t$scale), numeric(1)), applied = TRUE,
-                 controls = lapply(tests, function(t) unlist(t$controls)),
-                 pre_mask = lapply(tests, `[[`, "pre_mask"), test_id = names(tests),
-                 spend_changed = g4$spend_changed)
-}
+# load_tests, geo_priors and score_estimates live in mixfit (R/perf.R, tested; Task 12 carries 3)
 
 # R69: embed_reviewed reuses M5 careful only if its mapping equals the oracle mapping campaign
 # by campaign, and so does the careful mart's own mapping.
@@ -249,7 +219,9 @@ coverage_table <- function(scores) {
 }
 
 # E1 (fit window 2024), E2, and for hierarchical Stan fits the model's iROAS over each 2024
-# test's cells (E4 analogue, ruling R67), with the data arm.
+# test's cells (E4 analogue, ruling R67), with the data arm. mixfit::fit_estimates (R/perf.R) is
+# the tested copy, failure-safe for E4; this one stays as it is until the next world rerun, since
+# editing it would make targets refit fit_M5_arm (three fits of about 40 min).
 fit_estimates <- function(fit, panel, arm, tests) {
   rows <- list(mmm_iroas(fit, panel, E1_WINDOW), mmm_mroas(fit, panel))
   if (identical(fit$type, "stan") && isTRUE(fit$meta$hier)) {
@@ -289,34 +261,6 @@ curve_summary <- function(fit, panel, arm) {
 truth_rows <- function(dir) {
   out <- lapply(sprintf("E%d", 1:7), function(e) jsonlite::read_json(file.path(dir, paste0(e, ".json")), simplifyVector = TRUE))
   stats::setNames(out, sprintf("E%d", 1:7))
-}
-
-score_estimates <- function(est, curves, truth) {
-  t1 <- truth$E1[truth$E1$quantity == "iroas", c("channel", "horizon", "value")]
-  t2 <- truth$E2[truth$E2$quantity == "mroas", c("channel", "value")]
-  t4 <- truth$E4[truth$E4$quantity == "iroas", c("test_id", "value")]
-  sc <- function(e, truth_value, horizon) {
-    tibble::tibble(method = e$method, arm = e$arm, estimand = e$estimand, channel = e$channel, test_id = e$test_id,
-                   horizon = horizon, value = e$value, lo = e$lo, hi = e$hi, truth = truth_value,
-                   error = e$value - truth_value, rel_error = (e$value - truth_value) / abs(truth_value),
-                   covered = truth_value >= e$lo & truth_value <= e$hi)
-  }
-  e1 <- est[est$estimand == "E1", ]
-  e2 <- est[est$estimand == "E2", ]
-  e4 <- est[est$estimand == "E4", ]
-  rows <- list(
-    sc(e1, t1$value[match(paste(e1$channel, "short13"), paste(t1$channel, t1$horizon))], "short13"),
-    sc(e1, t1$value[match(paste(e1$channel, "total"), paste(t1$channel, t1$horizon))], "total"),
-    sc(e2, t2$value[match(e2$channel, t2$channel)], "2024"),
-    sc(e4, t4$value[match(e4$test_id, t4$test_id)], "test cells"))
-  t3 <- truth$E3[truth$E3$quantity == "incr_sales", c("channel", "mult", "value")]
-  cv <- curves[curves$mult > 0, ]
-  tv <- t3$value[match(paste(cv$channel, round(cv$mult, 6)), paste(t3$channel, round(t3$mult, 6)))]
-  rows <- c(rows, list(tibble::tibble(method = cv$method, arm = cv$arm, estimand = "E3", channel = cv$channel,
-                                      test_id = sprintf("mult %.1f", cv$mult), horizon = "2024", value = cv$mean,
-                                      lo = cv$lo, hi = cv$hi, truth = tv, error = cv$mean - tv,
-                                      rel_error = (cv$mean - tv) / abs(tv), covered = tv >= cv$lo & tv <= cv$hi)))
-  do.call(rbind, rows)
 }
 
 fit_meta <- function(fit, arm) {
@@ -485,8 +429,8 @@ c(
   tar_target(panel, read_mart(marts_file)),
   tar_target(panel_careless, read_mart(marts_file, "careless_marts", grid = sort(unique(panel$week)))),
   tar_target(exp_spend, read_experiment_spend(marts_file)),
-  tar_target(tests, load_tests(experiments_file)),
-  tar_target(priors, geo_priors(geo_file, tests, exp_spend)),
+  tar_target(tests, load_tests(experiments_file, WASHOUT)),
+  tar_target(priors, geo_priors(jsonlite::read_json(geo_file, simplifyVector = TRUE), tests, exp_spend)),
   tar_target(truth, truth_rows(file.path(REPO, "results", "truth", "world-v1"))),
   tar_target(regions, utils::read.csv(file.path(REPO, "public", "pop_uf.csv"), stringsAsFactors = FALSE)[c("uf", "region")]),
   tar_target(adjacency, {

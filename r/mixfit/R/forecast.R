@@ -43,6 +43,12 @@ forecast_base <- function(panel, h = 52, fit_end = FIT_END, fit = NULL, plan = N
 #' predictive SD is never below the likelihood's noise scale (ruling R75
 #' guard). model "mmm".
 forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
+  if (inherits(fit, "mmm_failed")) {              # Task 12 carries 2: NA weeks after its fit window
+    out <- tibble::tibble(week = as.Date(fit$fit_end) + 7 * seq_len(h), model = "mmm", mean = NA_real_,
+                          lo80 = NA_real_, hi80 = NA_real_, lo95 = NA_real_, hi95 = NA_real_)
+    attr(out, "note") <- paste("fit failed:", fit$error)
+    return(out)
+  }
   if (!identical(fit$type, "stan")) stop("forecast_plan needs a Stan fit")
   fit <- thin_fit(fit, n_draws)
   meta <- fit$meta

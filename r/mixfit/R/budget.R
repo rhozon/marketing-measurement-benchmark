@@ -82,8 +82,13 @@ plan_box <- function(current, max_change = 0.30, tv_min = 0, cap = NULL) {
 #' restored by with_reference), in R$ (for a channel paid by sale, its cost:
 #' commission rate x attributed sales, ruling R72). A prior-only channel
 #' (ruling R73) follows the model's channels, its cost from cost_wide (the
-#' units of its iROAS). Needs no draws.
+#' units of its iROAS). Needs no draws. A failed fit gives NA by channel with
+#' attribute note "fit failed: ..." (Task 12 carries 2).
 reference_spend <- function(fit) {
+  if (inherits(fit, "mmm_failed")) {
+    return(structure(stats::setNames(rep(NA_real_, length(fit$all_channels)), fit$all_channels),
+                     note = paste("fit failed:", fit$error)))
+  }
   meta <- fit$meta
   T <- length(meta$weeks)
   cols <- (T - 51L):T + meta$L
