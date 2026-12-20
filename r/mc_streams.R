@@ -9,7 +9,7 @@
 # fast (R87): A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f, R86) on 100 reps of each of
 #   scenarios a to f, in that order, worlds written inside the workers (--generate). --workers stays
 #   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After each scenario, if
-#   its sustained rate (its last 30 reps) projects the remaining scenarios past the mark (a rep of f
+#   its rate (its reps of this run) projects the remaining scenarios past the mark (a rep of f
 #   counted at F_WEIGHT of one of a), the reps are cut to the count that fits, never below 50 (below
 #   50 the stream stops and says so); every scenario is then scored on that count. A restarted
 #   stream resumes from the checkpoints.
@@ -104,10 +104,11 @@ if (STREAM == "fast") {
     }
     rest <- SCENARIOS[seq_along(SCENARIOS) > match(s, SCENARIOS)]
     if (length(rest)) {
-      # after each scenario, the sustained rate: its last 30 reps by the time their last checkpoint
-      # was written, all workers busy (the first minutes run faster, before the laptop throttles)
-      t <- sort(file.mtime(Sys.glob(file.path(ROOT, s, "rep_*", "est", "M1.rds"))))
-      t <- as.numeric(utils::tail(t, 30))
+      # after each scenario, its rate: the span of the last checkpoints (M1) written in this run over
+      # their count, start and drain included, as the next scenario has them too (its last 20 reps
+      # run faster than the rest, so a tail alone projects short)
+      t <- sort(as.numeric(file.mtime(Sys.glob(file.path(ROOT, s, "rep_*", "est", "M1.rds")))))
+      t <- t[t >= START]
       rate <- if (length(t) > 1) (t[length(t)] - t[1]) / (length(t) - 1) else secs / max(1, state$reps - done_before)
       weight <- ifelse(rest %in% NO_GEO, F_WEIGHT, 1)
       need_n <- function(n) sum(vapply(seq_along(rest), function(k) {
@@ -117,7 +118,7 @@ if (STREAM == "fast") {
       }, 0))
       left <- MARK - now()
       need <- need_n(state$reps)
-      state$projection <- sprintf("%s: %.1f s a rep sustained (last %d reps); the rest need %.1f h, %.1f h left",
+      state$projection <- sprintf("%s: %.1f s a rep over its %d reps of this run; the rest need %.1f h, %.1f h left",
                                   s, rate, length(t), need / 3600, left / 3600)
       state$projections[[s]] <- list(rate_s_per_rep = rate, text = state$projection)
       say("projection: %s", state$projection)
