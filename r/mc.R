@@ -5,7 +5,7 @@
 # Usage (from r/, worlds written by scripts/mc_worlds.py, or by this script with --generate):
 #   Rscript mc.R --scenario a --reps 100 --bayes-reps 10 --resume [--start 0] [--workers 1]
 #                [--generate] [--journey-people 200000] [--root $MIX_DATA/mc] [--out ../results/mc]
-#                [--methods A1,G4,M5] [--keep] [--score-only]
+#                [--methods A1,G4,M5] [--keep] [--score-only] [--no-score]
 #
 # Aims: bias, coverage and RMSE of each method, scenario and estimand, with their Monte Carlo
 #   standard errors.
@@ -24,9 +24,14 @@
 #   specs and settings: 2000 draws per chain, R20; 1000 warmup for M5 and M6, R74; the shape grid
 #   with loo stacking, R19) on reps 0 to --bayes-reps - 1 of scenarios a, b, e and f only (the time
 #   rule of spec 5, fired in Task 3). M6's priors are this rep's G4 estimates over this rep's cells.
+#   The full run (ruling R84) runs M5 and M6 only, one fit at a time, in the order and to the clock
+#   r/mc_bayes_stream.R keeps; M4 keeps the quick run's 2 reps, labelled indicative. Scenario f has
+#   no geo tests (ruling R86): no G1, G3, G4 or M6, with a note.
 # Failure (Review Focus 3, R19): a Stan fit fails when it errors or runs out of time, or when any of
 #   its stacked fits has divergences above 1% of draws, rhat above 1.01 or bulk ESS below 400. A
 #   failed rep keeps its row and diagnostics, counts in n_failed and stays out of bias and coverage.
+#   A second table, flagged (ruling R85), scores every Bayesian fit, failed ones included, with each
+#   stacked fit's broken criterion and margin (fail_criteria); R67 and R82 are answered from it too.
 #
 # Checkpoints: <root>/<scenario>/rep_NNN/est/<method>.rds, list(est, failed, seconds, diag, ...).
 # --resume skips methods already checkpointed. Once every method of a rep is checkpointed its
@@ -35,8 +40,10 @@
 #
 # Writes <out>/<scenario>.json: the perf table; G1, G3 and G4 by test type (R66); M5 against M6
 # coverage (R67); M6's search_brand coverage (R82); each Bayesian fit's diagnostics and the failure
-# share by method; runtimes by method and stage. A partial run (fewer than 100 reps, or fewer than
-# 10 Bayesian reps where they run) refuses the repo's results folder: give --out elsewhere.
+# share by method; the flagged table; the reps each method got; runtimes by method and stage. A
+# partial run of methods (fewer than 100 reps, or fewer than 10 Bayesian reps where they run) refuses
+# the repo's results folder: give --out elsewhere. --score-only writes the scores of what is
+# checkpointed, anywhere; --no-score runs methods without scoring.
 
 t_start <- proc.time()[["elapsed"]]
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
@@ -44,7 +51,7 @@ suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
 # ---------------------------------------------------------------- arguments
 
 args <- commandArgs(trailingOnly = TRUE)
-FLAGS <- c("--resume", "--keep", "--generate", "--score-only")
+FLAGS <- c("--resume", "--keep", "--generate", "--score-only", "--no-score")
 OPTIONS <- c("--scenario", "--reps", "--bayes-reps", "--start", "--workers", "--journey-people", "--root",
              "--out", "--methods")
 unknown <- setdiff(args[startsWith(args, "--")], c(FLAGS, OPTIONS))
@@ -67,6 +74,7 @@ RESUME <- "--resume" %in% args
 KEEP <- "--keep" %in% args
 GENERATE <- "--generate" %in% args
 SCORE_ONLY <- "--score-only" %in% args
+NO_SCORE <- "--no-score" %in% args
 MIX_DATA <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE", Sys.getenv("HOME")), "data",
                                              "marketing-measurement"))
 REPO <- normalizePath("..", winslash = "/")
@@ -77,12 +85,17 @@ PYTHON <- Sys.getenv("MIX_PYTHON", file.path(Sys.getenv("USERPROFILE"), "venvs",
 METHODS_FAST <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1")
 METHODS_BAYES <- c("M4", "M5", "M6")
 BAYES_SCENARIOS <- c("a", "b", "e", "f")         # time rule of spec 5 (fired in Task 3)
+NO_GEO <- c(f = paste("G1, G3, G4 and M6 rows are absent: a 5-UF advertiser cannot meet the Task 5 rule (T1 alone",
+                      "needs 6 treated UFs from the pool and 8 controls), so scenario f runs no geo tests (ruling R86)"))
+GEO <- !SCENARIO %in% names(NO_GEO)
 ONLY <- if (is.null(arg("--methods"))) NULL else strsplit(arg("--methods"), ",")[[1]]
 if (length(setdiff(ONLY, c(METHODS_FAST, METHODS_BAYES)))) stop("unknown methods: ", paste(setdiff(ONLY, c(METHODS_FAST, METHODS_BAYES)), collapse = " "))
 
 in_repo_results <- normalizePath(OUT, winslash = "/", mustWork = FALSE) == file.path(REPO, "results", "mc")
 partial <- REPS < 100 || (SCENARIO %in% BAYES_SCENARIOS && BAYES_REPS < 10) || !is.null(ONLY) || START != 0
-if (in_repo_results && partial) stop("a partial Monte Carlo run writes outside the repo's results: give --out")
+# a run of methods writes its scores outside the repo unless it is complete; --score-only writes the
+# final scores of whatever was checkpointed (rulings R84 and R87 cut the reps), with the counts in the JSON
+if (in_repo_results && partial && !SCORE_ONLY) stop("a partial Monte Carlo run writes outside the repo's results: give --out")
 if (startsWith(normalizePath(ROOT, winslash = "/", mustWork = FALSE), REPO)) stop("--root must be outside the repo ($MIX_DATA)")
 
 # Task 11's settings (r/_targets.R): M4 as fit_stan, M5 and M6 as fit_stan_refit
@@ -115,6 +128,7 @@ save_ckpt <- function(r, m, x) {
 methods_of <- function(r) {
   m <- METHODS_FAST
   if (SCENARIO %in% BAYES_SCENARIOS && r < BAYES_REPS) m <- c(m, METHODS_BAYES)
+  if (!GEO) m <- setdiff(m, c("G1", "G3", "G4", "M6"))          # ruling R86
   if (!is.null(ONLY)) m <- intersect(m, ONLY)
   m
 }
@@ -262,7 +276,7 @@ run_bayes <- function(r, inp, m) {
   dg <- fit_diagnostics(fit)
   save_ckpt(r, m, list(est = est, failed = fit_failed(fit), diag = dg, fit_diag = fit$diag,
                        error = if (inherits(fit, "mmm_failed")) fit$error else NA_character_,
-                       seconds = now() - t1, settings = s))
+                       seconds = now() - t1, settings = s, seed = BAYES_SEED[[m]] + 10L * r, chains = CHAINS))
   log_step("rep %d %s: %.0f s, failed %s, rhat max %.4f, ESS bulk min %.0f, divergences %s, Pareto k > 0.7: %s",
            r, m, now() - t1, fit_failed(fit), suppressWarnings(max(dg$rhat_max)), suppressWarnings(min(dg$ess_bulk_min)),
            paste(dg$n_divergent, collapse = "/"), paste(dg$pareto_k_over_0.7, collapse = "/"))
@@ -313,6 +327,7 @@ if (!SCORE_ONLY) {
   }
   for (r in reps[reps < BAYES_REPS]) bayes_rep(r)
 }
+if (NO_SCORE) quit(save = "no")
 
 # ---------------------------------------------------------------- scores
 
@@ -352,6 +367,7 @@ rows_of <- function(r, m, ck) {
           pick(e[e$estimand == "E4", ], "E4_iroas"))
   }
   out$failed <- isTRUE(ck$failed) | out$row_failed
+  out$errored <- out$row_failed | !is.na(ck$error %||% NA_character_)   # no estimate at all (flagged table)
   out$row_failed <- NULL
   tibble::add_column(out, rep = r, .before = 1)
 }
@@ -374,8 +390,32 @@ for (r in scored) {
 if (!length(est)) stop("no checkpointed rep to score")
 est <- do.call(rbind, est)
 truth <- do.call(rbind, truth)
-p <- perf(est, truth)
+p <- perf(est[setdiff(names(est), "errored")], truth)
 log_step("scored %d estimate rows over %d reps", nrow(est), length(unique(est$rep)))
+
+# Ruling R85: a second, flagged table scores every Bayesian fit, those that broke the failure rule
+# included (only fits that errored, with no estimate, stay out); each fit's broken criterion and margin
+bayes_est <- est[est$method %in% METHODS_BAYES, ]
+flag_est <- bayes_est
+flag_est$failed <- flag_est$errored
+flag_est$errored <- NULL
+p_flag <- if (nrow(flag_est)) perf(flag_est, truth) else NULL
+criteria <- do.call(rbind, lapply(Filter(function(z) z$method %in% METHODS_BAYES, cks), function(z) {
+  f <- fail_criteria(z$ck$diag)
+  tibble::add_column(f, rep = z$rep, method = z$method, weight = z$ck$diag$weight, failed = isTRUE(z$ck$failed),
+                     .before = 1)
+}))
+sb <- merge(flag_est[flag_est$method == "M6" & flag_est$channel == "search_brand", ], truth)
+sb$covered <- sb$lo <= sb$truth & sb$truth <= sb$hi
+m6_misses <- if (nrow(sb)) {
+  do.call(rbind, lapply(split(sb, sb$estimand), function(d) {
+    tibble::tibble(estimand = d$estimand[1], reps = nrow(d), missed = sum(!d$covered, na.rm = TRUE),
+                   missed_above = sum(d$lo > d$truth, na.rm = TRUE), missed_below = sum(d$hi < d$truth, na.rm = TRUE))
+  }))
+} else NULL
+reps_by_method <- do.call(rbind, lapply(split(est, est$method), function(d) {
+  tibble::tibble(method = d$method[1], reps = length(unique(d$rep)), first = min(d$rep), last = max(d$rep))
+}))
 
 test_of <- c(search_brand = "T1", social = "T2", tv = "T3")
 by_test <- p[startsWith(p$method, "G"), ]
@@ -427,10 +467,22 @@ res <- list(
   methods = list(fast = METHODS_FAST, bayes = if (SCENARIO %in% BAYES_SCENARIOS) METHODS_BAYES else character()),
   settings = list(fit_m4 = FIT, fit_m5_m6 = FIT_REFIT, chains = CHAINS, time_limit = TIME_LIMIT, n_boot = N_BOOT,
                   lookback_days = LOOKBACK, journey_people = PEOPLE, washout = WASHOUT, e1_window = E1_WINDOW),
+  reps_by_method = reps_by_method,
   perf = p, by_test_type = by_test, m5_vs_m6 = m56,
   m6_search_brand = p[p$method == "M6" & p$channel == "search_brand", ],
+  flagged = if (!is.null(p_flag)) list(
+    label = paste("FLAGGED (ruling R85): scores every Bayesian fit, those that broke the failure rule included;",
+                  "the main table (perf) keeps the spec rule. criterion and margins per stacked fit in `criteria`",
+                  "(rhat_over = rhat - 1.01, ess_under = 400 - bulk ESS, divergent_over = divergent share - 0.01;",
+                  "positive breaks the rule)"),
+    perf = p_flag, criteria = criteria,
+    m5_vs_m6 = p_flag[p_flag$method %in% c("M5", "M6") & p_flag$estimand %in% c("E1_short13", "E1_total", "E4_iroas"), ],
+    m6_search_brand = p_flag[p_flag$method == "M6" & p_flag$channel == "search_brand", ],
+    m6_search_brand_misses = m6_misses, m6_search_brand_reps = sb),
+  indicative = if (any(est$method == "M4")) list(M4 = paste(
+    "M4 has only the quick run's reps (ruling R84 runs M5 and M6 only): indicative, not a Monte Carlo estimate")),
   bayes = bayes, runtime_by_method = runtime_by_method, runtime = runtime, worlds = worlds,
-  notes = c(
+  notes = c(if (!GEO) unname(NO_GEO[SCENARIO]),
     "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)",
     "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)",
     "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)",

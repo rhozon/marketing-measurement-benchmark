@@ -139,6 +139,27 @@ fit_diagnostics <- function(fit) {
   st
 }
 
+#' Which part of the failure rule each stacked fit breaks, and by how much
+#' (ruling R85, for the flagged table): rhat_over = rhat_max - 1.01, ess_under
+#' = 400 - ess_bulk_min, divergent_over = n_divergent / n_draws - 0.01, each
+#' positive when that part is broken (task12_failed). criterion names the broken
+#' parts ("rhat", "bulk ESS", "divergences"), "error: <message>" for a fit that
+#' errored or ran out of time, and "" for a set that passes. `diag` as
+#' fit_diagnostics gives it.
+fail_criteria <- function(diag) {
+  rhat_over <- diag$rhat_max - 1.01
+  ess_under <- 400 - diag$ess_bulk_min
+  divergent_over <- diag$n_divergent / diag$n_draws - 0.01
+  err <- if (is.null(diag$error)) rep(NA_character_, nrow(diag)) else diag$error
+  criterion <- vapply(seq_len(nrow(diag)), function(i) {
+    if (!is.na(err[i])) return(paste("error:", err[i]))
+    parts <- c("rhat", "bulk ESS", "divergences")[c(rhat_over[i] > 0, ess_under[i] > 0, divergent_over[i] > 0) %in% TRUE]
+    paste(parts, collapse = ", ")
+  }, "")
+  tibble::tibble(set = diag$set, criterion = criterion, rhat_over = rhat_over, ess_under = ess_under,
+                 divergent_over = divergent_over)
+}
+
 #' Attribution credit as shares of each rep's and method's total (ruling R56:
 #' scored against E5's shares of incremental purchases), estimand "E5_share".
 #' Rows are grouped by every column but the estimate fields; NA credit counts

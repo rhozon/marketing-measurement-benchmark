@@ -291,3 +291,20 @@ test_that("test_credit_shares_by_rep_and_method", {
   zero$value <- 0
   expect_true(all(is.na(credit_shares(zero)$value)))
 })
+
+test_that("test_fail_criteria_names_each_broken_rule_and_its_margin", {
+  # ruling R85: the flagged table gives each fit its failing criterion and margin
+  d <- tibble::tibble(set = 1:4, rhat_max = c(1.0197, 1.005, 1.0133, NA), ess_bulk_min = c(415.8, 398.6, 397.4, NA),
+                      n_divergent = c(0L, 0L, 100L, NA), n_draws = c(8000L, 8000L, 8000L, NA),
+                      error = c(NA, NA, NA, "time limit"))
+  f <- fail_criteria(d)
+  expect_equal(f$set, 1:4)
+  expect_equal(f$criterion, c("rhat", "bulk ESS", "rhat, bulk ESS, divergences", "error: time limit"))
+  expect_equal(f$rhat_over, c(0.0097, -0.005, 0.0033, NA), tolerance = 1e-9)
+  expect_equal(f$ess_under, c(-15.8, 1.4, 2.6, NA), tolerance = 1e-9)
+  expect_equal(f$divergent_over, c(-0.01, -0.01, 0.0025, NA), tolerance = 1e-9)
+  expect_equal(nzchar(f$criterion[1:3]), task12_failed(d[1:3, ]))     # the same rule as the fit's flag
+  passing <- fail_criteria(tibble::tibble(set = 1L, rhat_max = 1.0099, ess_bulk_min = 847, n_divergent = 0L,
+                                          n_draws = 8000L, error = NA_character_))
+  expect_equal(passing$criterion, "")
+})

@@ -47,7 +47,9 @@ numpy's generator. R drew world-v1's sets with its own generator; the two
 share allocate_strata (carries 5), not the draws.
 
 Scenario f (5 UFs) cannot follow the rule (T1 alone needs 6 treated UFs and 8
-controls): draw_design raises until a ruling says what its tests are.
+controls), so it runs no geo tests (ruling R86, NO_GEO_TESTS): its reps have
+the world, the marts and E1, E2 and E5, and no E4. draw_design still refuses
+any scenario the rule cannot run in, so no other scenario loses its tests.
 """
 from __future__ import annotations
 
@@ -75,6 +77,8 @@ DONE = "done.json"
 CAP_GB = 5.0                             # ruling R8
 REP_GB = 0.1                             # one rep before r/mc.R consumes it (measured 63 MB: marts 50, world 13)
 SCENARIOS = ("a", "b", "c", "d", "e", "f")
+NO_GEO_TESTS = {"f": "no geo tests: a 5-UF advertiser cannot meet the Task 5 rule (T1 alone needs 6 treated UFs "
+                     "from the pool and 8 controls), ruling R86"}
 
 
 def rep_seed(rep: int) -> int:
@@ -148,7 +152,7 @@ def draw_test(rule: dict, test: dict, units: list[str], seed: int, adjacency: di
         raise ValueError(
             f"test {test['test_id']} needs {n} treated UFs from the pool and {donors} controls under the Task 5 "
             f"rule; this scenario has {len(units)} UFs ({len(pool)} in the pool after exclusions): the rule cannot "
-            f"run here and the tests of this scenario need a ruling")
+            f"run here")
     by: dict[int, list[str]] = {}
     for u in pool:
         by.setdefault(int(rule["strata"][u]), []).append(u)
@@ -179,6 +183,14 @@ def draw_design(design: dict, cfg: dict, seed: int, adjacency: dict[str, list[st
     return [draw_test(design["rule"], t, units, seed, adjacency) for t in design["tests"]]
 
 
+def rep_tests(scenario: str, design: dict, cfg: dict, seed: int, adjacency: dict[str, list[str]]) -> list[dict]:
+    """The geo tests of one rep of `scenario`: none in a scenario of
+    NO_GEO_TESTS (ruling R86), otherwise draw_design."""
+    if scenario in NO_GEO_TESTS:
+        return []
+    return draw_design(design, cfg, seed, adjacency)
+
+
 def geo_tests(tests: list[dict]) -> list[GeoTest]:
     return [GeoTest(t["test_id"], t["channel"], list(t["ufs"]), str(t["start"]), str(t["end"]), float(t["scale"]))
             for t in tests]
@@ -204,9 +216,10 @@ def truth_records(cfg: dict, seed: int, tests: list[GeoTest], people: int) -> li
     base = Interventions(geo_tests=tests)
     e4_base = Interventions()
     check_e4_tests(e4_base, tests)
+    e4 = records("E4", truth_e4(cfg, seed, 1, tests, base=e4_base)) if tests else []   # R86: no tests, no E4
     return (records("E1", truth_e1(cfg, seed, 1, base=base))
             + records("E2", truth_e2(cfg, seed, 1, base=base))
-            + records("E4", truth_e4(cfg, seed, 1, tests, base=e4_base))
+            + e4
             + records("E5", truth_e5(cfg, seed, 1, base=base, people=people)))
 
 
@@ -234,11 +247,11 @@ def write_rep(scenario: str, rep: int, out: Path, people: int) -> dict:
 
     cfg = load_config(CONFIG, scenario)
     seed = rep_seed(rep)
-    tests = draw_design(load_design(), cfg, seed, load_adjacency())
+    tests = rep_tests(scenario, load_design(), cfg, seed, load_adjacency())
     geo = geo_tests(tests)
+    rule = NO_GEO_TESTS.get(scenario, "configs/experiments.yaml rule, drawn again from the rep seed (ruling R18)")
     (d / "design.yaml").write_text(yaml.safe_dump(
-        {"scenario": scenario, "rep": rep, "seed": seed,
-         "rule": "configs/experiments.yaml rule, drawn again from the rep seed (ruling R18)", "tests": tests},
+        {"scenario": scenario, "rep": rep, "seed": seed, "rule": rule, "tests": tests},
         sort_keys=False), encoding="utf-8")
     lap("draw")
     world = simulate(cfg, seed, Interventions(geo_tests=geo, journeys=True, journey_people=people))

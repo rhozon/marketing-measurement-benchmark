@@ -86,10 +86,15 @@ def test_yaml_buffer_of_t3_is_not_the_rule():
     assert DESIGN["tests"][2]["buffer_rule"] == "neighbors_of_treated"
 
 
-def test_small_scenario_cannot_follow_the_rule():
+def test_small_scenario_has_no_geo_tests():
+    # ruling R86: a 5-UF advertiser cannot meet the Task 5 rule, so scenario f runs no geo tests
     cfg_f = load_config(ROOT / "configs" / "world.yaml", "f")
-    with pytest.raises(ValueError, match="ruling"):
+    assert mc.rep_tests("f", DESIGN, cfg_f, mc.rep_seed(0), ADJ) == []
+    assert "Task 5 rule" in mc.NO_GEO_TESTS["f"]
+    # the rule itself still refuses 5 UFs: no scenario loses its tests without a ruling
+    with pytest.raises(ValueError, match="cannot run here"):
         mc.draw_design(DESIGN, cfg_f, mc.rep_seed(0), ADJ)
+    assert [t["test_id"] for t in mc.rep_tests("a", DESIGN, CFG_A, mc.rep_seed(0), ADJ)] == ["T1", "T2", "T3"]
 
 
 def test_e4_guard_rejects_duplicate_test_ids():
