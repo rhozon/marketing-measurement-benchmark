@@ -363,20 +363,39 @@ test_that("test_robyn_selects_the_same_model_twice", {
   expect_equal(a$models[[a$selected]]$coef, b$models[[b$selected]]$coef)
 })
 
-test_that("test_m6_covers_search_brand_e1_and_m1_does_not", {
+# Ruling R82: whether M6 covers search_brand is one world's result (a page finding); only its record is checked.
+test_that("test_m1_misses_search_brand_e1_and_coverage_records_m6", {
   skip_if_not(Sys.getenv("MIX_SLOW") == "1", "slow: set MIX_SLOW=1")
   root <- file.path(testthat::test_path(), "..", "..", "..", "..")
   est_file <- file.path(root, "results", "mmm", "estimates.json")
   skip_if_not(file.exists(est_file), "the pipeline's estimates are not written yet")
-  est <- jsonlite::read_json(est_file, simplifyVector = TRUE)
-  est <- est[est$estimand == "E1" & est$channel == "search_brand" & est$arm == "careful", ]
+  est_all <- jsonlite::read_json(est_file, simplifyVector = TRUE)
+  est_all <- est_all[est_all$estimand == "E1" & est_all$arm == "careful", ]
+  est <- est_all[est_all$channel == "search_brand", ]
   truth <- jsonlite::read_json(file.path(root, "results", "truth", "world-v1", "E1.json"), simplifyVector = TRUE)
-  tv <- truth$value[truth$quantity == "iroas" & truth$channel == "search_brand" & truth$horizon == "short13"]
+  truth <- truth[truth$quantity == "iroas" & truth$horizon == "short13", ]
+  tv <- truth$value[truth$channel == "search_brand"]
   covers <- function(m) {
     r <- est[est$method == m, ]
     stopifnot(nrow(r) == 1)
     isTRUE(r$lo <= tv && tv <= r$hi)
   }
-  expect_true(covers("M6"))
   expect_false(covers("M1"))
+
+  # coverage.json keeps counts by method, arm, estimand, horizon and channel set; the per-channel
+  # flag it counts is in scores.json. A missing row fails here, it never skips.
+  sc <- jsonlite::read_json(file.path(root, "results", "mmm", "scores.json"), simplifyVector = TRUE)
+  row <- sc[sc$method == "M6" & sc$arm == "careful" & sc$estimand == "E1" & sc$channel == "search_brand" &
+              sc$horizon == "short13", ]
+  expect_equal(nrow(row), 1L)
+  expect_identical(isTRUE(row$covered[1]), covers("M6"))
+
+  cov <- jsonlite::read_json(file.path(root, "results", "mmm", "coverage.json"), simplifyVector = TRUE)$coverage
+  crow <- cov[cov$method == "M6" & cov$arm == "careful" & cov$estimand == "E1" & cov$horizon == "short13" &
+                cov$channels == "with affiliate", ]
+  expect_equal(nrow(crow), 1L)
+  m6 <- merge(est_all[est_all$method == "M6" & !is.na(est_all$lo) & !is.na(est_all$hi), ],
+              truth[c("channel", "value")], by = "channel", suffixes = c("", "_truth"))
+  expect_equal(crow$n[1], nrow(m6))
+  expect_equal(crow$covered[1], sum(m6$lo <= m6$value_truth & m6$value_truth <= m6$hi))
 })
