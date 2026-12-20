@@ -9,19 +9,21 @@
 # fast (R87): A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f, R86) on 100 reps of each of
 #   scenarios a to f, in that order, worlds written inside the workers (--generate). --workers stays
 #   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After scenario a, if its
-#   measured rate projects the remaining scenarios past the mark, the reps are cut to the count that
-#   fits, the same in every scenario, never below 50 (below 50 the stream stops and says so).
-# bayes (R84, order amended by R88): M5 and M6 only, both shape sets with loo stacking (R19), one
-#   fit at a time (4 chains). Order: a reps 2 to 4 (reps 0 and 1 are the quick run's); then the f
-#   reps 0 to 9 (M5 only: f has no geo tests, R86) as soon as each is ready; then b pairs, reps 0 to
-#   9, until the mark, an f rep going first whenever one is ready. A rep is ready once the fast
-#   stream has checkpointed and cleaned it (M6 needs its G4; no two processes in one rep); the stream
-#   then writes its world again (same seed, same world). A rep starts (M5 and M6 as a pair) only if
-#   it can end before the mark, judged from the rolling mean of the last 3 fits of each method
-#   (from the checkpoints, by time written; f's fits apart, as they are about a tenth of a or b's;
-#   the quick run's fits and the f trial seed them) plus the rolling mean of the time a rep spends
-#   outside its fits. A fit is never killed. A fit that errors (rather than failing the rule) stops
-#   the stream. A restarted stream keeps the items of its state file.
+#   sustained rate (its last 30 reps) projects the remaining scenarios past the mark (a rep of f
+#   counted at F_WEIGHT of one of a), the reps are cut to the count that fits, the same in every
+#   scenario, never below 50 (below 50 the stream stops and says so). A restarted stream resumes
+#   from the checkpoints.
+# bayes (R84, order amended by R88 and R89): M5 and M6 only, both shape sets with loo stacking (R19),
+#   one fit at a time (4 chains). Order: a rep 2 (reps 0 and 1 are the quick run's); f reps 0 to 9
+#   (M5 only: f has no geo tests, R86); a reps 3 and 4; then b pairs, reps 0 to 9. A rep is ready
+#   once the fast stream has checkpointed and cleaned it (M6 needs its G4; no two processes in one
+#   rep); the stream then writes its world again (same seed, same world). A rep starts (M5 and M6 as
+#   a pair) only if it can end before the mark, judged from the rolling mean of the last 3 fits of
+#   each method (f's fits apart) plus that of the time a rep spends outside its fits. While the fast
+#   stream runs, the fits are those of this run, beside it; once it has ended, this run's fits run
+#   alone, the quick run's (and the f trial's) until one exists (R89). A rep that cannot end before
+#   the mark is passed over for a later, shorter one. A fit is never killed. A fit that errors
+#   (rather than failing the rule) stops the stream. A restarted stream keeps its state's items.
 #
 # Each stream logs to $MIX_DATA/mc/logs and keeps its state in $MIX_DATA/mc/streams/<stream>.json.
 
@@ -52,6 +54,8 @@ RSCRIPT <- file.path(R.home("bin"), "Rscript")
 FAST <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1")
 NO_GEO <- "f"                                          # ruling R86
 FLOOR <- 50L                                           # ruling R87
+F_WEIGHT <- 0.4    # a rep of f against one of a in the fast part: no geo methods (f's first 10 reps took 148 s
+                   # each on one worker beside the stream's 5 workers, which took about 440 s a rep each)
 
 now <- function() as.numeric(Sys.time())
 stamp <- function() format(Sys.time(), "%Y-%m-%d %H:%M:%S")
@@ -67,15 +71,22 @@ save_state <- function(x) {
 rep_dir <- function(s, r) file.path(ROOT, s, sprintf("rep_%03d", r))
 has_ckpt <- function(s, r, m) file.exists(file.path(rep_dir(s, r), "est", paste0(m, ".rds")))
 fast_methods <- function(s) if (s %in% NO_GEO) setdiff(FAST, c("G1", "G3", "G4")) else FAST
+DRY <- "--dry" %in% args                               # trials: log the mc.R call, run nothing
 mc <- function(log, ...) {
   a <- c("mc.R", ..., "--root", ROOT, "--out", file.path(ROOT, "stream_out"), "--journey-people", PEOPLE, "--no-score")
+  if (DRY) return(say("dry: Rscript %s", paste(a, collapse = " ")) %||% 0L)
   system2(RSCRIPT, a, stdout = paste0(log, ".out"), stderr = log)
 }
 
 # ---------------------------------------------------------------- fast stream (R87)
 
 if (STREAM == "fast") {
-  state <- list(start_epoch = START, mark_epoch = MARK, workers = WORKERS, reps = REPS, scenarios = list())
+  prev_file <- file.path(STATE, "fast.json")
+  state <- list(start_epoch = START, mark_epoch = MARK, workers = WORKERS, reps = REPS, scenarios = list(),
+                previous_runs = if (file.exists(prev_file)) {
+                  old <- jsonlite::read_json(prev_file)
+                  c(old$previous_runs, list(old[setdiff(names(old), "previous_runs")]))
+                })
   for (s in SCENARIOS) {
     done_before <- sum(vapply(0:(state$reps - 1L), function(r) all(vapply(fast_methods(s), has_ckpt, TRUE, s = s, r = r)),
                               logical(1)))
@@ -92,16 +103,30 @@ if (STREAM == "fast") {
       stop("fast stream: mc.R failed on scenario ", s)
     }
     if (s == SCENARIOS[1] && length(SCENARIOS) > 1) {
-      rate <- secs / max(1, state$reps - done_before)
+      # the sustained rate: the last 30 reps of this scenario by the time their last checkpoint was
+      # written, all workers busy (the first minutes run faster, before the laptop throttles)
+      t <- sort(file.mtime(Sys.glob(file.path(ROOT, s, "rep_*", "est", "M1.rds"))))
+      t <- as.numeric(utils::tail(t, 30))
+      rate <- if (length(t) > 1) (t[length(t)] - t[1]) / (length(t) - 1) else secs / max(1, state$reps - done_before)
+      rest <- setdiff(SCENARIOS, s)
+      weight <- ifelse(rest %in% NO_GEO, F_WEIGHT, 1)
+      need_n <- function(n) sum(vapply(seq_along(rest), function(k) {
+        left_k <- sum(!vapply(0:(n - 1L), function(r) all(vapply(fast_methods(rest[k]), has_ckpt, TRUE, s = rest[k], r = r)),
+                              logical(1)))
+        left_k * rate * weight[k]
+      }, 0))
       left <- MARK - now()
-      need <- (length(SCENARIOS) - 1) * state$reps * rate
-      state$rate_a_s_per_rep <- rate
+      need <- need_n(state$reps)
+      state$rate_s_per_rep <- rate
+      state$projection <- sprintf("%s: %.1f s a rep sustained (last %d reps); the rest need %.1f h, %.1f h left",
+                                  s, rate, length(t), need / 3600, left / 3600)
+      say("projection: %s", state$projection)
       if (need > left) {
-        n <- as.integer(floor(left / ((length(SCENARIOS) - 1) * rate)))
-        state$cut <- list(reason = sprintf("scenario %s ran %.1f s a rep: %d more scenarios of %d reps need %.1f h, %.1f h left",
-                                           s, rate, length(SCENARIOS) - 1, state$reps, need / 3600, left / 3600), reps = n)
-        if (n < FLOOR) {
-          state$needs_context <- sprintf("the fast part cannot reach %d reps inside %g h (%d fit)", FLOOR, HOURS, n)
+        n <- state$reps
+        while (n > FLOOR && need_n(n) > left) n <- n - 1L
+        state$cut <- list(reason = state$projection, reps = n)
+        if (need_n(n) > left) {
+          state$needs_context <- sprintf("the fast part cannot reach %d reps inside %g h (%s)", FLOOR, HOURS, state$projection)
           save_state(state)
           say("STOP: %s", state$needs_context)
           quit(save = "no", status = 3)
@@ -120,29 +145,61 @@ if (STREAM == "fast") {
 # ---------------------------------------------------------------- Bayesian stream (R84, R88)
 
 if (STREAM == "bayes") {
-  seed_fits <- list(M5 = c(2423.14, 2419.30), M6 = c(2690.23, 2689.62), M5_f = 292)   # quick run, f trial
+  seed_fits <- list(M5 = c(2423.14, 2419.30), M6 = c(2690.23, 2689.62), M5_f = 292)   # quick run, f trial (alone)
   roll <- function(x) mean(utils::tail(x, 3))
-  fit_times <- function(m, small) {
+  # the fast stream's end (seconds since 1970), NA while it runs
+  fast_end <- function() {
+    f <- file.path(STATE, "fast.json")
+    e <- if (file.exists(f)) jsonlite::read_json(f)$ended
+    if (is.null(e)) NA_real_ else as.numeric(as.POSIXct(e, format = "%Y-%m-%d %H:%M:%S"))
+  }
+  # This run's fits of method m (f's apart: small), from the checkpoints, by time written
+  run_fits <- function(m, small) {
     sc <- if (small) NO_GEO else c("a", "b")
     f <- unlist(lapply(sc, function(s) Sys.glob(file.path(ROOT, s, "rep_*", "est", paste0(m, ".rds")))))
     f <- f[order(file.mtime(f))]
-    x <- vapply(f, function(p) as.numeric(readRDS(p)$seconds), 0)
-    c(seed_fits[[if (small) paste0(m, "_f") else m]], unname(x))
+    secs <- unname(vapply(f, function(p) as.numeric(readRDS(p)$seconds), 0))
+    begin <- as.numeric(file.mtime(f)) - secs
+    list(secs = secs[begin >= START], begin = begin[begin >= START])
+  }
+  # R89: while the fast stream runs, a fit is projected from this run's fits measured beside it (none
+  # yet: the alone time scaled by the slowdown this run measured on a's fits); once it has ended,
+  # from this run's fits started after its end, the quick run's until one exists
+  fit_times <- function(m, small, solo) {
+    seed <- seed_fits[[if (small) paste0(m, "_f") else m]]
+    x <- run_fits(m, small)
+    if (solo) {
+      e <- fast_end()
+      own <- if (is.na(e)) numeric() else x$secs[x$begin >= e]
+      return(if (length(own)) own else seed)
+    }
+    if (length(x$secs)) return(x$secs)
+    big <- unlist(lapply(c("M5", "M6"), function(k) run_fits(k, FALSE)$secs / mean(seed_fits[[k]])))
+    seed * if (length(big)) mean(big) else 1
   }
   state_file <- file.path(STATE, "bayes.json")
   old <- if (file.exists(state_file)) jsonlite::read_json(state_file) else NULL
   state <- list(start_epoch = START, mark_epoch = MARK, items = if (is.null(old)) list() else old$items,
                 restarts = c(if (!is.null(old)) old$restarts, stamp()))
-  outside <- c(90, vapply(state$items, function(it) as.numeric(it$outside_s %||% NA_real_), 0))
-  outside <- outside[!is.na(outside)]
+  # time a rep spends outside its fits (world written again, the R8 cleanup), f's apart
+  outside_of <- function(small) {
+    x <- vapply(state$items, function(it) if ((it$scenario %in% NO_GEO) == small) as.numeric(it$outside_s %||% NA) else NA_real_, 0)
+    x <- x[!is.na(x)]
+    if (length(x)) x else 90
+  }
   methods_for <- function(s) if (s %in% NO_GEO) "M5" else c("M5", "M6")
   done <- function(s, r) all(vapply(methods_for(s), has_ckpt, TRUE, s = s, r = r))
   ready <- function(s, r) all(vapply(fast_methods(s), has_ckpt, TRUE, s = s, r = r)) &&
     !file.exists(file.path(rep_dir(s, r), "mixmarts.duckdb"))
-  projected <- function(s) sum(vapply(methods_for(s), function(m) roll(fit_times(m, s %in% NO_GEO)), 0)) + roll(outside)
+  projected <- function(s, solo = !is.na(fast_end())) {
+    small <- s %in% NO_GEO
+    sum(vapply(methods_for(s), function(m) roll(fit_times(m, small, solo)), 0)) + roll(outside_of(small))
+  }
+  # R89: a rep 2 (running at the restart), f's M5 reps 0 to 9, a reps 3 and 4, then b pairs
+  ORDER <- rbind(data.frame(s = "a", r = 2L), data.frame(s = "f", r = 0:9), data.frame(s = "a", r = 3:4),
+                 data.frame(s = "b", r = 0:9))
   todo <- function() {
-    q <- rbind(data.frame(s = "a", r = 2:4), data.frame(s = "f", r = 0:9), data.frame(s = "b", r = 0:9))
-    q <- q[q$s %in% SCENARIOS, ]
+    q <- ORDER[ORDER$s %in% SCENARIOS, ]
     q[!mapply(done, q$s, q$r), , drop = FALSE]
   }
   repeat {
@@ -151,25 +208,28 @@ if (STREAM == "bayes") {
       say("queue empty")
       break
     }
-    # a reps in order first; then a ready f rep; then the next b rep (in order)
-    a_left <- q[q$s == "a", ]
-    cand <- if (nrow(a_left)) a_left[1, ] else rbind(q[q$s %in% NO_GEO, ], q[q$s == "b", ][1, ])
-    cand <- cand[!is.na(cand$r), , drop = FALSE]
-    fits <- vapply(cand$s, function(s) now() + projected(s) <= MARK, logical(1))
-    ok <- mapply(ready, cand$s, cand$r) & fits
+    # the first rep in the order that can end before the mark (one that cannot is passed over for a
+    # later, shorter one: an f rep); it waits until it is ready
+    proj <- vapply(unique(q$s), projected, 0)
+    fits <- now() + proj[q$s] <= MARK
     if (!any(fits)) {
+      alone <- vapply(unique(q$s), projected, 0, solo = TRUE)
+      if (is.na(fast_end()) && any(now() + alone <= MARK)) {
+        Sys.sleep(60)    # beside the fast stream nothing fits, alone something would: wait for its end
+        next
+      }
       state$stopped <- sprintf("no rep left can end before the mark (%s); %.0f s to the mark",
-                               paste(sprintf("%s rep %d %.0f s", cand$s, cand$r, vapply(cand$s, projected, 0)),
-                                     collapse = ", "), MARK - now())
+                               paste(sprintf("%s %.0f s a rep", names(proj), proj), collapse = ", "), MARK - now())
       say("stop: %s", state$stopped)
       break
     }
-    if (!any(ok)) {
+    k <- which(fits)[1]
+    if (!ready(q$s[k], q$r[k])) {
       Sys.sleep(60)
       next
     }
-    s <- cand$s[ok][1]
-    r <- cand$r[ok][1]
+    s <- q$s[k]
+    r <- q$r[k]
     ms <- methods_for(s)
     est <- projected(s)
     t0 <- now()
@@ -193,7 +253,6 @@ if (STREAM == "bayes") {
       if (isTRUE(!is.na(ck$error %||% NA_character_))) errors <- c(errors, paste(m, "errored:", ck$error))
     }
     item$outside_s <- wall - fit_s
-    outside <- c(outside, item$outside_s)
     state$items[[length(state$items) + 1]] <- item
     save_state(state)
     say("bayes %s rep %d: exit %s, %.0f s (%s)", s, r, status, wall,
