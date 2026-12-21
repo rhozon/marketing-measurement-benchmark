@@ -462,7 +462,8 @@ plain <- function(x) {
   x
 }
 res <- list(
-  scenario = SCENARIO, reps = list(first = min(reps), last = max(reps), scored = sort(unique(est$rep))),
+  scenario = SCENARIO, n = length(unique(est$rep)),             # reps scored (rulings R87, R90)
+  reps = list(first = min(reps), last = max(reps), scored = sort(unique(est$rep))),
   bayes_reps = if (SCENARIO %in% BAYES_SCENARIOS) BAYES_REPS else 0L,
   methods = list(fast = METHODS_FAST, bayes = if (SCENARIO %in% BAYES_SCENARIOS) METHODS_BAYES else character()),
   settings = list(fit_m4 = FIT, fit_m5_m6 = FIT_REFIT, chains = CHAINS, time_limit = TIME_LIMIT, n_boot = N_BOOT,
@@ -483,6 +484,8 @@ res <- list(
     "M4 has only the quick run's reps (ruling R84 runs M5 and M6 only): indicative, not a Monte Carlo estimate")),
   bayes = bayes, runtime_by_method = runtime_by_method, runtime = runtime, worlds = worlds,
   notes = c(if (!GEO) unname(NO_GEO[SCENARIO]),
+    sprintf(paste("n = %d reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f (rulings R87, R90);",
+                  "the Bayesian reps are in reps_by_method (rulings R84, R89, R91)"), length(unique(est$rep))),
     "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)",
     "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)",
     "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)",
