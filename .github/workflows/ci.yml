@@ -4,11 +4,82 @@ on:
   pull_request:
 jobs:
   python:
+    name: Python (pytest, dbt on a tiny world, sqlglot)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
-      - run: pytest -q
+          cache: pip
+      - name: Install the package (CPU torch first, so pip does not pull the CUDA wheels)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
+      - name: pytest, non-slow (without airflow the DAG test takes its structural path)
+        run: python -X utf8 -m pytest -q -m "not slow" --ignore=tests/test_raw_etl.py
+      - name: dbt build on a tiny world (5 UFs, 2022), both arms, with the reconciliation tests
+        run: python -X utf8 -m pytest -q tests/test_raw_etl.py --deselect tests/test_raw_etl.py::test_marts_compile_bigquery_snowflake
+      - name: sqlglot check (every mart compiles to BigQuery and Snowflake)
+        run: python -X utf8 -m pytest -q tests/test_raw_etl.py::test_marts_compile_bigquery_snowflake
+
+  airflow:
+    name: Airflow DagBag
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW_VERSION: "3.4.1"
+      AIRFLOW_PYTHON: "3.12"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Airflow with its constraints file
+        run: |
+          python -m pip install --upgrade pip
+          pip install "apache-airflow==${AIRFLOW_VERSION}" pytest numpy pandas \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${AIRFLOW_PYTHON}.txt"
+      - name: Airflow is importable
+        run: python -c "import airflow; print(airflow.__version__)"
+      - name: DagBag import with zero errors, and the task order
+        run: python -m pytest -q tests/test_dag.py
+
+  r:
+    name: R (testthat, statistical tests at 3 reps)
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/noble/latest
+      CMDSTAN_VERSION: "2.40.0"
+      MIX_SLOW: "1"
+      MIX_REPS: "3"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.4.1"
+          use-public-rspm: true
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev \
+            libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev \
+            libgit2-dev libglpk-dev libgmp-dev libudunits2-dev cmake
+      - uses: r-lib/actions/setup-renv@v2
+        with:
+          working-directory: r
+      - name: Cache CmdStan
+        id: cmdstan-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cmdstan
+          key: cmdstan-${{ env.CMDSTAN_VERSION }}-${{ runner.os }}
+      - name: Install CmdStan
+        if: steps.cmdstan-cache.outputs.cache-hit != 'true'
+        working-directory: r
+        run: Rscript -e "cmdstanr::install_cmdstan(version = Sys.getenv('CMDSTAN_VERSION'), cores = 2)"
+      - name: testthat (slow tests on, statistical tests at MIX_REPS reps)
+        working-directory: r
+        run: Rscript -e "testthat::test_local('mixfit', reporter = 'summary', stop_on_failure = TRUE)"

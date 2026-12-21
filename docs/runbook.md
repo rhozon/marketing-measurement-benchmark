@@ -1,0 +1,81 @@
+# Runbook of the weekly run (Task 13)
+
+This page says how the weekly marketing mix run works, how to run it with and without Airflow, how to read its monitor, how fits are tracked in MLflow and what continuous integration checks. Spec section 6.4 asks for these pieces.
+
+## The weekly DAG
+
+The DAG `weekly_mix` lives in `dags/weekly_mix.py`. It runs on Mondays at 09:00 UTC, the start of the simulated world's week, with catchup off and at most one run at a time. It has five tasks in a chain: ingest, then dbt_build, then anomalies, then tar_make, then report. A task starts only when the one before it succeeded. Each task is a BashOperator that calls an entry point the repo already had; the DAG adds no pipeline logic of its own.
+
+- **ingest** runs `scripts/make_raw.py` on world-v1 scenario a. It writes the raw exports (search, social, display, TV ratings, affiliate, ERP sales, web analytics, invoice) to `$MIX_DATA/world-v1/a/raw` and the oracle files to `_oracle` beside them. In a real deployment this is the step that lands the week's platform exports; here the simulated world stands in for them, with the same seed every week.
+- **dbt_build** runs `scripts/build_marts.py` twice into `$MIX_DATA/world-v1/a/mixmarts.duckdb`: the careful arm with the oracle table of untracked journeys, then the careless arm. Both use the oracle campaign mapping labelled `oracle`, which is how the canonical marts were built in Task 7. Each build is a full refresh and runs `dbt build`, so the reconciliation tests in `dbt/tests` run with it and a failing test fails the task.
+- **anomalies** runs the Task 7 anomaly test (`test-anomaly.R`) with `MIX_DUCKDB` pointing at the new marts. It fails unless the UF weeks that R's `detect_anomalies` flags as reconcile anomalies are exactly the ones the dbt reconciliation flagged.
+- **tar_make** runs `Rscript -e "targets::tar_make()"` in `r/`. The store path is in `r/_targets.yaml`, which is not committed and must point under `$MIX_DATA` (ruling R71).
+- **report** calls mixfit's `run_summary()`, which writes `$MIX_DATA/reports/weekly_mix.json`. The file holds the number of targets in the store, their seconds, the names of those that errored or warned, the last build time and the forecast monitor described below. Task 15 builds the full export; this summary is only the run's own record.
+
+The DAG reads three environment variables on the worker. `MIX_DATA` is the folder of generated data (default `~/data/marketing-measurement`). `MIX_REPO` is the checkout (default: the folder above `dags/`). `MIX_PYTHON` is a Python with the repo installed (default `python`). Every task also gets `MIX_DATA` and `MIX_DUCKDB` in its environment.
+
+### What a rebuild costs
+
+The targets pipeline tracks the marts as a file target (`marts_file`), so it refits whatever depends on them when the file changes. A dbt rebuild writes a new DuckDB file, and that is enough to make targets refit every MMM, which took about 6.9 hours of fits in the last full run (the seconds in `results/mmm/meta.json`) plus the origin, check-in and prior fits. A weekly run on new data pays that once a week by design. Changes to mixfit's R code do not make targets refit anything, because `_targets.R` loads the package with `pkgload::load_all` and targets only tracks the functions defined in the script; after a change to the fitting code, invalidate the fits on purpose with `targets::tar_invalidate()` if the stored results must follow it.
+
+### Running without Airflow
+
+Airflow does not run on Windows, which is where the study runs. There the five steps are run by hand in the same order, from the repo root with the study's virtual environment (`C:/Users/rodri/venvs/mix312`):
+
+```
+python -X utf8 scripts/make_raw.py --world $MIX_DATA/world-v1/a/rep_0 --out $MIX_DATA/world-v1/a/raw
+python -X utf8 scripts/build_marts.py --raw $MIX_DATA/world-v1/a/raw --duckdb $MIX_DATA/world-v1/a/mixmarts.duckdb --world $MIX_DATA/world-v1/a/rep_0 --mapping $MIX_DATA/world-v1/a/_oracle/oracle_channel_mapping.csv --mapping-arm oracle --with-oracle
+python -X utf8 scripts/build_marts.py --raw $MIX_DATA/world-v1/a/raw --duckdb $MIX_DATA/world-v1/a/mixmarts.duckdb --world $MIX_DATA/world-v1/a/rep_0 --mapping $MIX_DATA/world-v1/a/_oracle/oracle_channel_mapping.csv --mapping-arm oracle --careless
+cd r
+MIX_DUCKDB=$MIX_DATA/world-v1/a/mixmarts.duckdb Rscript -e "testthat::test_local('mixfit', filter = '^anomaly$', stop_on_failure = TRUE)"
+Rscript -e "targets::tar_make()"
+Rscript -e "pkgload::load_all('mixfit', quiet = TRUE); run_summary(file.path(Sys.getenv('MIX_DATA'), 'reports', 'weekly_mix.json'))"
+```
+
+On Linux with Airflow, put `dags/` in the DAG folder (or point `AIRFLOW__CORE__DAGS_FOLDER` at it), set the three variables on the worker and give the worker R 4.4 with the renv library and CmdStan 2.40. `airflow dags test weekly_mix` runs one pass without the scheduler.
+
+When a task fails, read its log, fix the cause and clear the task in Airflow (or rerun the step by hand). Targets keeps what it already built, so a rerun of tar_make continues from the first target that is not up to date.
+
+## Monitor
+
+Two functions in `r/mixfit/R/monitor.R` watch the run.
+
+`monitor_intervals(fc, actual, level = 0.90, k = 3)` compares each observed week of sales with the forecast interval of the given level. It reads the columns `lo<p>` and `hi<p>` of the forecast, with p equal to 100 times the level, and stops if the forecast has no such interval. Only weeks that are both forecast and observed are read, in week order, and a week whose sales equal a bound counts as inside. A week raises an alert when it ends a run of at least k consecutive weeks outside, so the third week outside in a row raises the first alert with the default k and every further week of the same run keeps it raised. One week inside ends the run.
+
+Spec section 6.4 names the 90% interval. The pipeline's forecasts carry 80% and 95% intervals only (`FORECAST_COLUMNS` in `forecast.R`), so `run_summary()` monitors at 0.80 and 0.95. A forecast that adds `lo90` and `hi90` can be monitored at 0.90 without changing the function.
+
+`param_drift(old, new)` measures how far each parameter moved between two fits: the change of its posterior mean in posterior standard deviations of the old fit. It takes fits or data frames of draws, compares the columns both have and leaves out the draw indices. A parameter that is constant in the old fit, such as a fixed media shape, gets 0 when it did not change and NA when it did, since there is no spread to scale by. A shift of about 2 or more is worth a look before the new fit replaces the champion.
+
+The first summary written against the current store (2026-12-21) reads the F1 forecast of the M6 fit for 2025 against the year's sales. The sales fell inside the 80% interval in 26 of 52 weeks and inside the 95% interval in 38 of them, and the monitor raised alerts in nine weeks at 80% and in one week at 95%. The forecast intervals are too narrow for that year. The shares match the coverage that Task 11 scored for the same forecast in `results/forecast/scores.json` (0.50 and 0.73), so the monitor and the scores agree.
+
+## MLflow tracking
+
+`log_fit_mlflow(fit, run_name, tracking_uri = Sys.getenv("MLFLOW_TRACKING_URI"), scores = NULL, role = "challenger")` in `r/mixfit/R/mlflow.R` logs one fit as one MLflow run through the server's REST API with httr2; R needs no MLflow client. It returns the run id. The run goes to the experiment `case31-mmm`, which is created when the server does not have it, and it carries these items:
+
+- tags: `role` (champion or challenger), `method` (M3 to M6) and `fit_type`;
+- params: the spec (hierarchy, controls, maximum lag, exposure, channels that keep their prior only), the iROAS prior of each experiment in `roi_prior` (mean, sd, test, cells, scale), the default iROAS prior of `mmm.stan`, the shape label of each stacked set and the text diagnostics such as the initial values' source;
+- metrics: the fit's diagnostics (largest rhat, smallest bulk ESS, divergences, seconds, chains replaced after the first warmup stage), each stacked set's diagnostics, weight and leave one week out elpd, and, when `scores` gets the rows of `score_estimates()` for the fit, each estimate's error and coverage against the truth with their mean by estimand and horizon.
+
+The champion is the fit whose estimates the plan and the page use; a new fit is logged as challenger and is promoted only after its diagnostics pass the Task 12 rule and `param_drift` against the champion has been read. MLflow tags are the record of that decision: the old champion's run is not changed, and the new one is logged again with role champion, or retagged in the MLflow interface.
+
+The study tracks locally only. A server for one session runs from the virtual environment with its store under `$MIX_DATA`, outside the repo:
+
+```
+mlflow server --backend-store-uri sqlite:///$MIX_DATA/mlflow/mlflow.db --artifacts-destination $MIX_DATA/mlflow/artifacts --host 127.0.0.1 --port 5055
+```
+
+Then set `MLFLOW_TRACKING_URI=http://127.0.0.1:5055` for R. The MLflow test in `test-monitor.R` is skipped when the variable is not set, which is the case in continuous integration.
+
+## Reproducible fits
+
+A fit with the same data and seed gives the same draws (ruling R95, covered by `test_seeded_fit_reproduces_its_draws`). Two things are needed for that. Pathfinder, which supplies the chains' initial values, runs its paths on the chain's threads, one by default; with several threads its paths came back different from run to run. Each path's best draw is found by the path id CmdStan writes with every draw, not by row position. The diagnostics of every fit also count the chains that failed the first warmup stage and were replaced by a copy of a working chain (`n_chains_replaced`), so that a replacement is never silent. The Monte Carlo fits of Task 12 ran before this change, which `docs/mc-runtime.md` notes.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` has three jobs on Ubuntu.
+
+- **python** installs the package with CPU torch and runs the non slow pytest suite, then the dbt build on a tiny world (5 UFs, 2022, both arms, with the reconciliation tests), then the check that every mart compiles to BigQuery and Snowflake with sqlglot. Without Airflow installed, the DAG test checks the structure of `dags/weekly_mix.py`: the dag id, the five task ids, their order and the tar_make command.
+- **airflow** installs Apache Airflow 3.4.1 with its constraints file for Python 3.12 and runs the DAG test again; with Airflow present it loads the DAG through a DagBag, asks for zero import errors and checks the task order and the tar_make operator.
+- **r** sets up R 4.4.1, restores the renv library, restores CmdStan 2.40.0 from the cache (installing it on a miss) and runs the testthat suite with the slow tests on and the statistical tests at 3 reps (`MIX_SLOW=1`, `MIX_REPS=3`). At 3 reps the simulation based calibration test checks that the machinery runs end to end; its uniformity threshold only has power at the full 100 reps, which run locally with the Monte Carlo.
+
+The repo is not pushed during the study, so the first GitHub run of this workflow happens in Task 16. Until then the steps that can run on Windows are run locally; the DagBag import, the Ubuntu R setup and the CmdStan cache can only run on GitHub.

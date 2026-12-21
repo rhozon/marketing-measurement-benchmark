@@ -338,7 +338,11 @@ test_that("test_cell_iroas_na_below_min_spend", {
 test_that("test_sbc_ranks_uniform", {
   skip_if_no_cmdstan()
   skip_if_not(Sys.getenv("MIX_SLOW") == "1", "slow: set MIX_SLOW=1")
-  res <- run_sbc(sbc_spec(), n_sims = 100, seed = 11)
+  # CI runs the statistical tests at 3 reps (MIX_REPS=3, spec 6.4): there the run checks the SBC
+  # machinery end to end, and the threshold below has almost no power (with 3 ranks per variable
+  # only all three in one of the ten bins, p = 0.0014, can fail it); the 100 reps run locally
+  n_sims <- as.integer(Sys.getenv("MIX_REPS", "100"))
+  res <- run_sbc(sbc_spec(), n_sims = n_sims, seed = 11)
   p <- sbc_uniformity(res)
   expect_gt(nrow(p), 2)
   # ruling R7's threshold, as the pipeline: Bonferroni over the variables (ruling R81)
