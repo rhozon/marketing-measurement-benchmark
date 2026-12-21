@@ -199,6 +199,8 @@ The flagged table (R85) scores every fit. It has 4 reps for M5 and M6 on a (cove
 
 Three of a's four M5 and M6 fits failed the rule, by the margins of the quick run. a rep 3 passed both. f's one failure (rep 7) is not marginal: rhat 1.086 and bulk ESS 34 in the set that carries all the stacking weight.
 
+These Bayesian fits predate ruling R95 (Task 13), which made a seeded fit repeat its draws by running Pathfinder's initial-value paths on one thread and reading each path's draws by its path id; a rerun of these reps would not draw the same values.
+
 ### Clock, memory and disk
 
 - **Clock.** The Bayesian stream ended at 21:45:08 and the fast stream at 22:19:41, 11.91 h after the start. No fit was stopped.

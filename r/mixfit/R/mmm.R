@@ -766,6 +766,7 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, thre
     n_draws = sum(stack$n_draws),
     n_max_treedepth = sum(stack$n_max_treedepth),
     init = paste(unique(stack$init), collapse = ", "),
+    n_chains_replaced = sum(stack$n_chains_replaced),
     n_fits = nrow(stack),
     n_fits_failed = sum(stack$failed),
     max_divergent_share = max(stack$n_divergent / stack$n_draws),
@@ -858,13 +859,17 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     if (inherits(out, "error")) stop(out)
     out
   }
-  init <- mmm_inits(mod, sdat, chains, threads * min(chains, parallel_chains), seed)  # paths in parallel
+  # Pathfinder runs its paths on the chain's threads (one by default): with more
+  # threads the paths, and the order their draws are written in, change from run
+  # to run, and so would the fit (ruling R95)
+  init <- mmm_inits(mod, sdat, chains, threads, seed)
   if (file.exists(dog$flag)) timeout()
   stage1 <- run(iter_warmup = pre_warmup, iter_sampling = 10, init = init$init, metric = "diag_e",
                 max_treedepth = 6, adapt_delta = 0.8)
   # A chain that failed in stage 1 (CmdStan rejected its initial value, or its
   # output was not read back) is replaced by one with draws, so stage 2 always
-  # runs `chains` chains. Chains are counted as they appear in the draws.
+  # runs `chains` chains; the diagnostics count the replaced chains. Chains are
+  # counted as they appear in the draws.
   lp1 <- posterior::as_draws_df(stage1$draws("lp__"))
   ok <- sort(unique(lp1$.chain[is.finite(lp1$lp__)]))
   metric1 <- stage1$inv_metric(matrix = TRUE)
@@ -872,7 +877,8 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
   if (length(ok) == 0 || max(ok) > min(length(metric1), length(step1))) {
     stop("no usable chain after the first warmup stage")
   }
-  from <- ok[(seq_len(chains) - 1) %% length(ok) + 1]
+  carry <- stage1_carry(ok, chains)
+  from <- carry$from
   last <- draws_to_inits(stage1, mod, from, last = TRUE)
   if (is.null(metric)) metric <- if (length(diag(metric1[[1]])) <= DENSE_MAX_PARS) "dense_e" else "diag_e"
   inv <- if (metric == "dense_e") metric1[from] else lapply(metric1[from], diag)
@@ -898,6 +904,7 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     n_chains = posterior::nchains(fit$draws("lp__")),
     n_max_treedepth = sum(sampler$num_max_treedepth),
     init = init$source,
+    n_chains_replaced = carry$replaced,
     metric = metric,
     elpd_loo = if (is.null(lo)) NA_real_ else lo$estimates["elpd_loo", "Estimate"],
     pareto_k_over_0.7 = if (is.null(lo)) NA_integer_ else sum(loo::pareto_k_values(lo) > 0.7)
@@ -917,6 +924,13 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     d[[sprintf("slope[%d]", c)]] <- shapes$slope[c]
   }
   list(diag = diag, draws = d, loo = lo)
+}
+
+# The stage 1 chain each of the `chains` stage 2 chains carries on from, given
+# the stage 1 chains with finite draws (`ok`): chain k from the k-th of them,
+# cycling when some failed, and how many stage 2 chains were so replaced.
+stage1_carry <- function(ok, chains) {
+  list(from = ok[(seq_len(chains) - 1) %% length(ok) + 1], replaced = as.integer(chains - length(ok)))
 }
 
 # Stacking weights of the fits from their pointwise (by week) leave one week
@@ -998,8 +1012,9 @@ stop_watchdog <- function(dog) {
 }
 
 # Initial values, one list per chain, from a fit's draws. `which` names
-# Pathfinder paths (equal blocks of the draws) or chains of an MCMC fit (in
-# the order of the chains that finished). Each takes the draw with the highest
+# Pathfinder paths (by the path__ column: paths run at once can write their
+# draws interleaved) or chains of an MCMC fit (in the order of the chains that
+# finished). Each takes the draw with the highest
 # log density among the finite ones, or the last one (last = TRUE, for a chain
 # that carries on). The draws are read back from CSV with 6 significant
 # digits, so the shares are renormalised to sum to 1: otherwise CmdStan
@@ -1008,7 +1023,8 @@ draws_to_inits <- function(fit, mod, which, last = FALSE) {
   pars <- mod$variables()$parameters
   d <- posterior::as_draws_df(fit$draws())
   group <- if (inherits(fit, "CmdStanPathfinder")) {
-    rep(seq_along(which), each = nrow(d) %/% length(which), length.out = nrow(d))
+    if (is.null(d$path__)) stop("Pathfinder draws without a path__ column")
+    d$path__
   } else {
     d$.chain
   }

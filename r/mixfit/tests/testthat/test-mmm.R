@@ -351,6 +351,44 @@ test_that("test_stacking_works_when_a_fit_lost_a_chain", {
   expect_equal(nrow(d), 3000L)
 })
 
+# Ruling R95: two fits of the same data with the same seed, through the entry point the targets
+# pipeline uses (fit_mmm_safe with 4 chains run in parallel, as fit_stan in r/_targets.R), give
+# the same draws and diagnostics.
+test_that("test_seeded_fit_reproduces_its_draws", {
+  skip_if_no_cmdstan()
+  panel <- fake_panel()
+  fit <- function() {
+    fit_mmm_safe(panel, mmm_spec(hier = TRUE), seed = 11, chains = 4, parallel_chains = 4, warmup = 100,
+                 sampling = 100, pre_warmup = 50, n_sets = 2, fit_end = max(panel$week))
+  }
+  a <- fit()
+  b <- fit()
+  expect_identical(a$type, "stan")
+  expect_identical(b$type, "stan")
+  expect_identical(as.data.frame(a$draws), as.data.frame(b$draws))
+  keep <- setdiff(names(a$stack), "seconds")
+  expect_identical(a$stack[keep], b$stack[keep])
+  expect_identical(a$diag$init, "pathfinder")
+  expect_identical(a$diag$n_chains_replaced, 0L)
+})
+
+test_that("test_pathfinder_inits_take_each_paths_best_draw", {
+  # CmdStan writes the draws of paths that run at once through one concurrent writer, so they
+  # can come back interleaved: the path__ column, not the row position, says which path a draw
+  # is from (ruling R95)
+  d <- data.frame(lp__ = c(-5, -1, -4, -2, -3, -6, -7, -8), path__ = c(1, 2, 1, 2, 1, 2, 1, 2), a = 1:8)
+  pf <- structure(list(draws = function(...) posterior::as_draws_df(d)), class = "CmdStanPathfinder")
+  mod <- list(variables = function() list(parameters = list(a = list(dimensions = 0))))
+  init <- draws_to_inits(pf, mod, 1:2)
+  expect_equal(vapply(init, `[[`, 0, "a"), c(5, 2))     # path 1's best draw is row 5, path 2's row 2
+})
+
+test_that("test_stage1_replaced_chains_are_counted", {
+  expect_identical(stage1_carry(1:4, 4), list(from = 1:4, replaced = 0L))
+  expect_identical(stage1_carry(1:3, 4), list(from = c(1:3, 1L), replaced = 1L))
+  expect_identical(stage1_carry(2L, 4), list(from = rep(2L, 4), replaced = 3L))
+})
+
 test_that("test_prior_fit_ignores_the_data_and_prior_check_reports_coverage", {
   skip_if_no_cmdstan()
   of <- own_form()
