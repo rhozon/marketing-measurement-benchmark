@@ -107,6 +107,7 @@ The rulings: R84 ran M5 and M6 only, both sets, one fit at a time beside the fas
 ## What the full run leaves out
 
 - **O1 to O5 regret per rep.** Each rep's truth plan (E6) is an SLSQP over the generator: 524.6 s for world-v1's 20 reps in Task 6 (results/truth/world-v1/manifest.json). The plans O2 to O5 also need each rep's Bayesian posteriors and optimizers. The projection leaves no room for them, so regret stays on world-v1 only (results/budget), as ruling R83 allows.
+- **Classification error per rep.** The marts of every rep use the oracle campaign mapping: the oracle arm (R48). The Monte Carlo measures estimator error; classification error is measured on world-v1 (Tasks 8 and 11), whose careful mart equals the oracle mapping on world-v1's campaigns only (R69).
 - **Methods beyond the page set.** A2 to A5, A8, G2, G5, G6, M2 and M3 keep their world-v1 results. A8 alone took 1,218 s on world-v1's observed arm in its first run (Task 9).
 - **Scenario f's geo tests.** It has 5 UFs (SP, MG, PR, PE, PA). The Task 5 rule needs a pool of UFs other than SP to treat 6 of them and keep 8 controls in T1, and 10 treated UFs in T2 and T3. Ruling R86: f has no geo tests (`scripts/mc_worlds.py`, `NO_GEO_TESTS`), so it has no G1, G3, G4 or M6 rows and no E4 truth.
 
@@ -189,7 +190,7 @@ The order changed twice while the stream ran, both times at a rep boundary and w
 
 The fast methods have no failed rep. With 92 to 100 reps, their coverage MCSE is at most 0.052 (at coverage near 0.5) and about 0.022 at 0.95. Each row of `perf` carries its own `mcse_bias` and `mcse_coverage`.
 
-The Bayesian rows are thin. In the main table (spec rule), M5 and M6 on a rest on 1 rep each (rep 3), so their coverage MCSE of 0 means nothing and they have no bias MCSE. f's M5 rests on 7 reps, with a coverage MCSE up to 0.19.
+The Bayesian rows are thin. In the main table (spec rule), M5 and M6 on a rest on 1 rep each (rep 3), so they have no MCSE: both are NA below 2 reps (R93). f's M5 rests on 7 reps, with a coverage MCSE up to 0.19.
 
 The flagged table (R85) scores every fit. It has 4 reps for M5 and M6 on a (coverage MCSE up to 0.25), 2 for M4 (up to 0.35) and 8 for f's M5 (up to 0.18). Read from it, as R85 asks:
 

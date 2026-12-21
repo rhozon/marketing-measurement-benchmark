@@ -308,3 +308,50 @@ test_that("test_fail_criteria_names_each_broken_rule_and_its_margin", {
                                           n_draws = 8000L, error = NA_character_))
   expect_equal(passing$criterion, "")
 })
+
+test_that("test_perf_has_no_mcse_on_one_rep", {
+  # ruling R93: one scored rep gives a coverage of 0 or 1 whose MCSE sqrt(p (1 - p) / 1) would read 0;
+  # with fewer than 2 reps neither MCSE exists
+  p <- perf(mc_rows(c(12, 9), failed = c(FALSE, TRUE)), mc_truth(c(10, 10)))
+  expect_identical(p$n_ok, 1L)
+  expect_equal(p$coverage, 0)
+  expect_true(is.na(p$mcse_bias))
+  expect_true(is.na(p$mcse_coverage))
+  p2 <- perf(mc_rows(c(12, 10)), mc_truth(c(10, 10)))
+  expect_equal(p2$mcse_coverage, sqrt(0.5 * 0.5 / 2))  # two reps: the formula holds
+})
+
+test_that("test_mc_meta_reports_what_was_scored", {
+  # ruling R93: the results file's methods, Bayesian rep count and notes come from the scored rows
+  fast <- c("A1", "G1", "G3")
+  bayes <- c("M4", "M5", "M6")
+  est <- tibble::tibble(rep = c(0, 0, 1, 0, 1), method = c("A1", "M5", "M5", "G1", "A1"))
+  m <- mc_meta(est, fast = fast, bayes = bayes, bayes_planned = TRUE)
+  expect_identical(m$methods, list(fast = c("A1", "G1"), bayes = "M5"))
+  expect_identical(m$bayes_reps, 2L)
+  expect_true(any(grepl("T3", m$notes)))                       # geo methods scored: their E4 note
+  expect_false(any(grepl("clock", m$notes)))
+  # a Bayesian scenario where no Bayesian rep ran (b and e)
+  m2 <- mc_meta(tibble::tibble(rep = 0:1, method = "A1"), fast = fast, bayes = bayes, bayes_planned = TRUE)
+  expect_identical(m2$methods$bayes, character())
+  expect_identical(m2$bayes_reps, 0L)
+  expect_true(any(grepl("no Bayesian rep ran", m2$notes) & grepl("R84", m2$notes)))
+  expect_false(any(grepl("T3", m2$notes)))
+  # a scenario outside the Bayesian ones (c and d)
+  m3 <- mc_meta(tibble::tibble(rep = 0, method = "G1"), fast = fast, bayes = bayes, bayes_planned = FALSE)
+  expect_true(any(grepl("a, b, e and f only", m3$notes)))
+  # no geo tests (f): its note first, no geo note
+  m4 <- mc_meta(tibble::tibble(rep = 0, method = c("A1", "M5")), fast = fast, bayes = bayes, bayes_planned = TRUE,
+                no_geo = "G1, G3, G4 and M6 rows are absent")
+  expect_identical(m4$notes[1], "G1, G3, G4 and M6 rows are absent")
+  expect_false(any(grepl("T3", m4$notes)))
+  expect_identical(m4$methods, list(fast = "A1", bayes = "M5"))
+})
+
+test_that("test_mc_label_marks_only_the_named_methods_rows", {
+  p <- tibble::tibble(method = c("M4", "M4", "M5"), estimand = "E1_short13", channel = c("tv", "video", "tv"))
+  out <- mc_label(p, list(M4 = "indicative (quick run, 2 reps)"))
+  expect_identical(out$note, c("indicative (quick run, 2 reps)", "indicative (quick run, 2 reps)", NA))
+  expect_identical(mc_label(p, list())$note, rep(NA_character_, 3))
+  expect_identical(out[c("method", "estimand", "channel")], p)
+})

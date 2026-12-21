@@ -18,9 +18,9 @@ scenarios, and between a world and its truth. Rep folder <out>/<scenario>/rep_NN
   tests (ufs, controls, buffer, exclude, exclude_donors, window, scale), read by
   scripts/build_marts.py and r/mc.R.
 - mixmarts.duckdb: the marts, built by scripts/build_marts.py from the rep's raw
-  exports with the oracle campaign mapping. The careful mart of world-v1 equals
-  that mapping campaign by campaign (ruling R69); classification error is Task
-  8's and is not measured again per rep. The raw exports, the _oracle folder
+  exports with the oracle campaign mapping in every rep: the oracle arm (ruling
+  R48). The Monte Carlo measures estimator error; classification error is
+  measured on world-v1 (Tasks 8 and 11). The raw exports, the _oracle folder
   and dbt's target folder are deleted once the marts are built.
 - truth.json: E1, E2, E4 and E5 of this world, as scripts/truth.py writes them,
   from one rep at the rep's seed. E5 is for the rep's own journey sample of

@@ -33,7 +33,8 @@
 #' sqrt(mean error^2), mcse_bias = sd(error) / sqrt(n_ok); over the ok reps
 #' with a finite interval: coverage = share with lo <= truth <= hi, width =
 #' mean(hi - lo), mcse_coverage = sqrt(coverage (1 - coverage) / n). Metrics
-#' without reps are NA. Returns tibble(method, estimand, channel, bias, rmse,
+#' without reps are NA, and so are both MCSEs on fewer than 2 reps (ruling R93:
+#' one rep's coverage is 0 or 1, and its formula MCSE of 0 would mean nothing). Returns tibble(method, estimand, channel, bias, rmse,
 #' coverage, width, mcse_bias, mcse_coverage, n_ok, n_failed), one row per
 #' method, estimand and channel in order of first appearance.
 perf <- function(est, truth, by = c("rep", "estimand", "channel")) {
@@ -65,7 +66,7 @@ perf <- function(est, truth, by = c("rep", "estimand", "channel")) {
                    coverage = cover,
                    width = if (ni > 0) mean(m$hi[iv] - m$lo[iv]) else NA_real_,
                    mcse_bias = if (n > 1) stats::sd(e) / sqrt(n) else NA_real_,
-                   mcse_coverage = if (ni > 0) sqrt(cover * (1 - cover) / ni) else NA_real_,
+                   mcse_coverage = if (ni > 1) sqrt(cover * (1 - cover) / ni) else NA_real_,
                    n_ok = as.integer(n), n_failed = as.integer(sum(i & bad)))
   })
   if (!length(rows)) {
@@ -292,4 +293,37 @@ geo_priors <- function(est, tests, spend) {
                  controls = lapply(tests, function(t) unlist(t$controls)),
                  pre_mask = lapply(tests, `[[`, "pre_mask"), test_id = names(tests),
                  spend_changed = g4$spend_changed)
+}
+
+#' Metadata of one scenario's Monte Carlo results file, built from what was
+#' scored (ruling R93). `est`: the scored estimate rows (columns rep and
+#' method); `fast`, `bayes` and `geo`: the method sets; `bayes_planned`: the
+#' scenario is one of the spec's Bayesian scenarios (a, b, e and f); `no_geo`:
+#' the note of a scenario without geo tests, NULL otherwise. Returns
+#' list(methods = list(fast, bayes) scored, bayes_reps = reps with a Bayesian
+#' estimate, notes) with the notes that apply to the scenario.
+mc_meta <- function(est, fast, bayes, bayes_planned, no_geo = NULL, geo = c("G1", "G3", "G4")) {
+  scored <- unique(est$method)
+  m_bayes <- intersect(bayes, scored)
+  notes <- c(
+    no_geo,
+    if (bayes_planned && !length(m_bayes)) {
+      "no Bayesian rep ran on this scenario: the 12 h clock ran out first (ruling R84)"
+    },
+    if (!bayes_planned) "no Bayesian MMM on this scenario: the spec's time rule runs it on scenarios a, b, e and f only",
+    if (any(geo %in% scored)) {
+      paste("E4_iroas of the geo methods divides the lift by the observed spend changed (R64); the truth divides",
+            "the true lift by the true spend changed, so T3's switch-off carries the 18 to 22% gap of Task 10's carries")
+    })
+  list(methods = list(fast = intersect(fast, scored), bayes = m_bayes),
+       bayes_reps = length(unique(est$rep[est$method %in% bayes])), notes = notes)
+}
+
+#' Puts a label in column `note` of the rows of `p` whose method is named in
+#' `labels` (list method = text); other rows get NA (ruling R93: M4's
+#' "indicative" label sits on its own rows).
+mc_label <- function(p, labels) {
+  p$note <- NA_character_
+  for (m in names(labels)) p$note[p$method == m] <- labels[[m]]
+  p
 }

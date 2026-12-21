@@ -25,8 +25,8 @@
 #   with loo stacking, R19) on reps 0 to --bayes-reps - 1 of scenarios a, b, e and f only (the time
 #   rule of spec 5, fired in Task 3). M6's priors are this rep's G4 estimates over this rep's cells.
 #   The full run (ruling R84) runs M5 and M6 only, one fit at a time, in the order and to the clock
-#   r/mc_bayes_stream.R keeps; M4 keeps the quick run's 2 reps, labelled indicative. Scenario f has
-#   no geo tests (ruling R86): no G1, G3, G4 or M6, with a note.
+#   r/mc_streams.R keeps; M4 keeps the quick run's 2 reps, labelled indicative on its rows. Scenario f
+#   has no geo tests (ruling R86): no G1, G3, G4 or M6, with a note.
 # Failure (Review Focus 3, R19): a Stan fit fails when it errors or runs out of time, or when any of
 #   its stacked fits has divergences above 1% of draws, rhat above 1.01 or bulk ESS below 400. A
 #   failed rep keeps its row and diagnostics, counts in n_failed and stays out of bias and coverage.
@@ -391,6 +391,11 @@ if (!length(est)) stop("no checkpointed rep to score")
 est <- do.call(rbind, est)
 truth <- do.call(rbind, truth)
 p <- perf(est[setdiff(names(est), "errored")], truth)
+# ruling R93: M4's label sits on its own rows (main and flagged tables)
+labels <- if (any(est$method == "M4")) list(M4 = sprintf(paste(
+  "indicative (quick run, %d reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only),",
+  "not a Monte Carlo estimate"), length(unique(est$rep[est$method == "M4"])))) else list()
+p <- mc_label(p, labels)
 log_step("scored %d estimate rows over %d reps", nrow(est), length(unique(est$rep)))
 
 # Ruling R85: a second, flagged table scores every Bayesian fit, those that broke the failure rule
@@ -399,7 +404,7 @@ bayes_est <- est[est$method %in% METHODS_BAYES, ]
 flag_est <- bayes_est
 flag_est$failed <- flag_est$errored
 flag_est$errored <- NULL
-p_flag <- if (nrow(flag_est)) perf(flag_est, truth) else NULL
+p_flag <- if (nrow(flag_est)) mc_label(perf(flag_est, truth), labels) else NULL
 criteria <- do.call(rbind, lapply(Filter(function(z) z$method %in% METHODS_BAYES, cks), function(z) {
   f <- fail_criteria(z$ck$diag)
   tibble::add_column(f, rep = z$rep, method = z$method, weight = z$ck$diag$weight, failed = isTRUE(z$ck$failed),
@@ -461,11 +466,13 @@ plain <- function(x) {
   if (is.list(x)) return(lapply(x, plain))
   x
 }
+# ruling R93: methods, Bayesian reps and the notes that depend on them come from the scored rows
+meta <- mc_meta(est, fast = METHODS_FAST, bayes = METHODS_BAYES, bayes_planned = SCENARIO %in% BAYES_SCENARIOS,
+                no_geo = if (!GEO) unname(NO_GEO[SCENARIO]))
 res <- list(
   scenario = SCENARIO, n = length(unique(est$rep)),             # reps scored (rulings R87, R90)
   reps = list(first = min(reps), last = max(reps), scored = sort(unique(est$rep))),
-  bayes_reps = if (SCENARIO %in% BAYES_SCENARIOS) BAYES_REPS else 0L,
-  methods = list(fast = METHODS_FAST, bayes = if (SCENARIO %in% BAYES_SCENARIOS) METHODS_BAYES else character()),
+  bayes_reps = meta$bayes_reps, methods = lapply(meta$methods, I),      # arrays even with one method
   settings = list(fit_m4 = FIT, fit_m5_m6 = FIT_REFIT, chains = CHAINS, time_limit = TIME_LIMIT, n_boot = N_BOOT,
                   lookback_days = LOOKBACK, journey_people = PEOPLE, washout = WASHOUT, e1_window = E1_WINDOW),
   reps_by_method = reps_by_method,
@@ -483,16 +490,16 @@ res <- list(
   indicative = if (any(est$method == "M4")) list(M4 = paste(
     "M4 has only the quick run's reps (ruling R84 runs M5 and M6 only): indicative, not a Monte Carlo estimate")),
   bayes = bayes, runtime_by_method = runtime_by_method, runtime = runtime, worlds = worlds,
-  notes = c(if (!GEO) unname(NO_GEO[SCENARIO]),
+  notes = c(meta$notes,
     sprintf(paste("n = %d reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f (rulings R87, R90);",
                   "the Bayesian reps are in reps_by_method (rulings R84, R89, R91)"), length(unique(est$rep))),
     "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)",
     "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)",
     "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)",
     "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share (ruling R56)",
-    "E4_iroas of the geo methods divides the lift by the observed spend changed (R64); the truth divides the true lift by the true spend changed, so T3's switch-off carries the 18 to 22% gap of Task 10's carries",
-    "the marts use the oracle campaign mapping, equal campaign by campaign to world-v1's careful mart (R69); classification error is Task 8's, not measured again per rep",
-    "journeys: 200,000 people per rep (plan choice), observed arm only"))
+    paste("the marts use the oracle campaign mapping in every rep: the oracle arm (ruling R48). The Monte Carlo",
+          "measures estimator error; classification error is measured on world-v1 (Tasks 8 and 11)"),
+    "journeys: 200,000 people per rep (plan choice), attribution's observed arm only (Task 9)"))
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 path <- file.path(OUT, paste0(SCENARIO, ".json"))
 jsonlite::write_json(plain(res), path, auto_unbox = TRUE, digits = NA, pretty = TRUE, na = "null", null = "null")
