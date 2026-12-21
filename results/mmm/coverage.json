@@ -367,8 +367,8 @@
       "horizon": "short13",
       "channels": "with affiliate",
       "n": 7,
-      "covered": 3,
-      "coverage": 0.428571428571429
+      "covered": 4,
+      "coverage": 0.571428571428571
     },
     {
       "method": "M5",
@@ -377,8 +377,8 @@
       "horizon": "short13",
       "channels": "without affiliate",
       "n": 6,
-      "covered": 2,
-      "coverage": 0.333333333333333
+      "covered": 3,
+      "coverage": 0.5
     },
     {
       "method": "M5",
@@ -387,8 +387,8 @@
       "horizon": "total",
       "channels": "with affiliate",
       "n": 7,
-      "covered": 3,
-      "coverage": 0.428571428571429
+      "covered": 4,
+      "coverage": 0.571428571428571
     },
     {
       "method": "M5",
@@ -397,8 +397,8 @@
       "horizon": "total",
       "channels": "without affiliate",
       "n": 6,
-      "covered": 2,
-      "coverage": 0.333333333333333
+      "covered": 3,
+      "coverage": 0.5
     },
     {
       "method": "M5",
@@ -587,8 +587,8 @@
       "horizon": "2024",
       "channels": "with affiliate",
       "n": 5,
-      "covered": 3,
-      "coverage": 0.6
+      "covered": 2,
+      "coverage": 0.4
     },
     {
       "method": "M5",
@@ -597,8 +597,8 @@
       "horizon": "2024",
       "channels": "without affiliate",
       "n": 4,
-      "covered": 2,
-      "coverage": 0.5
+      "covered": 1,
+      "coverage": 0.25
     },
     {
       "method": "M5",

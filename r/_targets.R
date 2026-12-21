@@ -219,32 +219,8 @@ coverage_table <- function(scores) {
 }
 
 # E1 (fit window 2024), E2, and for hierarchical Stan fits the model's iROAS over each 2024
-# test's cells (E4 analogue, ruling R67), with the data arm. mixfit::fit_estimates (R/perf.R) is
-# the tested copy, failure-safe for E4; this one stays as it is until the next world rerun, since
-# editing it would make targets refit fit_M5_arm (three fits of about 40 min).
-fit_estimates <- function(fit, panel, arm, tests) {
-  rows <- list(mmm_iroas(fit, panel, E1_WINDOW), mmm_mroas(fit, panel))
-  if (identical(fit$type, "stan") && isTRUE(fit$meta$hier)) {
-    rows <- c(rows, lapply(tests, function(t) {
-      v <- mmm_cell_iroas(fit, panel, t)
-      note <- attr(v, "note")
-      if (all(is.na(v))) {             # cells under MIN_SPEND: NA with the note "spend too small"
-        return(tibble::tibble(method = fit$method, estimand = "E4", channel = t$channel, test_id = t$test_id,
-                              value = NA_real_, lo = NA_real_, hi = NA_real_, note = note))
-      }
-      q <- stats::quantile(v, c(0.025, 0.975), names = FALSE)
-      tibble::tibble(method = fit$method, estimand = "E4", channel = t$channel, test_id = t$test_id,
-                     value = mean(v), lo = q[1], hi = q[2],
-                     note = if (is.null(note)) {
-                       "model iROAS over the test's cells: lift between its arms over the observed spend changed (R67)"
-                     } else note)
-    }))
-  }
-  out <- do.call(rbind, rows)
-  out$test_id <- as.character(out$test_id)
-  out$arm <- arm
-  out
-}
+# test's cells (E4 analogue, ruling R67), with the data arm: mixfit::fit_estimates (R/perf.R), the
+# tested copy the Monte Carlo uses too, failure-safe for E4.
 
 curve_summary <- function(fit, panel, arm) {
   cv <- mmm_curve(fit, panel, GRID)
@@ -463,15 +439,16 @@ c(
   tar_target(fit_M5_arm, {
     p <- read_mart(arm_mart)
     f <- fit_stan_refit(p, spec_m5(), seed = 1205)
-    list(arm = arm, fit = f, est = fit_estimates(f, p, arm, list()), meta = fit_meta(f, arm),
+    list(arm = arm, fit = f, est = mixfit::fit_estimates(f, p, arm, list(), window = E1_WINDOW),
+         meta = fit_meta(f, arm),
          validation = validation_rows(f, arm))
   }, pattern = map(arm, arm_mart), iteration = "list"),
 
   # estimates and scores
   tar_target(estimates, {
     careful <- lapply(list(M1 = fit_M1, M2 = fit_M2, M3 = fit_M3, M4 = fit_M4, M5 = fit_M5, M6 = fit_M6),
-                      fit_estimates, panel = panel, arm = "careful", tests = tests)
-    careless <- fit_estimates(fit_M5_careless, panel_careless, "careless", list())
+                      mixfit::fit_estimates, panel = panel, arm = "careful", tests = tests, window = E1_WINDOW)
+    careless <- mixfit::fit_estimates(fit_M5_careless, panel_careless, "careless", list(), window = E1_WINDOW)
     arms <- lapply(fit_M5_arm, `[[`, "est")
     m5 <- careful$M5[careful$M5$estimand %in% c("E1", "E2"), ]
     reused <- lapply(c("embed_reviewed", "oracle"), function(a) {
