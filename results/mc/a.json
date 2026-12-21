@@ -6,7 +6,7 @@
     "last": 99,
     "scored": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
   },
-  "bayes_reps": 10,
+  "bayes_reps": 4,
   "methods": {
     "fast": ["A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1"],
     "bayes": ["M4", "M5", "M6"]
@@ -112,7 +112,8 @@
       "mcse_bias": 0.000564379280478041,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A1",
@@ -125,7 +126,8 @@
       "mcse_bias": 0.000886011086966511,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A1",
@@ -138,7 +140,8 @@
       "mcse_bias": 0.000582497957029563,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A1",
@@ -151,7 +154,8 @@
       "mcse_bias": 0.00153204748494349,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A1",
@@ -164,7 +168,8 @@
       "mcse_bias": 0.00254105354970085,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A1",
@@ -177,7 +182,8 @@
       "mcse_bias": 0.00318846798855444,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A1",
@@ -190,7 +196,8 @@
       "mcse_bias": 0.00241396158651882,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -203,7 +210,8 @@
       "mcse_bias": 0.000858914390804226,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -216,7 +224,8 @@
       "mcse_bias": 0.000929468035544762,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -229,7 +238,8 @@
       "mcse_bias": 0.000582744965312203,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -242,7 +252,8 @@
       "mcse_bias": 0.000793786157196812,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -255,7 +266,8 @@
       "mcse_bias": 0.000792399920896291,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -268,7 +280,8 @@
       "mcse_bias": 0.00062261724347409,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A6",
@@ -281,7 +294,8 @@
       "mcse_bias": 0.000598526163473165,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -294,7 +308,8 @@
       "mcse_bias": 0.00213949044282725,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -307,7 +322,8 @@
       "mcse_bias": 0.00168748270499762,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -320,7 +336,8 @@
       "mcse_bias": 0.00131291010517133,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -333,7 +350,8 @@
       "mcse_bias": 0.00238105547252356,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -346,7 +364,8 @@
       "mcse_bias": 0.00245582978828656,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -359,7 +378,8 @@
       "mcse_bias": 0.00290455281211353,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A7",
@@ -372,7 +392,8 @@
       "mcse_bias": 0.00104687301102481,
       "mcse_coverage": null,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "A9",
@@ -385,7 +406,8 @@
       "mcse_bias": 11.9971467815489,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G1",
@@ -398,7 +420,8 @@
       "mcse_bias": 264074.871620922,
       "mcse_coverage": 0.0375632799419859,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G1",
@@ -411,7 +434,8 @@
       "mcse_bias": 425364.266504692,
       "mcse_coverage": 0.0357071421427143,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G1",
@@ -424,7 +448,8 @@
       "mcse_bias": 550211.20507754,
       "mcse_coverage": 0.0448998886412873,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G1",
@@ -437,7 +462,8 @@
       "mcse_bias": 1.71399267304748,
       "mcse_coverage": 0.0366606055596467,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G1",
@@ -450,7 +476,8 @@
       "mcse_bias": 1.21718034942743,
       "mcse_coverage": 0.0357071421427143,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G1",
@@ -463,7 +490,8 @@
       "mcse_bias": 0.449883118358711,
       "mcse_coverage": 0.0448998886412873,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G3",
@@ -476,7 +504,8 @@
       "mcse_bias": 248303.31522951,
       "mcse_coverage": 0.0392300904918661,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G3",
@@ -489,7 +518,8 @@
       "mcse_bias": 386969.174811457,
       "mcse_coverage": 0.0407308237088326,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G3",
@@ -502,7 +532,8 @@
       "mcse_bias": 477580.160795526,
       "mcse_coverage": 0.0458257569495584,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G3",
@@ -515,7 +546,8 @@
       "mcse_bias": 1.64195961657387,
       "mcse_coverage": 0.0392300904918661,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G3",
@@ -528,7 +560,8 @@
       "mcse_bias": 1.09834217987426,
       "mcse_coverage": 0.0407308237088326,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G3",
@@ -541,7 +574,8 @@
       "mcse_bias": 0.400043936110065,
       "mcse_coverage": 0.0458257569495584,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G4",
@@ -554,7 +588,8 @@
       "mcse_bias": 238625.01159332,
       "mcse_coverage": 0.031288975694324,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G4",
@@ -567,7 +602,8 @@
       "mcse_bias": 357732.136316688,
       "mcse_coverage": 0.0255147016443461,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G4",
@@ -580,7 +616,8 @@
       "mcse_bias": 472830.504642234,
       "mcse_coverage": 0.0466476151587624,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G4",
@@ -593,7 +630,8 @@
       "mcse_bias": 1.55188500360177,
       "mcse_coverage": 0.031288975694324,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G4",
@@ -606,7 +644,8 @@
       "mcse_bias": 1.01105250601552,
       "mcse_coverage": 0.0255147016443461,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "G4",
@@ -619,7 +658,8 @@
       "mcse_bias": 0.39117771441961,
       "mcse_coverage": 0.0466476151587624,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -632,7 +672,8 @@
       "mcse_bias": 0.0526532836850809,
       "mcse_coverage": 0,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -645,7 +686,8 @@
       "mcse_bias": 0.144049753459582,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -658,7 +700,8 @@
       "mcse_bias": 0.300175140656048,
       "mcse_coverage": 0.0476969600708473,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -671,7 +714,8 @@
       "mcse_bias": 0.618007430544912,
       "mcse_coverage": 0.0384187454245971,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -684,7 +728,8 @@
       "mcse_bias": 0.403162097433068,
       "mcse_coverage": 0.017058722109232,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -697,7 +742,8 @@
       "mcse_bias": 1.04249978679647,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -710,7 +756,8 @@
       "mcse_bias": 0.803881137196486,
       "mcse_coverage": 0,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -723,7 +770,8 @@
       "mcse_bias": 0.052796845242616,
       "mcse_coverage": 0,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -736,7 +784,8 @@
       "mcse_bias": 0.144033214186397,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -749,7 +798,8 @@
       "mcse_bias": 0.300175140656048,
       "mcse_coverage": 0.0476969600708473,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -762,7 +812,8 @@
       "mcse_bias": 0.618007430544912,
       "mcse_coverage": 0.0384187454245971,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -775,7 +826,8 @@
       "mcse_bias": 0.403162097433068,
       "mcse_coverage": 0.017058722109232,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -788,7 +840,8 @@
       "mcse_bias": 1.04249978679647,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -801,7 +854,8 @@
       "mcse_bias": 0.803881137196486,
       "mcse_coverage": 0,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -814,7 +868,8 @@
       "mcse_bias": 0.0531896605086742,
       "mcse_coverage": 0.0217944947177034,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -827,7 +882,8 @@
       "mcse_bias": 0.144472732112811,
       "mcse_coverage": 0.0217944947177034,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -840,7 +896,8 @@
       "mcse_bias": 0.300293913422196,
       "mcse_coverage": 0.0346987031457949,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -853,7 +910,8 @@
       "mcse_bias": 0.61790775784301,
       "mcse_coverage": 0.0286181760425084,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -866,7 +924,8 @@
       "mcse_bias": 0.403183308736919,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -879,7 +938,8 @@
       "mcse_bias": 1.04251310060215,
       "mcse_coverage": 0.0195959179422654,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M1",
@@ -892,7 +952,8 @@
       "mcse_bias": 0.803752277826903,
       "mcse_coverage": 0,
       "n_ok": 100,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": null
     },
     {
       "method": "M4",
@@ -905,7 +966,8 @@
       "mcse_bias": 0.0558015563779495,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -918,7 +980,8 @@
       "mcse_bias": 4.6022303433413,
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -931,7 +994,8 @@
       "mcse_bias": 0.780572195886694,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -944,7 +1008,8 @@
       "mcse_bias": 0.803586521759914,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -957,7 +1022,8 @@
       "mcse_bias": 3.2688375689548,
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -970,7 +1036,8 @@
       "mcse_bias": 1.23876330482454,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -983,7 +1050,8 @@
       "mcse_bias": 0.299096994332999,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -996,7 +1064,8 @@
       "mcse_bias": 0.0560265949362213,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1009,7 +1078,8 @@
       "mcse_bias": 4.60379291576813,
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1022,7 +1092,8 @@
       "mcse_bias": 0.780572195886694,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1035,7 +1106,8 @@
       "mcse_bias": 0.803586521759914,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1048,7 +1120,8 @@
       "mcse_bias": 3.2688375689548,
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1061,7 +1134,8 @@
       "mcse_bias": 1.23876330482454,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1074,7 +1148,8 @@
       "mcse_bias": 0.299096994332999,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1087,7 +1162,8 @@
       "mcse_bias": 0.0852151081210858,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1100,7 +1176,8 @@
       "mcse_bias": 0.97042708495362,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1113,7 +1190,8 @@
       "mcse_bias": 0.24570092337048,
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1126,7 +1204,8 @@
       "mcse_bias": 0.146023931923292,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1139,7 +1218,8 @@
       "mcse_bias": 0.650683474204485,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1152,7 +1232,8 @@
       "mcse_bias": 1.70383709106849,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1165,7 +1246,8 @@
       "mcse_bias": 0.268370058000137,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1178,7 +1260,8 @@
       "mcse_bias": 1.98547741159661,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1191,7 +1274,8 @@
       "mcse_bias": 0.145043606738259,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1204,7 +1288,8 @@
       "mcse_bias": 0.106990159701144,
       "mcse_coverage": 0,
       "n_ok": 2,
-      "n_failed": 0
+      "n_failed": 0,
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M5",
@@ -1215,9 +1300,10 @@
       "coverage": 0,
       "width": 2.49372059138895,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1228,9 +1314,10 @@
       "coverage": 0,
       "width": 1.75084144578162,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1241,9 +1328,10 @@
       "coverage": 1,
       "width": 8.63852536666277,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1254,9 +1342,10 @@
       "coverage": 1,
       "width": 17.6129312290399,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1267,9 +1356,10 @@
       "coverage": 1,
       "width": 17.0760996595433,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1280,9 +1370,10 @@
       "coverage": 0,
       "width": 8.83683081362987,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1293,9 +1384,10 @@
       "coverage": 1,
       "width": 7.14823789319253,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1306,9 +1398,10 @@
       "coverage": 0,
       "width": 2.49372059138895,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1319,9 +1412,10 @@
       "coverage": 0,
       "width": 1.75084144578162,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1332,9 +1426,10 @@
       "coverage": 1,
       "width": 8.63852536666277,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1345,9 +1440,10 @@
       "coverage": 1,
       "width": 17.6129312290399,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1358,9 +1454,10 @@
       "coverage": 1,
       "width": 17.0760996595433,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1371,9 +1468,10 @@
       "coverage": 0,
       "width": 8.83683081362987,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1384,9 +1482,10 @@
       "coverage": 1,
       "width": 7.14823789319253,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1397,9 +1496,10 @@
       "coverage": 1,
       "width": 3.50118369890127,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1410,9 +1510,10 @@
       "coverage": 0,
       "width": 1.99148784142044,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1423,9 +1524,10 @@
       "coverage": 0,
       "width": 3.0447334845815,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1436,9 +1538,10 @@
       "coverage": 1,
       "width": 6.29164725622515,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1449,9 +1552,10 @@
       "coverage": 1,
       "width": 4.8599863705503,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1462,9 +1566,10 @@
       "coverage": 0,
       "width": 12.6121643931976,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1475,9 +1580,10 @@
       "coverage": 1,
       "width": 7.14823789319253,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1488,9 +1594,10 @@
       "coverage": 0,
       "width": 8.01213017316943,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1501,9 +1608,10 @@
       "coverage": 0,
       "width": 3.44530973790009,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -1514,9 +1622,10 @@
       "coverage": 1,
       "width": 0.720411839664163,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1527,9 +1636,10 @@
       "coverage": 0,
       "width": 2.24163136315702,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1540,9 +1650,10 @@
       "coverage": 0,
       "width": 1.73616893878095,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1553,9 +1664,10 @@
       "coverage": 1,
       "width": 8.49785843219073,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1566,9 +1678,10 @@
       "coverage": 1,
       "width": 17.5578495851555,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1579,9 +1692,10 @@
       "coverage": 1,
       "width": 16.7032639441258,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1592,9 +1706,10 @@
       "coverage": 0,
       "width": 8.49991077779842,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1605,9 +1720,10 @@
       "coverage": 1,
       "width": 7.08020425529346,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1618,9 +1734,10 @@
       "coverage": 0,
       "width": 2.24163136315702,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1631,9 +1748,10 @@
       "coverage": 0,
       "width": 1.73616893878095,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1644,9 +1762,10 @@
       "coverage": 1,
       "width": 8.49785843219073,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1657,9 +1776,10 @@
       "coverage": 1,
       "width": 17.5578495851555,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1670,9 +1790,10 @@
       "coverage": 1,
       "width": 16.7032639441258,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1683,9 +1804,10 @@
       "coverage": 0,
       "width": 8.49991077779842,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1696,9 +1818,10 @@
       "coverage": 1,
       "width": 7.08020425529346,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1709,9 +1832,10 @@
       "coverage": 1,
       "width": 3.30628887425162,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1722,9 +1846,10 @@
       "coverage": 0,
       "width": 1.96657793138116,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1735,9 +1860,10 @@
       "coverage": 0,
       "width": 2.99284867251486,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1748,9 +1874,10 @@
       "coverage": 1,
       "width": 6.30486331973898,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1761,9 +1888,10 @@
       "coverage": 1,
       "width": 4.75748351409797,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1774,9 +1902,10 @@
       "coverage": 0,
       "width": 12.1132927791404,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1787,9 +1916,10 @@
       "coverage": 1,
       "width": 7.08020425529346,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1800,9 +1930,10 @@
       "coverage": 0,
       "width": 7.6820476009618,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1813,9 +1944,10 @@
       "coverage": 0,
       "width": 3.36090343346839,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -1826,9 +1958,10 @@
       "coverage": 1,
       "width": 0.468426710510786,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     }
   ],
   "by_test_type": [
@@ -1844,6 +1977,7 @@
       "mcse_coverage": 0.0375632799419859,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T1"
     },
     {
@@ -1858,6 +1992,7 @@
       "mcse_coverage": 0.0357071421427143,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T2"
     },
     {
@@ -1872,6 +2007,7 @@
       "mcse_coverage": 0.0448998886412873,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T3"
     },
     {
@@ -1886,6 +2022,7 @@
       "mcse_coverage": 0.0366606055596467,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T1"
     },
     {
@@ -1900,6 +2037,7 @@
       "mcse_coverage": 0.0357071421427143,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T2"
     },
     {
@@ -1914,6 +2052,7 @@
       "mcse_coverage": 0.0448998886412873,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T3"
     },
     {
@@ -1928,6 +2067,7 @@
       "mcse_coverage": 0.0392300904918661,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T1"
     },
     {
@@ -1942,6 +2082,7 @@
       "mcse_coverage": 0.0407308237088326,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T2"
     },
     {
@@ -1956,6 +2097,7 @@
       "mcse_coverage": 0.0458257569495584,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T3"
     },
     {
@@ -1970,6 +2112,7 @@
       "mcse_coverage": 0.0392300904918661,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T1"
     },
     {
@@ -1984,6 +2127,7 @@
       "mcse_coverage": 0.0407308237088326,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T2"
     },
     {
@@ -1998,6 +2142,7 @@
       "mcse_coverage": 0.0458257569495584,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T3"
     },
     {
@@ -2012,6 +2157,7 @@
       "mcse_coverage": 0.031288975694324,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T1"
     },
     {
@@ -2026,6 +2172,7 @@
       "mcse_coverage": 0.0255147016443461,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T2"
     },
     {
@@ -2040,6 +2187,7 @@
       "mcse_coverage": 0.0466476151587624,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T3"
     },
     {
@@ -2054,6 +2202,7 @@
       "mcse_coverage": 0.031288975694324,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T1"
     },
     {
@@ -2068,6 +2217,7 @@
       "mcse_coverage": 0.0255147016443461,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T2"
     },
     {
@@ -2082,6 +2232,7 @@
       "mcse_coverage": 0.0466476151587624,
       "n_ok": 100,
       "n_failed": 0,
+      "note": null,
       "test_id": "T3"
     }
   ],
@@ -2095,9 +2246,10 @@
       "coverage": 0,
       "width": 2.49372059138895,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2108,9 +2260,10 @@
       "coverage": 0,
       "width": 1.75084144578162,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2121,9 +2274,10 @@
       "coverage": 1,
       "width": 8.63852536666277,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2134,9 +2288,10 @@
       "coverage": 1,
       "width": 17.6129312290399,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2147,9 +2302,10 @@
       "coverage": 1,
       "width": 17.0760996595433,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2160,9 +2316,10 @@
       "coverage": 0,
       "width": 8.83683081362987,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2173,9 +2330,10 @@
       "coverage": 1,
       "width": 7.14823789319253,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2186,9 +2344,10 @@
       "coverage": 0,
       "width": 2.49372059138895,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2199,9 +2358,10 @@
       "coverage": 0,
       "width": 1.75084144578162,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2212,9 +2372,10 @@
       "coverage": 1,
       "width": 8.63852536666277,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2225,9 +2386,10 @@
       "coverage": 1,
       "width": 17.6129312290399,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2238,9 +2400,10 @@
       "coverage": 1,
       "width": 17.0760996595433,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2251,9 +2414,10 @@
       "coverage": 0,
       "width": 8.83683081362987,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2264,9 +2428,10 @@
       "coverage": 1,
       "width": 7.14823789319253,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2277,9 +2442,10 @@
       "coverage": 0,
       "width": 8.01213017316943,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2290,9 +2456,10 @@
       "coverage": 0,
       "width": 3.44530973790009,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M5",
@@ -2303,9 +2470,10 @@
       "coverage": 1,
       "width": 0.720411839664163,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2316,9 +2484,10 @@
       "coverage": 0,
       "width": 2.24163136315702,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2329,9 +2498,10 @@
       "coverage": 0,
       "width": 1.73616893878095,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2342,9 +2512,10 @@
       "coverage": 1,
       "width": 8.49785843219073,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2355,9 +2526,10 @@
       "coverage": 1,
       "width": 17.5578495851555,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2368,9 +2540,10 @@
       "coverage": 1,
       "width": 16.7032639441258,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2381,9 +2554,10 @@
       "coverage": 0,
       "width": 8.49991077779842,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2394,9 +2568,10 @@
       "coverage": 1,
       "width": 7.08020425529346,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2407,9 +2582,10 @@
       "coverage": 0,
       "width": 2.24163136315702,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2420,9 +2596,10 @@
       "coverage": 0,
       "width": 1.73616893878095,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2433,9 +2610,10 @@
       "coverage": 1,
       "width": 8.49785843219073,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2446,9 +2624,10 @@
       "coverage": 1,
       "width": 17.5578495851555,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2459,9 +2638,10 @@
       "coverage": 1,
       "width": 16.7032639441258,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2472,9 +2652,10 @@
       "coverage": 0,
       "width": 8.49991077779842,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2485,9 +2666,10 @@
       "coverage": 1,
       "width": 7.08020425529346,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2498,9 +2680,10 @@
       "coverage": 0,
       "width": 7.6820476009618,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2511,9 +2694,10 @@
       "coverage": 0,
       "width": 3.36090343346839,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2524,9 +2708,10 @@
       "coverage": 1,
       "width": 0.468426710510786,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     }
   ],
   "m6_search_brand": [
@@ -2539,9 +2724,10 @@
       "coverage": 0,
       "width": 8.49991077779842,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2552,9 +2738,10 @@
       "coverage": 0,
       "width": 8.49991077779842,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2565,9 +2752,10 @@
       "coverage": 0,
       "width": 12.1132927791404,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     },
     {
       "method": "M6",
@@ -2578,9 +2766,10 @@
       "coverage": 0,
       "width": 7.6820476009618,
       "mcse_bias": null,
-      "mcse_coverage": 0,
+      "mcse_coverage": null,
       "n_ok": 1,
-      "n_failed": 3
+      "n_failed": 3,
+      "note": null
     }
   ],
   "flagged": {
@@ -2597,7 +2786,8 @@
         "mcse_bias": 0.0558015563779495,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2610,7 +2800,8 @@
         "mcse_bias": 4.6022303433413,
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2623,7 +2814,8 @@
         "mcse_bias": 0.780572195886694,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2636,7 +2828,8 @@
         "mcse_bias": 0.803586521759914,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2649,7 +2842,8 @@
         "mcse_bias": 3.2688375689548,
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2662,7 +2856,8 @@
         "mcse_bias": 1.23876330482454,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2675,7 +2870,8 @@
         "mcse_bias": 0.299096994332999,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2688,7 +2884,8 @@
         "mcse_bias": 0.0560265949362213,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2701,7 +2898,8 @@
         "mcse_bias": 4.60379291576813,
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2714,7 +2912,8 @@
         "mcse_bias": 0.780572195886694,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2727,7 +2926,8 @@
         "mcse_bias": 0.803586521759914,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2740,7 +2940,8 @@
         "mcse_bias": 3.2688375689548,
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2753,7 +2954,8 @@
         "mcse_bias": 1.23876330482454,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2766,7 +2968,8 @@
         "mcse_bias": 0.299096994332999,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2779,7 +2982,8 @@
         "mcse_bias": 0.0852151081210858,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2792,7 +2996,8 @@
         "mcse_bias": 0.97042708495362,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2805,7 +3010,8 @@
         "mcse_bias": 0.24570092337048,
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2818,7 +3024,8 @@
         "mcse_bias": 0.146023931923292,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2831,7 +3038,8 @@
         "mcse_bias": 0.650683474204485,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2844,7 +3052,8 @@
         "mcse_bias": 1.70383709106849,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2857,7 +3066,8 @@
         "mcse_bias": 0.268370058000137,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2870,7 +3080,8 @@
         "mcse_bias": 1.98547741159661,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2883,7 +3094,8 @@
         "mcse_bias": 0.145043606738259,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2896,7 +3108,8 @@
         "mcse_bias": 0.106990159701144,
         "mcse_coverage": 0,
         "n_ok": 2,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M5",
@@ -2909,7 +3122,8 @@
         "mcse_bias": 1.57999965905285,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -2922,7 +3136,8 @@
         "mcse_bias": 1.35325288427498,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -2935,7 +3150,8 @@
         "mcse_bias": 3.28802839295397,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -2948,7 +3164,8 @@
         "mcse_bias": 6.80391398486495,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -2961,7 +3178,8 @@
         "mcse_bias": 2.97555915563004,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -2974,7 +3192,8 @@
         "mcse_bias": 1.93386738128869,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -2987,7 +3206,8 @@
         "mcse_bias": 0.0259344530131298,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3000,7 +3220,8 @@
         "mcse_bias": 1.58294887540449,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3013,7 +3234,8 @@
         "mcse_bias": 1.35361539122397,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3026,7 +3248,8 @@
         "mcse_bias": 3.28802839295397,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3039,7 +3262,8 @@
         "mcse_bias": 6.80391398486495,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3052,7 +3276,8 @@
         "mcse_bias": 2.97555915563004,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3065,7 +3290,8 @@
         "mcse_bias": 1.93386738128869,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3078,7 +3304,8 @@
         "mcse_bias": 0.0259344530131298,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3091,7 +3318,8 @@
         "mcse_bias": 0.490067164524352,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3104,7 +3332,8 @@
         "mcse_bias": 0.798579305356853,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3117,7 +3346,8 @@
         "mcse_bias": 0.686495616043717,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3130,7 +3360,8 @@
         "mcse_bias": 1.33752046204761,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3143,7 +3374,8 @@
         "mcse_bias": 1.00233354657309,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3156,7 +3388,8 @@
         "mcse_bias": 2.22477760997066,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3169,7 +3402,8 @@
         "mcse_bias": 0.0260510828136155,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3182,7 +3416,8 @@
         "mcse_bias": 0.959967237083745,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3195,7 +3430,8 @@
         "mcse_bias": 0.670778566621847,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3208,7 +3444,8 @@
         "mcse_bias": 0.425566779534913,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3221,7 +3458,8 @@
         "mcse_bias": 1.34773670405679,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3234,7 +3472,8 @@
         "mcse_bias": 1.32955145897156,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3247,7 +3486,8 @@
         "mcse_bias": 3.59506751318153,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3260,7 +3500,8 @@
         "mcse_bias": 6.59970104248665,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3273,7 +3514,8 @@
         "mcse_bias": 3.02561718725922,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3286,7 +3528,8 @@
         "mcse_bias": 1.84609070247694,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3299,7 +3542,8 @@
         "mcse_bias": 0.0174216823948822,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3312,7 +3556,8 @@
         "mcse_bias": 1.35068848667552,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3325,7 +3570,8 @@
         "mcse_bias": 1.32993070205368,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3338,7 +3584,8 @@
         "mcse_bias": 3.59506751318153,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3351,7 +3598,8 @@
         "mcse_bias": 6.59970104248665,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3364,7 +3612,8 @@
         "mcse_bias": 3.02561718725922,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3377,7 +3626,8 @@
         "mcse_bias": 1.84609070247694,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3390,7 +3640,8 @@
         "mcse_bias": 0.0174216823948822,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3403,7 +3654,8 @@
         "mcse_bias": 0.52035625884664,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3416,7 +3668,8 @@
         "mcse_bias": 0.768469335626014,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3429,7 +3682,8 @@
         "mcse_bias": 0.688765441908135,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3442,7 +3696,8 @@
         "mcse_bias": 1.33151476695589,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3455,7 +3710,8 @@
         "mcse_bias": 0.995744872846139,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3468,7 +3724,8 @@
         "mcse_bias": 1.96018858859806,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3481,7 +3738,8 @@
         "mcse_bias": 0.0178740122582106,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3494,7 +3752,8 @@
         "mcse_bias": 0.632616393198565,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3507,7 +3766,8 @@
         "mcse_bias": 0.678477494628729,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3520,7 +3780,8 @@
         "mcse_bias": 0.415633002094398,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       }
     ],
     "criteria": [
@@ -3757,7 +4018,8 @@
         "mcse_bias": 1.57999965905285,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3770,7 +4032,8 @@
         "mcse_bias": 1.35325288427498,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3783,7 +4046,8 @@
         "mcse_bias": 3.28802839295397,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3796,7 +4060,8 @@
         "mcse_bias": 6.80391398486495,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3809,7 +4074,8 @@
         "mcse_bias": 2.97555915563004,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3822,7 +4088,8 @@
         "mcse_bias": 1.93386738128869,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3835,7 +4102,8 @@
         "mcse_bias": 0.0259344530131298,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3848,7 +4116,8 @@
         "mcse_bias": 1.58294887540449,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3861,7 +4130,8 @@
         "mcse_bias": 1.35361539122397,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3874,7 +4144,8 @@
         "mcse_bias": 3.28802839295397,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3887,7 +4158,8 @@
         "mcse_bias": 6.80391398486495,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3900,7 +4172,8 @@
         "mcse_bias": 2.97555915563004,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3913,7 +4186,8 @@
         "mcse_bias": 1.93386738128869,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3926,7 +4200,8 @@
         "mcse_bias": 0.0259344530131298,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3939,7 +4214,8 @@
         "mcse_bias": 0.959967237083745,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3952,7 +4228,8 @@
         "mcse_bias": 0.670778566621847,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M5",
@@ -3965,7 +4242,8 @@
         "mcse_bias": 0.425566779534913,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3978,7 +4256,8 @@
         "mcse_bias": 1.34773670405679,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -3991,7 +4270,8 @@
         "mcse_bias": 1.32955145897156,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4004,7 +4284,8 @@
         "mcse_bias": 3.59506751318153,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4017,7 +4298,8 @@
         "mcse_bias": 6.59970104248665,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4030,7 +4312,8 @@
         "mcse_bias": 3.02561718725922,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4043,7 +4326,8 @@
         "mcse_bias": 1.84609070247694,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4056,7 +4340,8 @@
         "mcse_bias": 0.0174216823948822,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4069,7 +4354,8 @@
         "mcse_bias": 1.35068848667552,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4082,7 +4368,8 @@
         "mcse_bias": 1.32993070205368,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4095,7 +4382,8 @@
         "mcse_bias": 3.59506751318153,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4108,7 +4396,8 @@
         "mcse_bias": 6.59970104248665,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4121,7 +4410,8 @@
         "mcse_bias": 3.02561718725922,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4134,7 +4424,8 @@
         "mcse_bias": 1.84609070247694,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4147,7 +4438,8 @@
         "mcse_bias": 0.0174216823948822,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4160,7 +4452,8 @@
         "mcse_bias": 0.632616393198565,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4173,7 +4466,8 @@
         "mcse_bias": 0.678477494628729,
         "mcse_coverage": 0.25,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4186,7 +4480,8 @@
         "mcse_bias": 0.415633002094398,
         "mcse_coverage": 0.21650635094611,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       }
     ],
     "m6_search_brand": [
@@ -4201,7 +4496,8 @@
         "mcse_bias": 1.84609070247694,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4214,7 +4510,8 @@
         "mcse_bias": 1.84609070247694,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4227,7 +4524,8 @@
         "mcse_bias": 1.96018858859806,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       },
       {
         "method": "M6",
@@ -4240,7 +4538,8 @@
         "mcse_bias": 0.632616393198565,
         "mcse_coverage": 0,
         "n_ok": 4,
-        "n_failed": 0
+        "n_failed": 0,
+        "note": null
       }
     ],
     "m6_search_brand_misses": [
@@ -10861,5 +11160,5 @@
       "mb": 61.383075
     }
   ],
-  "notes": ["n = 100 reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f (rulings R87, R90); the Bayesian reps are in reps_by_method (rulings R84, R89, R91)", "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)", "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)", "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)", "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share (ruling R56)", "E4_iroas of the geo methods divides the lift by the observed spend changed (R64); the truth divides the true lift by the true spend changed, so T3's switch-off carries the 18 to 22% gap of Task 10's carries", "the marts use the oracle campaign mapping, equal campaign by campaign to world-v1's careful mart (R69); classification error is Task 8's, not measured again per rep", "journeys: 200,000 people per rep (plan choice), observed arm only"]
+  "notes": ["E4_iroas of the geo methods divides the lift by the observed spend changed (R64); the truth divides the true lift by the true spend changed, so T3's switch-off carries the 18 to 22% gap of Task 10's carries", "n = 100 reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f (rulings R87, R90); the Bayesian reps are in reps_by_method (rulings R84, R89, R91)", "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)", "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)", "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)", "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share (ruling R56)", "the marts use the oracle campaign mapping in every rep: the oracle arm (ruling R48). The Monte Carlo measures estimator error; classification error is measured on world-v1 (Tasks 8 and 11)", "journeys: 200,000 people per rep (plan choice), attribution's observed arm only (Task 9)"]
 }
