@@ -766,6 +766,7 @@ fit_mmm <- function(panel, spec, chains = 4, warmup = 500, sampling = 2000, thre
     n_draws = sum(stack$n_draws),
     n_max_treedepth = sum(stack$n_max_treedepth),
     init = paste(unique(stack$init), collapse = ", "),
+    init_seconds = sum(stack$init_seconds),
     n_chains_replaced = sum(stack$n_chains_replaced),
     n_fits = nrow(stack),
     n_fits_failed = sum(stack$failed),
@@ -863,6 +864,7 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
   # threads the paths, and the order their draws are written in, change from run
   # to run, and so would the fit (ruling R95)
   init <- mmm_inits(mod, sdat, chains, threads, seed)
+  init_seconds <- proc.time()[["elapsed"]] - t0
   if (file.exists(dog$flag)) timeout()
   stage1 <- run(iter_warmup = pre_warmup, iter_sampling = 10, init = init$init, metric = "diag_e",
                 max_treedepth = 6, adapt_delta = 0.8)
@@ -904,6 +906,7 @@ fit_one_set <- function(mod, dat, spec, shapes, seed, chains, parallel_chains, w
     n_chains = posterior::nchains(fit$draws("lp__")),
     n_max_treedepth = sum(sampler$num_max_treedepth),
     init = init$source,
+    init_seconds = init_seconds,
     n_chains_replaced = carry$replaced,
     metric = metric,
     elpd_loo = if (is.null(lo)) NA_real_ else lo$estimates["elpd_loo", "Estimate"],

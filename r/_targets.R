@@ -35,6 +35,11 @@
 
 library(targets)
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
+# targets tracks mixfit's functions (tar_option_set(imports = "mixfit") below), so a change to the
+# package refits what depends on it (ruling R99). mmm.stan is a file of the package, not an R
+# object: its hash is a global that every function running Stan names through mmm_stan_tracked().
+MMM_STAN <- unname(tools::md5sum(file.path("mixfit", "inst", "stan", "mmm.stan")))
+mmm_stan_tracked <- function() if (is.na(MMM_STAN)) stop("mixfit/inst/stan/mmm.stan not found")
 
 SMOKE <- identical(Sys.getenv("MIX_SMOKE"), "1")
 MIX_DATA <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE", Sys.getenv("HOME")), "data",
@@ -157,6 +162,7 @@ build_arm_mart <- function(arm, mapping) {
 }
 
 fit_stan <- function(panel, spec, seed) {
+  mmm_stan_tracked()
   fit_mmm_safe(panel, spec, seed = seed, chains = CHAINS, parallel_chains = CHAINS, warmup = FIT$warmup,
                sampling = FIT$sampling, pre_warmup = FIT$pre_warmup, n_sets = FIT$n_sets, time_limit = TIME_LIMIT)
 }
@@ -164,6 +170,7 @@ fit_stan <- function(panel, spec, seed) {
 # M5, M6 and the arms with the longer warmup of ruling R74 (other settings as fit_stan); a fit
 # that still breaks the strict rule keeps its flag and is not refitted again
 fit_stan_refit <- function(panel, spec, seed) {
+  mmm_stan_tracked()
   fit_mmm_safe(panel, spec, seed = seed, chains = CHAINS, parallel_chains = CHAINS, warmup = FIT_REFIT$warmup,
                sampling = FIT_REFIT$sampling, pre_warmup = FIT_REFIT$pre_warmup, n_sets = FIT_REFIT$n_sets,
                time_limit = TIME_LIMIT)
@@ -171,6 +178,7 @@ fit_stan_refit <- function(panel, spec, seed) {
 
 # M3 at a rolling origin (ruling R79): the fit window ends at `fit_end`
 fit_stan_at <- function(panel, spec, seed, fit_end) {
+  mmm_stan_tracked()
   fit_mmm_safe(panel, spec, seed = seed, chains = CHAINS, parallel_chains = CHAINS, warmup = FIT$warmup,
                sampling = FIT$sampling, pre_warmup = FIT$pre_warmup, n_sets = FIT$n_sets, time_limit = TIME_LIMIT,
                fit_end = fit_end)
@@ -188,6 +196,7 @@ spec_m5 <- function() mmm_spec(hier = TRUE, controls = CONTROLS, prior_only = PR
 
 # Prior predictive check of a careful fit (spec 4.3): its heaviest shape set, likelihood off
 prior_check_of <- function(fit, panel, seed) {
+  mmm_stan_tracked()
   out <- tryCatch(prior_check(fit, panel, n_draws = 400, seed = seed, chains = CHAINS, warmup = PRIOR_FIT$warmup,
                               sampling = PRIOR_FIT$sampling, pre_warmup = PRIOR_FIT$pre_warmup,
                               time_limit = TIME_LIMIT),
@@ -393,7 +402,7 @@ e7_table <- function(truth_e7, extra) {
 
 # ---------------------------------------------------------------- pipeline
 
-tar_option_set(format = "rds", memory = "auto", garbage_collection = 1L)
+tar_option_set(format = "rds", memory = "auto", garbage_collection = 1L, imports = "mixfit")
 
 c(
   # data
@@ -506,6 +515,7 @@ c(
     })))
   }, format = "file"),
   tar_target(sbc, {
+    mmm_stan_tracked()
     t0 <- proc.time()[["elapsed"]]
     res <- run_sbc(sbc_spec(), n_sims = SBC_SIMS, seed = 11)
     u <- sbc_uniformity(res)

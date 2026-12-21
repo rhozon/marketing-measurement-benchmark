@@ -366,10 +366,14 @@ test_that("test_seeded_fit_reproduces_its_draws", {
   expect_identical(a$type, "stan")
   expect_identical(b$type, "stan")
   expect_identical(as.data.frame(a$draws), as.data.frame(b$draws))
-  keep <- setdiff(names(a$stack), "seconds")
+  keep <- setdiff(names(a$stack), c("seconds", "init_seconds"))
   expect_identical(a$stack[keep], b$stack[keep])
   expect_identical(a$diag$init, "pathfinder")
   expect_identical(a$diag$n_chains_replaced, 0L)
+  # the seconds spent on the initial values are part of each set's seconds (ruling R99)
+  expect_length(a$stack$init_seconds, nrow(a$stack))
+  expect_true(all(a$stack$init_seconds > 0 & a$stack$init_seconds < a$stack$seconds))
+  expect_equal(a$diag$init_seconds, sum(a$stack$init_seconds))
 })
 
 test_that("test_pathfinder_inits_take_each_paths_best_draw", {
