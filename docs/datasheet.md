@@ -30,7 +30,7 @@ Format after Gebru et al. (2021), "Datasheets for datasets". It covers the simul
 
 ## Collection process
 
-- **How the data come about.** `mixsim` draws them from settings in `configs/world.yaml` and the real anchors. In the observed 2024 panel (`app/sample-52w.csv`) sales are R$ 2.99 bi and media R$ 116.4 mi: tv 29.9%, video 12.2%, social 15.4%, retarget 8.1%, search_generic 12.2%, search_brand 7.2%, affiliate 15.0%. Each person responds as `a_c (1 - exp(-b_c n))` to Poisson-gamma exposures, with gamma-shaped memory for TV and video and short memory for search; TV in a UF spills over from neighbouring UFs (0.15 times their mean GRP). Spend follows last year's sales by UF and week. The untracked share of journeys rises from 0.25 in 2022 to 0.55 in 2024.
+- **How the data come about.** `mixsim` draws them from settings in `configs/world.yaml` and the real anchors. In the observed panel (`app/sample-52w.csv`, the 52 weeks of 2024 from 8 January) sales are R$ 2.98 bi and media R$ 116.4 mi: tv 29.9%, video 12.2%, social 15.4%, retarget 8.1%, search_generic 12.2%, search_brand 7.2%, affiliate 15.0%. Each person responds as `a_c (1 - exp(-b_c n))` to Poisson-gamma exposures, with gamma-shaped memory for TV and video and short memory for search; TV in a UF spills over from neighbouring UFs (0.15 times their mean GRP). Spend follows last year's sales by UF and week. The untracked share of journeys rises from 0.25 in 2022 to 0.55 in 2024.
 - **Experiments in the data.** Three geo tests run in 2024: T1 brand search off in 6 UFs (2024-03-04 to 2024-04-14), T2 social up 50% in 10 UFs (2024-08-05 to 2024-09-29), T3 TV off in 10 UFs with their neighbours left out of both arms (2024-10-07 to 2024-11-17). They were designed on the weeks before 2024 of a design world with no test running (same scenario and seed), before any estimator saw world-v1 (`configs/experiments.yaml`).
 - **Freeze.** Generator, test designs and estimands are frozen under the git tag `world-v1` (commit d49c88a, 2026-12-18). A change to any of them would be a new world, with the truth recomputed and every method run again (`docs/adr/0003-truth-by-intervention-and-freeze.md`).
 - **Software.** Python 3.12.5, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1 for the truth of world-v1.
@@ -38,7 +38,7 @@ Format after Gebru et al. (2021), "Datasheets for datasets". It covers the simul
 ## Preprocessing, cleaning and labelling
 
 - dbt on DuckDB turns the raw exports into marts: staging, intermediate (deduplication, units, time zones, reconciliation of platform spend with the invoice and of platform conversions with the ERP) and marts (`dbt/models/`). A careless arm writes the same marts without the deduplication, unit and time zone fixes.
-- Campaign channels come from a mapping: true labels, rules on names, text embeddings (`intfloat/multilingual-e5-small`), the platform prior only, or embeddings with a simulated hand review of a queue. The mappings are in `results/classify/`.
+- Campaign channels come from a mapping: true labels, rules on names, text embeddings (`intfloat/multilingual-e5-small`), the platform prior only, or embeddings checked by a simulated reviewer that gives the true label to every campaign in a queue. The mappings are in `results/classify/`.
 - The raw exports, the defect-free copies and the defect log stay under `$MIX_DATA`; the defect log says which rows each defect spoiled.
 
 ## Uses

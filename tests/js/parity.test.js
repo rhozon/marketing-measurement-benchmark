@@ -166,11 +166,20 @@ test('planner note: what the browser optimizer is and the plan box of the docs',
   assert.doesNotMatch(pt, /30% para mais ou para menos do plano atual/);
 });
 
-test('TV note names the estimators of the design and of the grid', () => {
+test('TV note names the estimators and puts the gap on the buffer and the UF set', () => {
   const notes = texts('tvNote');
   assert.equal(notes.length, 2);
   for (const n of notes) { assert.match(n, /\{d\}/); assert.match(n, /\{g\}/); }
+  const [pt, en] = notes;
+  assert.doesNotMatch(en, /mixes both differences/);
+  assert.doesNotMatch(pt, /mistura as duas diferenças/);
+  assert.match(en, /from the buffer and the set of UFs, not the estimator/);
+  assert.match(pt, /do buffer e do conjunto de UFs, não do estimador/);
   const design = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'geo', 'design.json'), 'utf8'));
+  // on T3's own placebo draws the two estimators give the same null SD, as the note says
+  const mc = design.null_grid.method_check.T3;
+  assert.ok(mc.same_draws, 'method check on the same draws');
+  assert.ok(Math.abs(mc.ratio_asc_to_scm - 1) < 0.001, 'T3 null SD ratio asc/scm ' + mc.ratio_asc_to_scm);
   const tv = D.geo.tv_optimistic;
   assert.equal(tv.design_method, design.tests.T3.method);
   assert.equal(tv.grid_method, design.null_grid.method);
@@ -182,12 +191,17 @@ test('TV note names the estimators of the design and of the grid', () => {
 });
 
 // The reviewer of the campaign-mapping arm is a simulation that gives the true label to every queued
-// campaign; no app text may suggest that a person reviewed the campaigns.
-test('quality tab: the reviewer of the mapping arm is simulated', () => {
+// campaign; no app text may suggest that a person reviewed the campaigns. Repeated fits are told as a
+// property of the pipeline, not as a history of refits.
+test('quality tab: simulated reviewer, and refits told as a property of the pipeline', () => {
   const [pt, en] = texts('sayClass');
   assert.ok(pt && en, 'sayClass not found in both languages');
   assert.match(en, /simulated reviewer that gives the true label to every queued campaign/);
   assert.match(pt, /revisor simulado, que dá o rótulo certo a toda campanha da fila/);
+  assert.doesNotMatch(en, /Fitted three times|picked the same shape every time/);
+  assert.doesNotMatch(pt, /Ajustado três vezes|escolheu sempre a mesma forma/);
+  assert.match(en, /unless a first-stage chain is replaced, which the diagnostics flag/);
+  assert.match(pt, /a menos que se troque uma cadeia da primeira etapa, o que os diagnósticos sinalizam/);
   const src = fs.readFileSync(path.join(ROOT, 'app', 'sim.js'), 'utf8');
   const heads = [...src.matchAll(/hClass: \[([^\]]*)\]/g)].map((m) => m[1]);
   assert.equal(heads.length, 2, 'Quality table headers in both languages');
