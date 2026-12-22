@@ -150,3 +150,51 @@ test_that("test_export_k_names_match_the_budget_results", {
   }
   expect_equal(names(unlist(d$models$M1$k)), d$channels)
 })
+
+# The page shows only the methods of the case's page set (the spec's decision 7); the
+# rest stay in the repo.
+PAGE_METHODS <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1", "M4", "M5", "M6", paste0("O", 1:5))
+
+# Every value stored under a name in `keys`, anywhere in a parsed JSON list.
+json_values_named <- function(x, keys) {
+  out <- character(0)
+  if (is.list(x)) {
+    for (nm in intersect(names(x), keys)) out <- c(out, as.character(unlist(x[[nm]])))
+    for (e in x) out <- c(out, json_values_named(e, keys))
+  }
+  out
+}
+
+# Every string (values and names) anywhere in a parsed JSON list.
+json_strings <- function(x) {
+  out <- names(x)
+  if (is.list(x)) for (e in x) out <- c(out, json_strings(e))
+  else if (is.character(x)) out <- c(out, x)
+  out
+}
+
+INTERNAL_LABELS <- "ruling|\\bR\\d{2,3}\\b|Task \\d|Tasks \\d|Review Focus|carries|ledger|controller"
+
+test_that("test_export_page_methods_only", {
+  app <- file.path("..", "..", "..", "..", "app", "data.json")
+  skip_if_not(file.exists(app), "app/data.json not built")
+  d <- jsonlite::read_json(app)
+  m <- unique(json_values_named(d, c("method", "methods")))
+  expect_true(length(m) > 0)
+  expect_equal(setdiff(m, PAGE_METHODS), character(0))
+  # the tabs read their method lists from data.json
+  expect_equal(unlist(d$channel_view$methods), c("M1", "M4", "M5", "M6"))
+  expect_equal(unlist(d$geo$methods), c("G1", "G3", "G4"))
+})
+
+test_that("test_export_no_internal_labels", {
+  # the export refuses a string carrying our process labels, in values or names
+  expect_error(app_check_labels(list(a = "fine", b = list(note = "as ruling R73 says"))), "internal label")
+  expect_error(app_check_labels(list(Task_note = list(`Task 9` = 1))), "internal label")
+  expect_silent(app_check_labels(list(a = "R$ 1,5 mi", uf = c("RR", "RO", "RS"), week = "2024-01-08")))
+  app <- file.path("..", "..", "..", "..", "app", "data.json")
+  skip_if_not(file.exists(app), "app/data.json not built")
+  s <- unique(json_strings(jsonlite::read_json(app)))
+  hits <- s[grepl(INTERNAL_LABELS, s, perl = TRUE, ignore.case = TRUE)]
+  expect_equal(hits, character(0))
+})

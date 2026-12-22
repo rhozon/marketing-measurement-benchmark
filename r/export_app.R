@@ -3,7 +3,8 @@
 # the code is in mixfit (R/export.R), tested in tests/testthat/test-export.R.
 #
 # Usage (from r/, the store as r/_targets.yaml names it):
-#   Rscript export_app.R
+#   Rscript export_app.R              data.json, the CSV and the JS fixtures (about 6 min: R optimizers)
+#   Rscript export_app.R --data-only  data.json and the CSV; the fixtures stay as they are
 #
 # Writes:
 #   ../app/data.json            M1, M5 and M6 posterior draws for the live planner (400 each), the plan
@@ -25,6 +26,10 @@ x <- export_app(out = file.path("..", "app", "data.json"), fits = fits, panel = 
                 sample_out = file.path("..", "app", "sample-52w.csv"))
 log_step("app/data.json written: %.2f MB", file.size(file.path("..", "app", "data.json")) / 2^20)
 
+if ("--data-only" %in% commandArgs(trailingOnly = TRUE)) {
+  log_step("--data-only: tests/js/fixtures.json left as it is")
+  quit(save = "no")
+}
 budget <- list(plans = jsonlite::read_json(file.path("..", "results", "budget", "plans.json"), simplifyVector = TRUE),
                metrics = jsonlite::read_json(file.path("..", "results", "budget", "metrics.json"), simplifyVector = TRUE))
 fx <- app_fixtures(x, budget = budget)

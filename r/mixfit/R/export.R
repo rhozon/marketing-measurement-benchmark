@@ -34,6 +34,12 @@ APP_HIDDEN <- c("base_demand", "competitor_promo", "brand_memory", "channel_true
 APP_SAMPLE_COLUMNS <- c("uf", "week", "sales", "orders", "visits", "brand_queries", "pmc_demand", "promo_depth")
 APP_SAMPLE_PREFIX <- "^(spend|grp)_"
 
+# Methods the page shows (the spec's decision 7); the rest stay in the repo.
+APP_PAGE_METHODS <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1", "M4", "M5", "M6", paste0("O", 1:5))
+
+# Our own process labels (ruling or task numbers, review names): never in published text.
+APP_INTERNAL_LABELS <- "ruling|\\bR\\d{2,3}\\b|Tasks? \\d|Review Focus|carries|ledger|controller"
+
 APP_DIGITS <- 11L                        # significant digits in data.json
 APP_DIGITS_KERNEL <- 10L                 # M5 and M6 draws: rounding moves their response by about 5e-11
                                          # (M1 keeps 11: its exp(intercept) turns 10 digits into about 1e-9)
@@ -78,7 +84,7 @@ export_app <- function(out = "app/data.json", fits, panel, results = "results", 
   x <- list(
     meta = list(world = "world-v1", scenario = "a", written = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
                 n_draws = n_draws, reference_weeks = format(range(ref_weeks)),
-                units = "R$ of the simulated world; plans in the team's plan units (ruling R26)",
+                units = "R$ of the simulated world; plans in the team's plan units",
                 simulated = paste("the company, channels, spend and customers are simulated; the IBGE anchors",
                                   "(population, retail demand) are real")),
     channels = channels, regions = APP_REGIONS,
@@ -98,6 +104,8 @@ export_app <- function(out = "app/data.json", fits, panel, results = "results", 
     sample = list(file = basename(sample_out), weeks = format(range(ref_weeks)), rows = 52L * length(unique(panel$uf))))
   x$tiles <- app_tiles(regions)
   app_check_hidden(x)
+  app_check_labels(x)
+  app_check_methods(x)
   app_write_json(x, out)
   s <- app_sample(panel, ref_weeks)
   app_check_hidden(list(sample = s))
@@ -394,18 +402,21 @@ app_truth_curves <- function(e3) {
 
 # ---------------------------------------------------------------- the other tabs
 
-# Channels tab: E1 iROAS by MMM method against the truth (both horizons), the
-# fitted curves of M5 and M6 against E3, 2024 spend, and attribution credit of
-# A1 and A6 (observed arm, raw) for the five-way ranking.
-app_channel_view <- function(scores, curves, e1, attr_scores) {
-  s <- scores[scores$estimand == "E1" & scores$arm == "careful", ]
+# Channels tab: E1 iROAS by the page's MMM methods (M1, M4, M5, M6) against
+# the truth (both horizons), the fitted curves of M5 and M6 against E3, 2024
+# spend, and attribution credit of A1 and A6 (observed arm, raw) for the
+# ranking. `methods` and `curve_methods` tell the page which to show.
+app_channel_view <- function(scores, curves, e1, attr_scores, methods = c("M1", "M4", "M5", "M6"),
+                             curve_methods = c("M5", "M6")) {
+  s <- scores[scores$estimand == "E1" & scores$arm == "careful" & scores$method %in% methods, ]
   iroas <- s[, c("method", "horizon", "channel", "value", "lo", "hi", "truth", "covered")]
-  cv <- curves[curves$arm == "careful" & curves$method %in% c("M5", "M6"), ]
+  cv <- curves[curves$arm == "careful" & curves$method %in% curve_methods, ]
   cv <- cv[order(cv$method, cv$channel, cv$mult), c("method", "channel", "mult", "mean", "lo", "hi", "spend")]
   sp <- e1[e1$quantity == "spend" & e1$horizon == "total", ]
   a <- attr_scores$channels
   a <- a[a$method %in% c("A1", "A6") & a$arm == "observed" & a$privacy == "raw", c("method", "channel", "credit", "share")]
-  list(iroas = iroas, curves = cv, spend_2024 = stats::setNames(as.list(sp$value), sp$channel), credit = a)
+  list(methods = I(intersect(methods, unique(iroas$method))), curve_methods = I(intersect(curve_methods, unique(cv$method))),
+       iroas = iroas, curves = cv, spend_2024 = stats::setNames(as.list(sp$value), sp$channel), credit = a)
 }
 
 # M6's weekly sales decomposition (90% intervals), whole R$, by series.
@@ -417,13 +428,13 @@ app_decomp <- function(decomp) {
          d <- decomp[decomp$channel == ch, ]
          d <- d[match(weeks, d$week), ]
          list(mean = round(d$mean), lo = round(d$lo), hi = round(d$hi))
-       }), series),
-       note = "affiliate is prior only (ruling R73): its average sales sit in the base, not separable")
+       }), series))
 }
 
-# Geo tab: the null-SD grid of Task 5 (ruling R31), the three 2024 designs,
-# each UF's group and share, and the estimators' results on the tests.
-app_geo <- function(design, scores, regions) {
+# Geo tab: the null-SD grid of the geo design (one set of placebo fits per
+# cell, converted per channel), the three 2024 designs, each UF's group and
+# share, and the page's geo estimators (G1, G3, G4) on the tests.
+app_geo <- function(design, scores, regions, methods = c("G1", "G3", "G4")) {
   cells <- design$null_grid$cells
   chans <- sub("^null_sd_iroas_", "", grep("^null_sd_iroas_", names(cells), value = TRUE))
   grid <- list(n_treat = cells$n_treat, weeks = cells$weeks, null_sd_rel = cells$null_sd_rel,
@@ -443,9 +454,11 @@ app_geo <- function(design, scores, regions) {
     m <- main[[rows$test_id[i]]]
     !is.null(m) && rows$pre_mask[i] == m[1] && rows$buffer[i] == m[2]
   }, logical(1))
+  keep <- keep & rows$method %in% methods
   est <- rows[keep, c("method", "test_id", "value", "lo", "hi", "iroas", "truth", "covers")]
   g <- design$groups
-  list(alpha = design$settings$alpha, target_power = design$settings$target_power, method = design$null_grid$method,
+  list(alpha = design$settings$alpha, target_power = design$settings$target_power,
+       methods = I(intersect(methods, unique(est$method))), null_method = design$null_grid$method,
        n_sim = design$null_grid$n_sim, grid = grid, tests = unname(tests),
        tv_optimistic = list(grid_sd = cells$null_sd_iroas_tv[cell], design_sd = t3$null_sd_iroas,
                             ratio = t3$null_sd_iroas / cells$null_sd_iroas_tv[cell],
@@ -468,8 +481,7 @@ app_attribution <- function(scores, meta) {
   gh <- gh[gh$method == "A9", c("arm", "privacy", "channel", "value", "lo", "hi", "truth", "covers")]
   list(methods = methods, arms = c("none", "observed", "heavy"), privacy = unique(ch$privacy),
        k = meta$k, heavy_loss = meta$heavy_loss, noise_draws = meta$noise_draws,
-       channels = ch, summary = su, ghost = gh, truth = scores$truth,
-       labels = meta$methods[c(methods, "A9")])
+       channels = ch, summary = su, ghost = gh, truth = scores$truth)
 }
 
 # Quality tab: M5's E1 iROAS (total horizon) with the anomalies cleaned
@@ -479,17 +491,19 @@ app_quality <- function(scores) {
   s[, c("arm", "channel", "value", "lo", "hi", "truth", "covered")]
 }
 
-# Methods tab: the Monte Carlo tables of each scenario (perf, the flagged
-# table where it exists, notes).
-app_mc <- function(dir) {
+# Methods tab: the Monte Carlo tables of each scenario (perf and the flagged
+# table where it exists, page methods only) with the counts the page's notes
+# need; the stored notes are not exported (the page writes its own, EN and PT).
+app_mc <- function(dir, methods = APP_PAGE_METHODS) {
   files <- sort(list.files(dir, pattern = "^[a-f]\\.json$", full.names = TRUE))
   cols <- c("method", "estimand", "channel", "bias", "rmse", "coverage", "width", "mcse_bias", "mcse_coverage",
             "n_ok", "n_failed")
   stats::setNames(lapply(files, function(f) {
     d <- jsonlite::read_json(f, simplifyVector = TRUE)
-    out <- list(scenario = d$scenario, n = d$n, bayes_reps = d$bayes_reps, perf = d$perf[, cols], notes = d$notes)
-    if (!is.null(d$flagged)) out$flagged <- list(label = d$flagged$label, perf = d$flagged$perf[, cols])
-    if (!is.null(d$indicative)) out$indicative <- d$indicative
+    perf <- d$perf[d$perf$method %in% methods, cols]
+    out <- list(scenario = d$scenario, n = d$n, bayes_reps = d$bayes_reps, perf = perf)
+    if (!is.null(d$flagged)) out$flagged <- list(perf = d$flagged$perf[d$flagged$perf$method %in% methods, cols])
+    if (!is.null(d$indicative)) out$indicative <- I(names(d$indicative))
     out
   }), sub("\\.json$", "", basename(files)))
 }
@@ -541,6 +555,34 @@ app_round <- function(x, digits) {
   }
   if (is.double(x)) x[] <- signif(x, digits)
   x
+}
+
+#' Stop when a string of `x` (values or names, recursively) carries one of
+#' our process labels (APP_INTERNAL_LABELS): data.json is published.
+app_check_labels <- function(x) {
+  walk <- function(v) {
+    s <- c(names(v), if (is.character(v) || is.factor(v)) as.character(v))
+    bad <- s[!is.na(s) & grepl(APP_INTERNAL_LABELS, s, perl = TRUE, ignore.case = TRUE)]
+    if (length(bad)) stop("internal label in the export: ", bad[1])
+    if (is.list(v)) for (e in v) walk(e)
+    invisible(NULL)
+  }
+  walk(x)
+}
+
+#' Stop when a method code outside the page set (APP_PAGE_METHODS) sits under
+#' a name `method` or `methods` anywhere in `x`.
+app_check_methods <- function(x) {
+  walk <- function(v) {
+    if (!is.list(v)) return(invisible(NULL))
+    for (nm in intersect(names(v), c("method", "methods"))) {
+      bad <- setdiff(as.character(unlist(v[[nm]])), APP_PAGE_METHODS)
+      if (length(bad)) stop("method outside the page set in the export: ", paste(bad, collapse = " "))
+    }
+    for (e in v) walk(e)
+    invisible(NULL)
+  }
+  walk(x)
 }
 
 #' Write `x` as JSON for the app: data frames by column, NA, NaN and Inf as

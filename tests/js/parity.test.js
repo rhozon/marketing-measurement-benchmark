@@ -131,3 +131,15 @@ test('geo power and MDE match R', () => {
     assertClose(MMB.mde(p.sd, p.target, p.alpha), p.mde, 1e-9, 'mde sd ' + p.sd);
   }
 });
+
+// Published text carries no internal process labels (ruling or task numbers, review names), in English
+// or Portuguese: every string literal of the page scripts, and the page itself.
+test('no internal labels in the published app text', () => {
+  const RX = /ruling|\bR\d{2,3}\b|Task \d|Tasks \d|Review Focus|carries|ledger|controller|decis[aã]o R|decis[oõ]es R|Tarefas? \d|reajuste/i;
+  for (const f of ['sim.js', 'core.js', 'index.html']) {
+    const src = fs.readFileSync(path.join(ROOT, 'app', f), 'utf8');
+    const strings = f === 'index.html' ? [src] : (src.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g) || []);
+    const hits = strings.filter((x) => RX.test(x));
+    assert.deepEqual(hits, [], f + ' carries internal labels');
+  }
+});

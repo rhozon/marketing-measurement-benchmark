@@ -291,7 +291,7 @@
     var v = evaluate(model, mult, false, false).value;
     return kind === 'p20' ? quantile(v, 0.2) : mean(v);
   }
-  // Multipliers of the reference year at a plan (plan units, ruling R26): plan / current x k.
+  // Multipliers of the reference year at a plan (plan units): plan / current x k.
   function planMult(plan, current, k) {
     var out = {};
     Object.keys(k).forEach(function (c) { out[c] = plan[c] / current[c] * k[c]; });
