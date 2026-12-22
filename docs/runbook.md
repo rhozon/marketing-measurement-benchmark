@@ -16,7 +16,9 @@ The DAG reads three environment variables on the worker. `MIX_DATA` is the folde
 
 ### What a rebuild costs
 
-The targets pipeline tracks the marts as a file target (`marts_file`), so it refits whatever depends on them when the file changes. A dbt rebuild writes a new DuckDB file, and that is enough to make targets refit every MMM, which took about 6.9 hours of fits in the last full run (the seconds in `results/mmm/meta.json`) plus the origin, check-in and prior fits. A weekly run on new data pays that once a week by design. Changes to mixfit's R code do not make targets refit anything, because `_targets.R` loads the package with `pkgload::load_all` and targets only tracks the functions defined in the script; after a change to the fitting code, invalidate the fits on purpose with `targets::tar_invalidate()` if the stored results must follow it.
+The targets pipeline tracks the marts as a file target (`marts_file`), so it refits whatever depends on them when the file changes. A dbt rebuild writes a new DuckDB file, and that is enough to make targets refit every MMM, which took about 6.9 hours of fits by the seconds `results/mmm/meta.json` held before the refit of ruling R99, plus the origin, check-in and prior fits. The seconds now in `results/mmm/meta.json` come from the refit of ruling R99, which shared the laptop with other jobs, so they are not a measure of that cost. A weekly run on new data pays that once a week by design.
+
+Targets also tracks the mixfit package (`imports = "mixfit"` in `_targets.R`, ruling R99), so a change to a package function refits every target that depends on it, and a change to `mixfit/inst/stan/mmm.stan` refits every target that runs Stan. Run `targets::tar_outdated()` after a package change to see what it will refit before starting `tar_make()`.
 
 ### Running without Airflow
 
@@ -68,7 +70,7 @@ Then set `MLFLOW_TRACKING_URI=http://127.0.0.1:5055` for R. The MLflow test in `
 
 ## Reproducible fits
 
-A fit with the same data and seed gives the same draws (ruling R95, covered by `test_seeded_fit_reproduces_its_draws`). Two things are needed for that. Pathfinder, which supplies the chains' initial values, runs its paths on the chain's threads, one by default; with several threads its paths came back different from run to run. Each path's best draw is found by the path id CmdStan writes with every draw, not by row position. The diagnostics of every fit also count the chains that failed the first warmup stage and were replaced by a copy of a working chain (`n_chains_replaced`), so that a replacement is never silent. The Monte Carlo fits of Task 12 ran before this change, which `docs/mc-runtime.md` notes.
+A fit with the same data and seed gives the same draws (ruling R95, covered by `test_seeded_fit_reproduces_its_draws`). Two things are needed for that. Pathfinder, which supplies the chains' initial values, runs its paths on the chain's threads, one by default; with several threads its paths came back different from run to run. Each path's best draw is found by the path id CmdStan writes with every draw, not by row position. The diagnostics of every fit also count the chains that failed the first warmup stage and were replaced by a copy of a working chain (`n_chains_replaced`), so that a replacement is never silent, and the seconds spent on the initial values (`init_seconds`). The world-v1 fits in the targets store were refitted on this path (Task 13, ruling R99). The Monte Carlo fits of Task 12 ran before this change, which `docs/mc-runtime.md` notes.
 
 ## Continuous integration
 

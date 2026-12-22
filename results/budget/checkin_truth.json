@@ -1,32 +1,32 @@
 [
   {
     "plan": "O3",
-    "incr_sales": 601999126.8653289,
-    "mcse": 676677.3660635006,
-    "spend_total": 121247058.29349999
+    "incr_sales": 602050332.9300934,
+    "mcse": 677122.9519336073,
+    "spend_total": 121498109.71999998
   },
   {
     "plan": "checkin_affiliate",
-    "incr_sales": 607696424.8546828,
-    "mcse": 703192.6029482797,
-    "spend_total": 126151136.30049999
+    "incr_sales": 607031228.3728076,
+    "mcse": 702024.4296368321,
+    "spend_total": 126099915.95099998
   },
   {
     "plan": "checkin_social",
-    "incr_sales": 607662865.4659703,
-    "mcse": 682249.435278907,
-    "spend_total": 122487692.14549997
+    "incr_sales": 607697386.8676369,
+    "mcse": 682252.0278106504,
+    "spend_total": 122476672.46900003
   },
   {
     "plan": "checkin_search_brand",
-    "incr_sales": 603253892.2518185,
-    "mcse": 677339.6247171895,
-    "spend_total": 121157547.42850001
+    "incr_sales": 603218342.9497112,
+    "mcse": 677592.7762324301,
+    "spend_total": 121328595.744
   },
   {
-    "plan": "checkin_search_generic",
-    "incr_sales": 601221877.1050916,
-    "mcse": 675798.4750454039,
-    "spend_total": 121017135.382
+    "plan": "checkin_tv",
+    "incr_sales": 602230960.2250522,
+    "mcse": 677368.9184365144,
+    "spend_total": 121576955.13349998
   }
 ]

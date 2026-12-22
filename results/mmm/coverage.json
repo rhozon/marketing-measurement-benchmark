@@ -287,8 +287,8 @@
       "horizon": "2024",
       "channels": "with affiliate",
       "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
+      "covered": 4,
+      "coverage": 0.571428571428571
     },
     {
       "method": "M5",
@@ -297,8 +297,8 @@
       "horizon": "2024",
       "channels": "without affiliate",
       "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
+      "covered": 3,
+      "coverage": 0.5
     },
     {
       "method": "M5",
@@ -347,8 +347,8 @@
       "horizon": "2024",
       "channels": "with affiliate",
       "n": 7,
-      "covered": 3,
-      "coverage": 0.428571428571429
+      "covered": 2,
+      "coverage": 0.285714285714286
     },
     {
       "method": "M5",
@@ -357,6 +357,26 @@
       "horizon": "2024",
       "channels": "without affiliate",
       "n": 6,
+      "covered": 1,
+      "coverage": 0.166666666666667
+    },
+    {
+      "method": "M5",
+      "arm": "embed",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 3,
+      "coverage": 0.428571428571429
+    },
+    {
+      "method": "M5",
+      "arm": "embed",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "without affiliate",
+      "n": 6,
       "covered": 2,
       "coverage": 0.333333333333333
     },
@@ -364,31 +384,11 @@
       "method": "M5",
       "arm": "embed",
       "estimand": "E1",
-      "horizon": "short13",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 4,
-      "coverage": 0.571428571428571
-    },
-    {
-      "method": "M5",
-      "arm": "embed",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 3,
-      "coverage": 0.5
-    },
-    {
-      "method": "M5",
-      "arm": "embed",
-      "estimand": "E1",
       "horizon": "total",
       "channels": "with affiliate",
       "n": 7,
-      "covered": 4,
-      "coverage": 0.571428571428571
+      "covered": 3,
+      "coverage": 0.428571428571429
     },
     {
       "method": "M5",
@@ -397,198 +397,198 @@
       "horizon": "total",
       "channels": "without affiliate",
       "n": 6,
-      "covered": 3,
-      "coverage": 0.5
-    },
-    {
-      "method": "M5",
-      "arm": "embed",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 4,
-      "coverage": 0.571428571428571
-    },
-    {
-      "method": "M5",
-      "arm": "embed",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 3,
-      "coverage": 0.5
-    },
-    {
-      "method": "M5",
-      "arm": "embed_reviewed",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M5",
-      "arm": "embed_reviewed",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
-    },
-    {
-      "method": "M5",
-      "arm": "embed_reviewed",
-      "estimand": "E1",
-      "horizon": "total",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M5",
-      "arm": "embed_reviewed",
-      "estimand": "E1",
-      "horizon": "total",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
-    },
-    {
-      "method": "M5",
-      "arm": "embed_reviewed",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M5",
-      "arm": "embed_reviewed",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
-    },
-    {
-      "method": "M5",
-      "arm": "oracle",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M5",
-      "arm": "oracle",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
-    },
-    {
-      "method": "M5",
-      "arm": "oracle",
-      "estimand": "E1",
-      "horizon": "total",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M5",
-      "arm": "oracle",
-      "estimand": "E1",
-      "horizon": "total",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
-    },
-    {
-      "method": "M5",
-      "arm": "oracle",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M5",
-      "arm": "oracle",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
-    },
-    {
-      "method": "M5",
-      "arm": "prior_only",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "with affiliate",
-      "n": 5,
-      "covered": 4,
-      "coverage": 0.8
-    },
-    {
-      "method": "M5",
-      "arm": "prior_only",
-      "estimand": "E1",
-      "horizon": "short13",
-      "channels": "without affiliate",
-      "n": 4,
-      "covered": 3,
-      "coverage": 0.75
-    },
-    {
-      "method": "M5",
-      "arm": "prior_only",
-      "estimand": "E1",
-      "horizon": "total",
-      "channels": "with affiliate",
-      "n": 5,
-      "covered": 4,
-      "coverage": 0.8
-    },
-    {
-      "method": "M5",
-      "arm": "prior_only",
-      "estimand": "E1",
-      "horizon": "total",
-      "channels": "without affiliate",
-      "n": 4,
-      "covered": 3,
-      "coverage": 0.75
-    },
-    {
-      "method": "M5",
-      "arm": "prior_only",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "with affiliate",
-      "n": 5,
       "covered": 2,
-      "coverage": 0.4
+      "coverage": 0.333333333333333
+    },
+    {
+      "method": "M5",
+      "arm": "embed",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 4,
+      "coverage": 0.571428571428571
+    },
+    {
+      "method": "M5",
+      "arm": "embed",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 3,
+      "coverage": 0.5
+    },
+    {
+      "method": "M5",
+      "arm": "embed_reviewed",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 5,
+      "coverage": 0.714285714285714
+    },
+    {
+      "method": "M5",
+      "arm": "embed_reviewed",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 4,
+      "coverage": 0.666666666666667
+    },
+    {
+      "method": "M5",
+      "arm": "embed_reviewed",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 5,
+      "coverage": 0.714285714285714
+    },
+    {
+      "method": "M5",
+      "arm": "embed_reviewed",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 4,
+      "coverage": 0.666666666666667
+    },
+    {
+      "method": "M5",
+      "arm": "embed_reviewed",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 4,
+      "coverage": 0.571428571428571
+    },
+    {
+      "method": "M5",
+      "arm": "embed_reviewed",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 3,
+      "coverage": 0.5
+    },
+    {
+      "method": "M5",
+      "arm": "oracle",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 5,
+      "coverage": 0.714285714285714
+    },
+    {
+      "method": "M5",
+      "arm": "oracle",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 4,
+      "coverage": 0.666666666666667
+    },
+    {
+      "method": "M5",
+      "arm": "oracle",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 5,
+      "coverage": 0.714285714285714
+    },
+    {
+      "method": "M5",
+      "arm": "oracle",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 4,
+      "coverage": 0.666666666666667
+    },
+    {
+      "method": "M5",
+      "arm": "oracle",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 4,
+      "coverage": 0.571428571428571
+    },
+    {
+      "method": "M5",
+      "arm": "oracle",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 3,
+      "coverage": 0.5
+    },
+    {
+      "method": "M5",
+      "arm": "prior_only",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "with affiliate",
+      "n": 5,
+      "covered": 4,
+      "coverage": 0.8
+    },
+    {
+      "method": "M5",
+      "arm": "prior_only",
+      "estimand": "E1",
+      "horizon": "short13",
+      "channels": "without affiliate",
+      "n": 4,
+      "covered": 3,
+      "coverage": 0.75
+    },
+    {
+      "method": "M5",
+      "arm": "prior_only",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "with affiliate",
+      "n": 5,
+      "covered": 3,
+      "coverage": 0.6
+    },
+    {
+      "method": "M5",
+      "arm": "prior_only",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "without affiliate",
+      "n": 4,
+      "covered": 2,
+      "coverage": 0.5
+    },
+    {
+      "method": "M5",
+      "arm": "prior_only",
+      "estimand": "E2",
+      "horizon": "2024",
+      "channels": "with affiliate",
+      "n": 5,
+      "covered": 1,
+      "coverage": 0.2
     },
     {
       "method": "M5",
@@ -597,8 +597,8 @@
       "horizon": "2024",
       "channels": "without affiliate",
       "n": 4,
-      "covered": 1,
-      "coverage": 0.25
+      "covered": 0,
+      "coverage": 0
     },
     {
       "method": "M5",
@@ -667,8 +667,8 @@
       "horizon": "short13",
       "channels": "with affiliate",
       "n": 7,
-      "covered": 4,
-      "coverage": 0.571428571428571
+      "covered": 3,
+      "coverage": 0.428571428571429
     },
     {
       "method": "M6",
@@ -677,14 +677,34 @@
       "horizon": "short13",
       "channels": "without affiliate",
       "n": 6,
-      "covered": 3,
-      "coverage": 0.5
+      "covered": 2,
+      "coverage": 0.333333333333333
     },
     {
       "method": "M6",
       "arm": "careful",
       "estimand": "E1",
       "horizon": "total",
+      "channels": "with affiliate",
+      "n": 7,
+      "covered": 3,
+      "coverage": 0.428571428571429
+    },
+    {
+      "method": "M6",
+      "arm": "careful",
+      "estimand": "E1",
+      "horizon": "total",
+      "channels": "without affiliate",
+      "n": 6,
+      "covered": 2,
+      "coverage": 0.333333333333333
+    },
+    {
+      "method": "M6",
+      "arm": "careful",
+      "estimand": "E2",
+      "horizon": "2024",
       "channels": "with affiliate",
       "n": 7,
       "covered": 4,
@@ -693,32 +713,12 @@
     {
       "method": "M6",
       "arm": "careful",
-      "estimand": "E1",
-      "horizon": "total",
+      "estimand": "E2",
+      "horizon": "2024",
       "channels": "without affiliate",
       "n": 6,
       "covered": 3,
       "coverage": 0.5
-    },
-    {
-      "method": "M6",
-      "arm": "careful",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "with affiliate",
-      "n": 7,
-      "covered": 5,
-      "coverage": 0.714285714285714
-    },
-    {
-      "method": "M6",
-      "arm": "careful",
-      "estimand": "E2",
-      "horizon": "2024",
-      "channels": "without affiliate",
-      "n": 6,
-      "covered": 4,
-      "coverage": 0.666666666666667
     }
   ],
   "note": "share of E1 and E2 intervals (95%) covering the truth, with and without affiliate, whose M5 and M6 rows are its lognormal(0, 1) prior (ruling R73); NA estimates left out"

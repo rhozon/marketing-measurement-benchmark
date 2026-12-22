@@ -11,8 +11,8 @@
     {
       "model": "mmm",
       "n_weeks": 52,
-      "mase": 0.340332625822197,
-      "mape": 0.0293821676001679,
+      "mase": 0.341376650391199,
+      "mape": 0.0294603844623866,
       "coverage80": 0.5,
       "coverage95": 0.730769230769231
     },
@@ -38,8 +38,8 @@
     {
       "model": "M3",
       "n_weeks": 13,
-      "mase": 0.806741462572721,
-      "mape": 0.0648144155023877,
+      "mase": 0.806711110119889,
+      "mape": 0.0648308653572847,
       "coverage80": 0.153846153846154,
       "coverage95": 0.153846153846154,
       "origin": "2024-01-01"
@@ -65,8 +65,8 @@
     {
       "model": "M3",
       "n_weeks": 13,
-      "mase": 0.849146299003007,
-      "mape": 0.0634691049876572,
+      "mase": 0.851224009897549,
+      "mape": 0.0636194224745137,
       "coverage80": 0.0769230769230769,
       "coverage95": 0.153846153846154,
       "origin": "2024-04-01"
@@ -92,8 +92,8 @@
     {
       "model": "M3",
       "n_weeks": 13,
-      "mase": 1.16674637783484,
-      "mape": 0.0881819794824522,
+      "mase": 1.16476347141582,
+      "mape": 0.0880302569346298,
       "coverage80": 0,
       "coverage95": 0,
       "origin": "2024-07-01"
@@ -119,8 +119,8 @@
     {
       "model": "M3",
       "n_weeks": 13,
-      "mase": 2.58035638444222,
-      "mape": 0.127234348682168,
+      "mase": 2.5817013833606,
+      "mape": 0.127275698553587,
       "coverage80": 0,
       "coverage95": 0,
       "origin": "2024-09-30"
@@ -139,52 +139,52 @@
     {
       "plan": "current",
       "n_weeks": 52,
-      "mase_e7": 0.322626015030775,
-      "mape_vs_e7": 0.0260242122416993,
-      "coverage80_e7": 0.634615384615385,
+      "mase_e7": 0.323404536999036,
+      "mape_vs_e7": 0.026107983268627,
+      "coverage80_e7": 0.576923076923077,
       "coverage95_e7": 0.846153846153846,
-      "total_forecast": 3139743133.65706,
+      "total_forecast": 3139389327.41721,
       "total_e7": 3196929462.37866
     },
     {
       "plan": "O1",
       "n_weeks": 52,
-      "mase_e7": 0.361487167756638,
-      "mape_vs_e7": 0.0287245580278157,
-      "coverage80_e7": 0.519230769230769,
-      "coverage95_e7": 0.807692307692308,
-      "total_forecast": 3129493424.38057,
+      "mase_e7": 0.361147099332715,
+      "mape_vs_e7": 0.0287013498049926,
+      "coverage80_e7": 0.557692307692308,
+      "coverage95_e7": 0.788461538461538,
+      "total_forecast": 3130046016.39989,
       "total_e7": 3199463552.13989
     },
     {
       "plan": "O2",
       "n_weeks": 52,
-      "mase_e7": 0.313533547469323,
-      "mape_vs_e7": 0.0249936008523958,
+      "mase_e7": 0.293136096343771,
+      "mape_vs_e7": 0.023688614091172,
       "coverage80_e7": 0.653846153846154,
-      "coverage95_e7": 0.884615384615385,
-      "total_forecast": 3169979628.59136,
-      "total_e7": 3219912643.52253
+      "coverage95_e7": 0.903846153846154,
+      "total_forecast": 3162884847.85938,
+      "total_e7": 3199306596.66999
     },
     {
       "plan": "O3",
       "n_weeks": 52,
-      "mase_e7": 0.31155626034265,
-      "mape_vs_e7": 0.0247999080537519,
-      "coverage80_e7": 0.653846153846154,
+      "mase_e7": 0.30929948547339,
+      "mape_vs_e7": 0.0246362625759481,
+      "coverage80_e7": 0.673076923076923,
       "coverage95_e7": 0.884615384615385,
-      "total_forecast": 3171500466.11835,
-      "total_e7": 3218587062.47028
+      "total_forecast": 3173573827.39473,
+      "total_e7": 3218638268.53505
     },
     {
       "plan": "O4",
       "n_weeks": 52,
-      "mase_e7": 0.291572648639637,
-      "mape_vs_e7": 0.0234446743669814,
-      "coverage80_e7": 0.653846153846154,
+      "mase_e7": 0.315029134822665,
+      "mape_vs_e7": 0.0251032410418092,
+      "coverage80_e7": 0.634615384615385,
       "coverage95_e7": 0.884615384615385,
-      "total_forecast": 3167834819.70406,
-      "total_e7": 3200880064.6078
+      "total_forecast": 3169756102.20309,
+      "total_e7": 3220600060.1541
     }
   ],
   "note": "F1 scored on observed 2025 national sales (MASE against the seasonal naive on the fit window, lag 52); the 2024 rolling origins add M3 fitted at each origin, its reference year's buying repeated (R79); F2 on E7, the expected sales of each plan, with weekly MASE against E7 (R80; coverage of an expected value by a predictive interval runs high); M6 holds pmc_demand at last year's values (R71) and draws brand queries from their equation; affiliate enters M6's forecasts as its change against the reference year (R73)"

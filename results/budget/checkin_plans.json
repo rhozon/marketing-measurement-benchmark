@@ -7,22 +7,22 @@
       "spend": {
         "tv": 26208000,
         "video": 19468800,
-        "social": 22172847.7824987,
+        "social": 22347083.5303204,
         "retarget": 12979200,
         "search_generic": 10483200,
-        "search_brand": 10878960.6934638,
-        "affiliate": 22608991.5240375
+        "search_brand": 11170250.021061,
+        "affiliate": 22143466.4486185
       }
     },
     {
       "name": "checkin_affiliate",
       "spend": {
-        "tv": 32339519.821285,
+        "tv": 31948800,
         "video": 19468800,
         "social": 24336000,
         "retarget": 12979200,
         "search_generic": 10483200,
-        "search_brand": 12089280.178715,
+        "search_brand": 12480000,
         "affiliate": 13104000
       }
     },
@@ -34,8 +34,8 @@
         "social": 24336000,
         "retarget": 12979200,
         "search_generic": 10483200,
-        "search_brand": 10773975.5450552,
-        "affiliate": 20550824.4549448
+        "search_brand": 10750166.5502272,
+        "affiliate": 20574633.4497728
       }
     },
     {
@@ -43,23 +43,23 @@
       "spend": {
         "tv": 26208000,
         "video": 19468800,
-        "social": 22398919.1882891,
+        "social": 22500673.2614315,
         "retarget": 12979200,
         "search_generic": 10483200,
-        "search_brand": 10422745.8902738,
-        "affiliate": 22839134.9214371
+        "search_brand": 10638701.8811673,
+        "affiliate": 22521424.8574011
       }
     },
     {
-      "name": "checkin_search_generic",
+      "name": "checkin_tv",
       "spend": {
         "tv": 26208000,
         "video": 19468800,
-        "social": 21853380.6014413,
+        "social": 22439725.733075,
         "retarget": 12979200,
         "search_generic": 10483200,
-        "search_brand": 10814305.3587295,
-        "affiliate": 22993114.0398292
+        "search_brand": 11216250.3482061,
+        "affiliate": 22004823.9187189
       }
     }
   ]

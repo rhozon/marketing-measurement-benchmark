@@ -2,48 +2,48 @@
   "uniformity": [
     {
       "variable": "alpha[1]",
-      "n": 99,
-      "p_value": 0.439141107668385
+      "n": 100,
+      "p_value": 0.401199286580258
     },
     {
       "variable": "fourier_coef[1]",
-      "n": 99,
-      "p_value": 0.152806055673961
+      "n": 100,
+      "p_value": 0.153763337795565
     },
     {
       "variable": "fourier_coef[2]",
-      "n": 99,
-      "p_value": 0.40262297948128
+      "n": 100,
+      "p_value": 0.334538151634006
     },
     {
       "variable": "iroas[1]",
-      "n": 99,
-      "p_value": 0.950090793812102
+      "n": 100,
+      "p_value": 0.946307673764427
     },
     {
       "variable": "iroas[2]",
-      "n": 99,
-      "p_value": 0.385039807766631
+      "n": 100,
+      "p_value": 0.437274188913867
     },
     {
       "variable": "promo_coef",
-      "n": 99,
-      "p_value": 0.839559101222035
+      "n": 100,
+      "p_value": 0.867691671497705
     },
     {
       "variable": "sigma",
-      "n": 99,
-      "p_value": 0.88813658797344
+      "n": 100,
+      "p_value": 0.851382575356795
     },
     {
       "variable": "trend_coef",
-      "n": 99,
-      "p_value": 0.683282698338088
+      "n": 100,
+      "p_value": 0.637119407169399
     }
   ],
   "threshold": 0.00125,
   "pass": true,
   "n_sims": 100,
-  "seconds": 554.56,
+  "seconds": 1078.9,
   "n_divergent": 65
 }

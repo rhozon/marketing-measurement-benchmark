@@ -17,13 +17,13 @@
     {
       "name": "O2",
       "spend": {
-        "tv": 30522686.8538283,
+        "tv": 47462628.1767203,
         "video": 19468800,
-        "social": 20021313.1461717,
+        "social": 14313371.8232797,
         "retarget": 12979200,
         "search_generic": 10483200,
         "search_brand": 6988800,
-        "affiliate": 24336000
+        "affiliate": 13104000
       }
     },
     {
@@ -31,23 +31,23 @@
       "spend": {
         "tv": 26208000,
         "video": 19468800,
-        "social": 22172847.7824987,
+        "social": 22347083.5303204,
         "retarget": 12979200,
         "search_generic": 10483200,
-        "search_brand": 10878960.6934638,
-        "affiliate": 22608991.5240375
+        "search_brand": 11170250.021061,
+        "affiliate": 22143466.4486185
       }
     },
     {
       "name": "O4",
       "spend": {
-        "tv": 36440998.4334401,
+        "tv": 32036990.7776108,
         "video": 19468800,
-        "social": 15466357.7811212,
+        "social": 17870899.4635839,
         "retarget": 12979200,
-        "search_generic": 11356141.6743812,
-        "search_brand": 12480000,
-        "affiliate": 16608502.1110575
+        "search_generic": 14100025.5094894,
+        "search_brand": 10465567.3407657,
+        "affiliate": 17878516.9085502
       }
     }
   ]
