@@ -1,52 +1,112 @@
+The company, its channels, spend and customers are simulated; the IBGE anchors (population, internet access, retail demand by UF) are real.
+
 # marketing-measurement-benchmark
 
-A semi-synthetic Brazilian online home-and-appliance retailer used to score
-attribution, geo experiments and marketing mix models against a known truth.
+A simulated Brazilian online home-and-appliance retailer, 27 UFs, weekly from 2022 to 2025, seven paid channels. Attribution, geo experiments and marketing mix models (MMM) are scored against one known truth, obtained by intervention in the generator, and the budget each method recommends is scored by its regret. A short section uses a public real dataset (Criteo's attribution logs) for what simulated data cannot show.
 
-The company, its channels, spend and customers are simulated. The IBGE anchors
-(population, internet access, retail volume index by UF) are real.
+## The question, three ways
 
-Status: work in progress. Environment, real anchors and calendar are in place;
-the world generator and the estimators come in later tasks.
+1. **Credit.** How much of the sales does each channel take under the attribution rules?
+2. **Cause.** How much does each channel truly cause (incremental sales), and how does that change with spend (the response curve)?
+3. **Decision.** With the same budget, where should money move next year, and which geo test should run next to decide better?
 
-## Setup
+Credit is not cause: the channel that shows up at the end of a purchase gets the credit, spend follows demand, and the observational answer often misses the experimental one. With a generator the answer is known, so each method can be graded.
 
-- Python 3.12 venv with `pip install -e .[dev]`, then `pytest`.
-- R 4.4.1 with renv in `r/` and CmdStan; tests in `r/mixfit/tests/testthat`.
-- Generated data go to `$MIX_DATA` (default `~/data/marketing-measurement`),
-  never into the repo.
+## What is real and what is simulated
 
-## World files
+Real (sources and exact queries in `public/SOURCES.md`):
 
-`World.write()` writes the observed view of one simulated world:
+- population by UF (IBGE SIDRA 6579, 2025) and households with internet use (SIDRA 7307, 2025);
+- the monthly shape of furniture and appliance demand by UF, 2022 to 2025 (PMC, SIDRA 8882, activity 2759). The PMC publishes activity 2759 for only 12 UFs; the other 15 (AC, AL, AM, AP, MA, MS, MT, PA, PB, PI, RN, RO, RR, SE, TO) use their total retail index rescaled to the national 2759 pattern, a proxy;
+- the May 2024 flood in RS, kept as a real demand shock (the RS index went from 91.5 in April to 125.1 in June 2024);
+- the holiday calendar and the borders between UFs (used for TV spillover);
+- the effect-size bands the generator is tuned to, from published meta-analyses and experiments (`ASSUMPTIONS.md`);
+- the Criteo Attribution Modeling for Bidding dataset (CC BY-NC-SA 4.0), read in place; no row of it is in the repo.
 
-- `panel.parquet`: UF by week, spend, GRP, impressions, clicks, brand queries,
-  visits, orders, sales, promotion depth and the platforms' reported conversions;
-- `campaigns.parquet`: campaign id and name as found in an ad export;
-- `journeys.parquet`: person-level events (Q4 2024), tracked rows only.
+Simulated: the company, its channels, spend, customers, journeys and purchases. The observed 2024 panel (`app/sample-52w.csv`) holds R$ 2.99 bi of sales and R$ 116.4 mi of media; every R$ in this repo is of the simulated world. The aggregate response is deliberately outside the family the MMMs fit (person-level saturation on Poisson-gamma exposure, gamma-shaped memory for TV and video, TV spillover to neighbouring UFs), tracking loss rises from 25% of journeys in 2022 to 55% in 2024, and spend follows demand.
 
-With journeys it also writes `journeys_full.parquet`, an oracle with every
-row, tracked or not. It exists only for the "no signal loss" arm of the
-attribution comparison and is never an estimator input; its parquet metadata
-says so (`mixsim.view`). Hidden state (base demand, competitor promotions,
-brand memory, true campaign channels, response parameters) stays out of all
-these files.
+## Closest work and the gap
 
-## Raw layer and marts
+Six studies were read in full (`docs/literature.md`, read on 2026-12-16): Heusch (2026a, arXiv:2608.21130), Heusch (2026b, arXiv:2608.21128), Chen and Lim (2026, arXiv:2611.06111), Quintero and Lesaffre (2026, arXiv:2612.22312), Orduz and De Rosa (2026, arXiv:2612.13736) and Konitzer (2026, arXiv:2607.09608). Each piece of this benchmark exists in at least one of them. Not found in this search: a single study that, in one simulated world, scores attribution, geo-experiment analysis and MMM against the same estimands obtained by intervention, and adds calibration by experiments, regret in the budget decision and the value of information for choosing the next geo test. Konitzer (2026, Sec. 6), Orduz and De Rosa (2026) and Heusch (2026a, Sec. V and VI) come closest; `docs/literature.md` says how.
 
-`scripts/make_raw.py --world <dir> --out <dir>` writes seven generic exports (search,
-social, display, tv_grp, affiliate, erp_sales, web_analytics) with the field defects of
-spec 6.1: duplicated spend, centavos against reais, UTC against Brasilia time, tracking
-broken in two UFs for three weeks, bot clicks, messy campaign names and late restated
-data. The exports do not say whether a search campaign is brand or generic or a display
-campaign video or remarketing: `scripts/build_marts.py --raw <dir> --duckdb <file> --world <dir>
---mapping <csv>` takes that split from a `campaign_id,channel` file (the oracle one is in
-`_oracle/`, beside the raw dir, with the clean reference copies and the defect log). It runs the dbt
-project in `dbt/` and writes the marts `mmm_geo_week`, `journeys`, `experiments` and
-`spend_plan`; `--careless` builds the same names under `careless_*` schemas without the
-dedup, unit and timezone fixes. Do not name the DuckDB file `marts.duckdb`: the file name
-becomes a catalog and clashes with the schema `marts`. The build is a full refresh unless `--incremental`. `mixraw/` holds the raw layer;
-`mixsim/` is frozen under `world-v1`.
+## Methods
 
-Anchor sources and licences: `public/SOURCES.md`. Assumptions: `ASSUMPTIONS.md`.
-Literature: `docs/literature.md`.
+Estimands, all computed in the generator by switching things on and off with the same random numbers (`scripts/truth.py`, 20 worlds each): E1 iROAS of each channel switched off in 2024 (sales lost up to 13 weeks after 2024, and up to the end of 2025), E2 marginal ROAS (10% more spend), E3 response curves, E4 the true lift of each 2024 geo test, E5 incremental purchases per channel in the journeys, E6 the best 2025 plan under the planning limits, E7 2025 sales under each plan.
+
+- **Attribution** (`r/attribution.R`, Q4 2024 journeys of about 2 million simulated people): A1 last click, A2 first click, A3 linear, A4 time decay, A5 position 40/20/40, A6 Markov removal effects, A7 Shapley values on paths, A8 a Bayesian touchpoint conversion model, A9 a ghost-ads holdout for retargeting. Each under no tracking loss, the observed loss and a heavy loss, raw and after a clean-room release (k = 50, Laplace noise at epsilon 1 and 0.1).
+- **Geo experiments** (`r/design_tests.R`, `r/geo_analysis.R`): three 2024 tests designed on pre-period data (T1 brand search off, T2 social up 50%, T3 TV off with a buffer of neighbouring UFs), power from placebo tests; analysed by G1 difference in differences, G2 time-based regression, G3 synthetic control, G4 augmented synthetic control, G5 synthetic difference in differences, G6 a structural time series, with placebo p-values and a conformal interval.
+- **MMM** (`r/_targets.R`, Stan through cmdstanr): M1 national log-log regression, M2 Robyn (an open-source MMM package), M3 national Bayesian MMM, M4 hierarchical by UF, M5 M4 plus the controls a causal graph asks for (brand queries as a mediator, the retail demand index) with affiliates on a prior only, M6 M5 with the 2024 geo tests as priors on its iROAS over each test's own cells. Prior and posterior predictive checks, LOO, simulation-based calibration (SBC). M5 is also fitted on marts without data cleaning and on marts whose campaign channels come from rules on names, text embeddings, the platform prior only, or embeddings with a hand review.
+- **Forecast and budget**: F1 weekly forecast of 2025 against ETS and seasonal naive; plans O1 (last-click rule), O2 (M5 mean), O3 (M6 mean), O4 (M6 20th percentile) and O5 (the oracle plan, E6), each run in the world for its true 2025 sales; the expected value of sample information (EVSI) of candidate 2025 geo tests, and four of them run in the world.
+- **Monte Carlo** (`scripts/mc_worlds.py`, `r/mc.R`, ADEMP after Morris et al. 2019): scenarios a (base), b (spend planned from the sales forecast), c (high collinearity), d (heavy tracking loss and privacy noise), e (response outside the models' shape), f (a 5-UF advertiser over 2 years); each rep a new world scored against its own truth, with its geo tests drawn again.
+- **Data engineering**: raw exports with field defects (duplicated spend, cents against reais, UTC against Brasilia time, broken tracking, bot clicks, messy campaign names, late restatements), dbt marts on DuckDB with reconciliation tests, a careless arm without the fixes, a weekly Airflow DAG and a runbook (`docs/runbook.md`).
+
+Generator and truth are frozen under the git tag `world-v1` (`docs/adr/0003-truth-by-intervention-and-freeze.md`).
+
+## Results
+
+Numbers from `results/`; world-v1 unless marked Monte Carlo.
+
+- **Credit is not cause.** Last click (A1, observed tracking loss) gives brand search 53.8% of the credit against a true 0.6% share of incremental purchases, and TV 0% against 16.2%; its rank correlation with the truth is -0.64. The Markov model (A6) has the smallest share error (mean absolute error 0.073 against A1's 0.203), but its rank correlation with the truth is only 0.04. The ghost-ads holdout for retargeting estimates -190 incremental purchases (interval -922 to 542) against a true 458: it covers, at a width no one would act on. Over 100 Monte Carlo reps of scenario a, A1 overstates brand search's share by 0.541 on average.
+- **Geo tests are honest but noisy.** In the main setting, the intervals of G1, G3 and G4 cover the true lift in all three 2024 tests, yet no placebo p-value is below 0.10, and T1 estimates a lift of about R$ -2.1 mi against a true R$ 0.055 mi. T3 was underpowered by design (power 0.125 at the expected iROAS). Over 100 reps of scenario a, G4's interval covers the true lift in 89%, 93% and 68% of reps for T1, T2 and T3.
+- **The naive MMM is wrong where it matters.** M1's intervals cover the true 2024 iROAS of 3 of 7 channels; it puts brand search at 29.05 (13.21 to 44.89) against a true 0.32 and affiliates at 141.11 against 2.01. M5 covers 5 of 7, with TV at 3.97 (3.35 to 4.62) against a true 4.04. M6 covers 3 of 7: it misses TV (1.19, 0.91 to 1.47) and brand search (6.69, 0.46 to 15.68). Without data cleaning, M5 covers 2 of 7. Simulation-based calibration of the Stan program passes (100 simulations; smallest uniformity p-value 0.154 against a threshold of 0.01 over the 8 parameters checked, 0.00125).
+- **Budget regret.** Against the oracle plan's true 2025 incremental sales (R$ 641.99 mi), the current plan loses R$ 61.65 mi (9.60%), O1 (last click) R$ 59.12 mi (9.21%), O2 (M5 mean) R$ 59.27 mi (9.23%), O3 (M6 mean) R$ 39.94 mi (6.22%) and O4 (M6 20th percentile) R$ 37.98 mi (5.92%); Monte Carlo standard errors are R$ 0.60 mi to 0.71 mi.
+- **Which test next.** M6's EVSI ranks an affiliate test (R$ 1.92 mi) and a social test (R$ 1.08 mi) first; a TV test is worth about R$ 963. Run in the world, those two cut the regret from O3's R$ 39.94 mi to R$ 34.96 mi and R$ 34.29 mi, so the ranking picked the right tests, while the model expected gains of only R$ 0.99 mi and R$ 0.32 mi against the R$ 4.98 mi and R$ 5.65 mi found.
+- **Forecast.** M6's weekly 2025 forecast has a MASE of 0.341 (MAPE 2.9%) against 0.758 for ETS and 0.773 for seasonal naive, but its 80% interval holds only 50% of the weeks and its 95% interval 73%.
+- **Campaign names.** Rules on names get 73.4% of the scored campaigns right within each platform and embeddings 67.9%; the mappings they produce put 23.9% and 22.6% of campaigns in the wrong channel, and M5's TV iROAS moves from 3.97 (true labels) to 5.94 (rules) and 5.91 (embeddings).
+- **Real display data (Criteo).** A propensity model of conversion after a click, fitted on 60% of campaigns and tested on 20% never seen, has an AUC of 0.796 (0.753 to 0.834); its calibration slope is 1.33 raw and 1.06 after recalibration on the remaining 20%, intercept 0.17 (-0.02 to 0.31). None of the 101,730 complete journeys with two or more clicks spans more than one campaign, so a credit rule cannot move conversions between campaigns in this data. A k = 50 threshold suppresses 156 of 675 campaigns and 1.3% of conversions; with Laplace noise the released counts keep a rank correlation of 0.9999 with the raw ones at epsilon 1 and 0.993 at 0.1 (`public/criteo_README_notes.md`).
+
+## Limits, stated as they are
+
+- M6 misses brand search: with affiliates on a prior only, brand search absorbs demand, and the 2024 brand-search test (T1) is too noisy to pull it back.
+- Affiliates enter M5 and M6 through a prior only: the data cannot separate their effect from demand, so their average sales sit in the base.
+- TV coverage dropped after the last refit. M5 and M6 stack two curve shapes that predict held-out weeks equally well; after the refit the stacking puts nearly all weight on one shape, and M6's TV interval, which covered the truth before (1.44, 0.92 to 4.13), no longer does. It is reported, not tuned away after seeing the truth.
+- A fit run again with the same data and seed repeats its draws bit for bit when no first-stage chain is replaced; no committed fit has a chain replaced. The Monte Carlo's Bayesian fits ran on an earlier version of the code, before that held.
+- The Monte Carlo's Bayesian part is thin: in scenario a, M5 and M6 have 4 reps each and 3 of them broke the convergence rule, so one rep is scored; M4 has the 2 reps of a quick first run; in f, M5 has 8 reps (7 scored); b to e have no Bayesian rep. The fast methods have 100 reps on a to c and 92 on d to f, cut to fit a 12 hour run.
+- The attribution's k = 50 threshold was applied to journeys and to person-weeks, not to people as the design asked.
+- 15 UFs use total retail demand as the shape of category demand (above).
+- The geo tests are noisy (above), T3 by design. The geo methods' iROAS divides the lift by the spend changed as the data show it, which for the TV switch-off falls 18% to 22% short of the true spend changed (price noise between spend and exposure).
+- Every single-world number comes from one world (world-v1, seed 20261216); the Monte Carlo measures how much they move.
+
+## Data in the repo
+
+- `public/`: the IBGE anchors (`pop_uf.csv`, `internet_uf.csv`, `pmc_2759.csv`), UF borders, sources and licences, notes on the Criteo data.
+- `results/`: every score, estimate and truth record above, as JSON (and the campaign mappings as CSV).
+- `app/`: the browser app (`index.html`, `core.js`, `sim.js`, `data.json`) and `app/sample-52w.csv`, the observed UF-week panel of 2024 (27 UFs by 52 weeks, 1,404 rows: sales, orders, visits, brand queries, the retail demand index, promotion depth, spend by channel and TV GRP). Hidden state (base demand, competitor promotions, brand memory, true campaign labels, untracked journeys) is in neither. Serve the folder over HTTP to open the app, for example `python -m http.server -d app`.
+- Everything the code writes at scale (worlds, raw exports, marts, the targets store, Monte Carlo reps) goes to `$MIX_DATA`, default `~/data/marketing-measurement`, never into the repo. `docs/datasheet.md` describes it.
+
+## Reproduce
+
+Python 3.12 with `pip install -e ".[dev]"` (CPU torch first: `pip install torch --index-url https://download.pytorch.org/whl/cpu`); R 4.4.1 with `renv::restore()` in `r/` and CmdStan 2.40.0; Node for the JavaScript tests. Timings are wall clock on the study's 12-thread laptop.
+
+| Step | Command (from the repo root unless `r/`) | Time |
+|---|---|---|
+| truth of world-v1 | `python -X utf8 -m scripts.truth --world world-v1 --reps 20 --jobs 6` | about 21 min (manifest `runtime_s` plus the canonical world, 146 s) |
+| raw exports | `python -X utf8 scripts/make_raw.py --world $MIX_DATA/world-v1/a/rep_0 --out $MIX_DATA/world-v1/a/raw` | not timed |
+| marts | `scripts/build_marts.py`, careful and careless arms (exact lines in `docs/runbook.md`) | about 41 s per arm |
+| geo analysis, attribution, classification | in `r/`: `Rscript geo_analysis.R`, `Rscript attribution.R`; `scripts/embed_campaigns.py` then `Rscript classify.R` | attribution 11 min with two of its three arms read from its cache (the A8 model took 10 min to 59 min per arm when computed); geo analysis and classification not timed |
+| MMM, forecast, budget | in `r/`: `Rscript -e "targets::tar_make()"` with `MIX_DATA` unset (below) | 4 h 41 min (full run of 2026-12-19) |
+| Monte Carlo worlds | `python -X utf8 -m scripts.mc_worlds --scenario a --reps 100 --journey-people 200000 --out $MIX_DATA/mc --resume` | 51.1 s per rep |
+| Monte Carlo methods | in `r/`: `Rscript mc_streams.R fast --start-epoch <s>` and `Rscript mc_streams.R bayes --start-epoch <s>` side by side, both calling `mc.R`; then `Rscript mc.R --scenario <s> --reps <n> --bayes-reps 10 --score-only` for `results/mc/<s>.json` | 40.4 s per rep for the fast methods; the full run took 11.91 h under a 12 h cap |
+| app data | in `r/`: `Rscript export_app.R --data-only` (or without the flag to rebuild the JavaScript fixtures) | about 30 s (about 6 min with the fixtures) |
+| Criteo | in `r/`: `Rscript criteo.R` and `Rscript criteo_fields.R` (the file under `$MIX_DATA/criteo`) | field checks 48.6 s; the rest not timed |
+
+The targets store path is set once with `targets::tar_config_set(store = ...)` to a folder under `$MIX_DATA`; `r/_targets.yaml` is not committed. Run `tar_make()` and `tar_outdated()` with `MIX_DATA` unset: the store keeps the world's path as a string, and a hand-set `MIX_DATA`, even pointing to the same folder, marks about 70 targets outdated (about 18 h of refits). On the committed state, `Rscript -e "print(targets::tar_outdated(callr_function = NULL))"` in `r/` prints `character(0)`. The design of the 2024 tests (`scripts/design_world.py`, `r/design_tests.R`) is part of the frozen `world-v1` and does not need to run again.
+
+## Tests
+
+| Suite | Command | Result |
+|---|---|---|
+| Python | `python -X utf8 -m pytest -v` | 92 passed, the one slow test included (21 min 50 s) |
+| R, without slow tests | in `r/`: `Rscript -e "testthat::test_local('mixfit')"` | 183 tests, 1,203 expectations, 0 failed; 5 skipped: the 3 slow tests, the marts check without `MIX_DUCKDB`, the MLflow check without `MLFLOW_TRACKING_URI` (39 min) |
+| R, with slow tests | the same with `MIX_SLOW=1` and `MIX_DUCKDB` set to the world-v1 marts | 183 tests, 1,221 expectations, 0 failed; 1 skipped (the MLflow check); 10 package warnings (66 min) |
+| JavaScript | `node --test tests/js/` | 7 passed (17 s) |
+
+CI (`.github/workflows/ci.yml`) runs the non-slow Python suite, the dbt build on a tiny world, the Airflow DagBag import, and the R suite with slow tests at 3 reps.
+
+## Documents
+
+`ASSUMPTIONS.md` (effect sizes, real anchors and the choices made during the study, with their costs), `docs/model-card.md`, `docs/datasheet.md`, `docs/adr/` (three decision records), `docs/mmm-review-checklist.md`, `docs/runbook.md`, `docs/mc-runtime.md`, `docs/literature.md`.
+
+## License
+
+Code and documents: MIT, Rodrigo Hermont Ozon (`LICENSE`). The IBGE series are public data from IBGE. Aggregates derived from the Criteo dataset (in `results/criteo/` and `public/criteo_README_notes.md`) keep its CC BY-NC-SA 4.0 terms; cite Diemert, Meynet, Galland and Lefortier (2017) as `public/SOURCES.md` gives.

@@ -47,15 +47,15 @@ The generator's true channel effects are calibrated to land in the bands below. 
 
 **What it reports.**
 - **Headline (abstract).** Experimental returns from paid search are a fraction of non-experimental estimates. Brand keyword ads have no measurable short-term benefit. Non-brand ads lose money on average, because frequent buyers who would have bought anyway absorb most of the spend.
-- **Brand keyword test.** eBay paused brand keyword ads on two search engines and kept them on a third as control. Organic search recovered 99.5% of the lost clicks, which is a lower bound on retention (Sec. 2).
+- **Brand keyword test.** The advertiser, a large online marketplace, paused brand keyword ads on two search engines and kept them on a third as control. Organic search recovered 99.5% of the lost clicks, which is a lower bound on retention (Sec. 2).
 - **Non-brand test.** The experimental ROI is -63% (95% interval -124% to -3%), against more than 4,000% from a naive regression (Sec. 4, Table 1).
 - **Scope warning.** The authors expect the results to hold for other well-known brands, but possibly not for small or new firms without brand recognition (Sec. 5).
 
 **Verdict: partly supported.** The paper supports a near-zero short-term incremental effect of brand search for a well-known brand. It does not rank channels, since it studies one advertiser and two kinds of search only, and its non-brand search also returned less than its cost. Putting brand search among the two lowest channels is a design choice consistent with the paper, not a finding of it.
 
-**Supported wording.** Brand search true short-term iROAS near zero, placed among the two lowest channels by design. This follows Blake et al. (2015), who found no measurable short-term benefit of brand keyword ads at eBay because organic search took back 99.5% of the lost clicks. The paper warns that this may not hold for brands with little recognition.
+**Supported wording.** Brand search true short-term iROAS near zero, placed among the two lowest channels by design. This follows Blake et al. (2015), who found no measurable short-term benefit of brand keyword ads at a large online marketplace because organic search took back 99.5% of the lost clicks. The paper warns that this may not hold for brands with little recognition.
 
-## Real anchors (Task 1)
+## Real anchors
 
 Real IBGE data anchor the simulated world; everything else about the company is simulated.
 Exact API URLs are in `public/SOURCES.md`.
@@ -67,3 +67,20 @@ Exact API URLs are in `public/SOURCES.md`.
 - **RS flood (April to May 2024):** the real RS series for 2759 rises by a factor above 1.3 from April to June 2024. The generator keeps it as a real shock and it is not removed from the data; estimators must not mistake it for media effect.
 - **Calendar:** public holiday dates (`configs/calendar.yaml`). Weights are the relative size of each event's demand effect and are scaled by the generator.
 - **Adjacency:** IBGE state borders typed by hand (`public/uf_adjacency.csv`) and checked for symmetry in `tests/test_anchors.py`. Used for the TV spillover.
+
+## Choices made during the study
+
+Each choice below was made before the result it affects was seen, or is reported next to that result. Where it is stated in code or results, the file is named.
+
+- **Pilot gate.** A pilot on a smaller simulated world (tv, social and brand search) checked four criteria before the full world was built. The last pilot run failed one: M6's social iROAS missed its error limit, while the geo methods passed (`results/pilot.json`, `social_off_test`). The study went ahead with that failure reported, without tuning the world.
+- **Curve shapes fixed per fit.** Adstock and saturation shapes come from a small grid ranked on held-out weeks; the best two sets are fitted and stacked (`docs/adr/0002-stan-mmm-parameterised-by-iroas.md`). Shape uncertainty enters only through the stacking, so intervals may be too narrow.
+- **Experiment priors on the test's own cells.** M6's priors sit on the model's iROAS over each test's UFs and weeks, not over the fit window (same record).
+- **Affiliates on a prior only in M5 and M6.** Their spend is a commission on attributed sales and follows demand (`results/mmm/meta.json`, notes).
+- **Warmup.** 1,000 warmup iterations for M5, M6 and the data and mapping arms, 500 for M3 and M4 (`results/mmm/meta.json`).
+- **Geo test design.** Treated UFs are drawn once from the design seed by a stratified rule (k-means strata on pre-period features; SP, above 15% of pre-period sales, is never treated; at least 8 donors); RS is left out of both arms of any test that overlaps or follows its May to August 2024 floods (`configs/experiments.yaml`).
+- **Spend in geo iROAS.** The geo methods divide the lift by the spend changed as the data show it; for T3 that falls 18% to 22% short of the true spend changed, and it is not corrected with the truth (`results/geo/scores.json`, `spend_changed`).
+- **Spend floor.** An iROAS or marginal ROAS whose spend is below R$ 1,000 is null with the note "spend too small", never infinite (`results/truth/world-v1/manifest.json`, conventions).
+- **Planning limits.** Every channel within 30% of its 2025 plan; TV has no floor beyond that; brand search at most 1.25 times its nominal budget, because the paid ad already shows on 80% of brand queries (`scripts/eval_plans.py`).
+- **Campaign classification without a generative model.** Rules and text embeddings only (decision of 2026-12-16, `public/SOURCES.md`). The reviewed arm uses a simulated reviewer who gives the true label to every campaign in the queue, so it shows the value of a perfect review, not of a real one.
+- **Attribution privacy.** The k = 50 threshold was applied to journeys and to person-weeks, not to people as the design asked.
+- **Monte Carlo size.** 200,000 journey people per rep. The fast methods ran 100 reps on scenarios a to c and 92 on d to f, cut by a 12 hour clock; the Bayesian MMM ran only M5 and M6, in scenarios a and f, as far as the clock allowed (`r/mc_streams.R`, `docs/mc-runtime.md`). Scenario f has 5 UFs and cannot meet the geo-test design rule, so it has no geo tests and no M6.

@@ -67,7 +67,7 @@
 **Citation.** Quintero, A.; Lesaffre, E. (2026). Spending patterns, panel size, and ROI recovery in Bayesian marketing mix models: a simulation study. arXiv:2612.22312, version 1, 14 December 2026. [arxiv.org/abs/2612.22312](https://arxiv.org/abs/2612.22312)
 
 **What it does.**
-- **Data and model.** A geo-level Bayesian MMM from PyMC-Marketing with its default media priors, fitted to data generated from the same model (Sec. 2.1, 2.2, 3.1). The reference panel has three channels, 10 regions and 104 weeks. Spend follows a log-scale autoregressive process, independent by channel and region and independent of outcome shocks. There is no seasonality, no controls and no demand-driven spend (Sec. 3.1).
+- **Data and model.** A geo-level Bayesian MMM from PyMC-Marketing with its default media priors, fitted to data simulated from the same model (Sec. 2.1, 2.2, 3.1). The reference panel has three channels, 10 regions and 104 weeks. Spend follows a log-scale autoregressive process, independent by channel and region and independent of outcome shocks. There is no seasonality, no controls and no demand-driven spend (Sec. 3.1).
 - **Estimands.** Total ROI against zero spend, and marginal ROI from a 1% increase in the whole spend schedule (Sec. 2.3).
 - **Design.** Seven scenarios vary saturation, carryover, signal strength, the spending schedule at a fixed budget (always on, a four-week annual blackout, two weeks on and two off), panel size (regions, weeks, national aggregate), regional heterogeneity and the saturation prior (Sec. 3.2, Table 2). There are 100 datasets per configuration. Metrics are relative bias, RMSE, coverage and interval width, with Monte Carlo standard errors, following Morris et al. (2019) (Sec. 3.3).
 - **Results.** Under always-on spend, mean ROI bias is -9.7% against -2.0% for marginal ROI (Sec. 4.2, Table 4). A blackout cuts ROI bias to -3.6% and pulsing to -2.6%, but lowers true ROI by 3.8% and 16.7% (Sec. 4.2). Tripling regions to 30 cuts always-on bias to -3.2% (Sec. 4.3, Table 6). National always-on ROI is poorly recovered, and synchronized dark weeks restore it (Sec. 4.4). Region-specific effects need a regional-effect model to rank regions (Sec. 4.5). Under always-on spend, the sign of the ROI bias follows the location of the saturation prior, while dark weeks make ROI much less sensitive to it (Sec. 4.6, Table 7). Good in-sample fit does not track ROI error (Sec. 5.1).
@@ -144,3 +144,12 @@
 - Heusch 2026a is not MMM-only in scope: it also simulates go-dark geo tests with exact effects (Sec. V).
 - "The best fit often misses ROAS" in Chen and Lim needs its rate. It happens in about one dataset in four with correct settings and low noise, about half at high noise, and about two in three under a wrong carryover shape. Selecting by experiments helps only where fit is weak and the experiments are precise (Sec. 5.2, Findings 1 to 5).
 - Orduz and De Rosa set attribution aside on purpose: their loop observes per-channel contributions ("What the Policies Know").
+
+---
+
+## Formats the documentation follows
+
+These two are not part of the search above; they come from the study plan's reference list and are cited only for the shape of two documents in `docs/`.
+
+- Mitchell, M. et al. (2019). Model cards for model reporting. *FAT\* 2019*. doi:10.1145/3287560.3287596. Followed by `docs/model-card.md`.
+- Gebru, T. et al. (2021). Datasheets for datasets. *Communications of the ACM*. doi:10.1145/3458723. Followed by `docs/datasheet.md`.
