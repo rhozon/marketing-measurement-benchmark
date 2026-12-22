@@ -1,4 +1,4 @@
-# Attribution on the person-level journeys (Task 9, spec 4.1): rules A1 to A5,
+# Attribution on the person-level journeys (spec 4.1): rules A1 to A5,
 # Markov A6, Shapley A7, the conversion model A8 and the ghost holdout A9, each
 # scored against E5, the purchases a channel brings when it is removed.
 #
@@ -83,7 +83,7 @@ events_frame <- function(ev) {
 #' export truncated at the extract date looks, and it puts every non-converting
 #' journey's lookback in the last 30 days of the window (the December TV peak),
 #' while converting journeys end at purchases spread over the quarter. With
-#' `reanchor_seed` (the sensitivity of ruling R61) each open journey ends instead
+#' `reanchor_seed` (the re-anchoring sensitivity) each open journey ends instead
 #' at a seeded day drawn from the converting journeys' end days (reanchor_ends);
 #' the lookback is the same. The result then has attribute `reanchored` TRUE.
 journey_touches <- function(ev, lookback_days = 30, horizon = JOURNEY_DAYS, reanchor_seed = NULL) {
@@ -136,7 +136,7 @@ journey_touches <- function(ev, lookback_days = 30, horizon = JOURNEY_DAYS, rean
   out
 }
 
-#' End days of the open journeys under re-anchoring (sensitivity, ruling R61).
+#' End days of the open journeys under re-anchoring (sensitivity).
 #'
 #' Every person in `ev` has one open journey (after their last purchase, or
 #' their only one). It ends at a day drawn from the converting journeys' end
@@ -643,14 +643,14 @@ attr_ghost <- function(j, scale = 1) {
 #' `none` returns `j_full`: the ORACLE journeys, tracked or not
 #' (journeys_full.parquet), the no-signal-loss arm of spec 4.1. `observed`
 #' returns `j_obs`, the tracked rows (the journeys mart). `heavy` is a design
-#' arm under the same oracle exception (ruling R57): it applies the world's
+#' arm under the same oracle exception: it applies the world's
 #' own loss rule (mixsim journeys `finish`, world `channel_untracked`) to the
 #' oracle rows with a fresh seeded person-level consent U ~ Uniform(0, 1): a row
 #' is tracked when U >= min(s_heavy[week] x untracked_mult[channel], 1), with
 #' multiplier 1 for site rows (visits and purchases). s_heavy is the world's
 #' schedule (`tracking`: start, end, rise_from, rise_to) times one scale,
 #' chosen so that `loss` of the purchases is untracked (`target = "purchases"`,
-#' the default, ruling R60: the schedule is the untracked share of conversions)
+#' the default: the schedule is the untracked share of conversions)
 #' or `loss` of the journey rows (`target = "rows"`, which TV impressions
 #' dominate). The estimators see only the rows it marks tracked. Attributes:
 #' target, scale (the one used), scale_purchases and scale_rows (both targets),
@@ -792,7 +792,7 @@ attr_precheck <- function(measures, expected, n_people, z_max = 4) {
                  rel_diff = s / e - 1, se = se, z = z, pass = !is.na(z) & abs(z) <= z_max)
 }
 
-#' Score attribution credit against E5 (ruling R56).
+#' Score attribution credit against E5.
 #'
 #' `truth` has channel and value (E5 incremental purchases). Rows of `est` are
 #' grouped by every column but the estimate fields (method and, when present,

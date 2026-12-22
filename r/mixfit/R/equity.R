@@ -1,6 +1,6 @@
 # Regional reach of a plan (spec section 4.5): where the media money lands by
 # region, before and after a plan, and the min_reach constraint of the
-# optimizer. Reach here is spend-based (ruling R71): a region's media spend,
+# optimizer. Reach here is spend-based: a region's media spend,
 # each channel keeping its UF pattern of the reference year.
 
 #' Each channel's share of its spend by region over `year` of `panel`
@@ -36,7 +36,7 @@ reach_by_region <- function(plan, panel, current, regions, year = 2024) {
 }
 
 #' The min_reach argument of optimize_budget: every region keeps at least
-#' `floor` of its current media spend (ruling R71: 0.95).
+#' `floor` of its current media spend (0.95).
 min_reach_of <- function(panel, channels, regions, floor = 0.95, year = 2024) {
   list(shares = region_shares(panel, channels, regions, year), floor = floor)
 }

@@ -49,13 +49,14 @@ bayes_reps <- as.integer(arg("--bayes-reps", NA_integer_))
 n_sets <- as.integer(arg("--sets", N_SETS))
 par_chains <- as.integer(arg("--parallel-chains", 4L))
 
-mix_data <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE"), "data", "marketing-measurement"))
+mix_data <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE", Sys.getenv("HOME")), "data", "marketing-measurement"))
 root <- arg("--root", file.path(mix_data, "pilot", "run4"))
 run3 <- arg("--run3", file.path(mix_data, "pilot", "run3"))   # for the shape-ranking check
 worlds <- arg("--worlds", file.path(mix_data, "pilot", "run2"))
 dir.create(root, recursive = TRUE, showWarnings = FALSE)
 repo <- normalizePath("..", winslash = "/")
-python <- Sys.getenv("MIX_PYTHON", "C:/Users/rodri/venvs/mix312/Scripts/python.exe")
+python <- Sys.getenv("MIX_PYTHON", file.path(Sys.getenv("USERPROFILE", Sys.getenv("HOME")), "venvs", "mix312", "Scripts",
+                                         "python.exe"))
 design <- jsonlite::read_json(file.path(worlds, "design.json"), simplifyVector = TRUE)
 truth <- jsonlite::read_json(file.path(worlds, "pilot_truth.json"), simplifyVector = FALSE)
 n_reps <- length(design$seeds)

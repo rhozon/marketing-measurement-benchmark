@@ -2,29 +2,29 @@
 # posterior, the plan proposal with its approval, and the budget metrics.
 #
 # Plans are in the units of the team's plan (Interventions.plan_2025 of the
-# world, ruling R26): R$ for channels bought by spend, nominal R$ for brand
+# world): R$ for channels bought by spend, nominal R$ for brand
 # search and affiliates, whose spend follows demand. The model reads a plan
 # through multipliers of its reference year (response_reference): channel c
 # at plan p_c is the reference year's buying times p_c / current_c x k_c,
 # k_c being the multiplier of the current plan (by default current_c over
 # the reference year's spend, the plan read as realised spend). A prior-only
-# channel (ruling R73) is in every plan too: out of the model's equations, its
+# channel is in every plan too: out of the model's equations, its
 # response is linear in its cost, as a change against the reference year.
 
 #' Split `total` across channels to maximise the posterior mean (or 20th
 #' percentile) of next year's incremental sales (mmm_response), with every
 #' channel within `max_change` of `current`, tv at least `tv_min`, each
-#' channel at most `cap` (named, plan units; brand search's coverage cap,
-#' ruling R43) and, with `min_reach`, each region keeping at least
+#' channel at most `cap` (named, plan units; brand search's coverage
+#' cap) and, with `min_reach`, each region keeping at least
 #' min_reach$floor of its current media spend (min_reach$shares: channels x
-#' regions, each channel's share of spend by region; spend-based reach,
-#' ruling R71).
+#' regions, each channel's share of spend by region; spend-based
+#' reach).
 #'
 #' SLSQP (nloptr) on spend multipliers over `n_draws` posterior draws taken
 #' evenly from the fit, from several starts (split_budget). engine "fast"
 #' (default) evaluates the response with response_kernel and its analytic
 #' gradient; "reference" with mmm_response and numerical gradients, as before
-#' ruling R69 (no min_reach). `weights` (summing to 1 over the thinned draws)
+#' the fast response existed (no min_reach). `weights` (summing to 1 over the thinned draws)
 #' weight the posterior mean (value of information). Returns tibble(channel,
 #' spend) with attributes value, value_current (the objective at the plan and
 #' at `current`), mult (plan over current) and k. `current` needs every
@@ -66,7 +66,7 @@ optimize_budget <- function(fit, current, total, max_change = 0.30, tv_min = 0,
 }
 
 # Bounds of each channel in plan units: within max_change of current, tv at
-# least tv_min, at most cap (named; ruling R43). Errors when a pair crosses.
+# least tv_min, at most cap (named). Errors when a pair crosses.
 plan_box <- function(current, max_change = 0.30, tv_min = 0, cap = NULL) {
   lower <- (1 - max_change) * current
   upper <- (1 + max_change) * current
@@ -80,10 +80,10 @@ plan_box <- function(current, max_change = 0.30, tv_min = 0, cap = NULL) {
 #' Each channel's spend in the reference year of a Stan fit's response
 #' (response_reference: the last 52 weeks of the fit window, test cells
 #' restored by with_reference), in R$ (for a channel paid by sale, its cost:
-#' commission rate x attributed sales, ruling R72). A prior-only channel
-#' (ruling R73) follows the model's channels, its cost from cost_wide (the
+#' commission rate x attributed sales). A prior-only channel
+#' follows the model's channels, its cost from cost_wide (the
 #' units of its iROAS). Needs no draws. A failed fit gives NA by channel with
-#' attribute note "fit failed: ..." (Task 12 carries 2).
+#' attribute note "fit failed: ...".
 reference_spend <- function(fit) {
   if (inherits(fit, "mmm_failed")) {
     return(structure(stats::setNames(rep(NA_real_, length(fit$all_channels)), fit$all_channels),
@@ -99,7 +99,7 @@ reference_spend <- function(fit) {
   c(stats::setNames(out, meta$channels), meta$prior_only$ref_total[prior_only_channels(fit)])
 }
 
-#' Multipliers k of the reference year at the current plan (plan units, R26):
+#' Multipliers k of the reference year at the current plan (plan units):
 #' current over reference_spend for channels bought by spend; brand search and
 #' affiliates (`nominal`) have nominal plans whose spend follows demand, so
 #' their current plan is read as the reference year's buying grown like the
@@ -211,16 +211,16 @@ thin_fit <- function(fit, n) {
   fit
 }
 
-# ---------------------------------------------------------------- fast response (ruling R69)
+# ---------------------------------------------------------------- fast response
 #
 # mmm_response by draw is a sum over channels of beta x xbar x the media curve
 # of the reference year at a multiplier, plus the base lift through brand
 # queries. The shapes (decay, kappa, slope) are constant within each stacked
-# shape set (ruling R19), so a channel's curve at a multiplier is one vector
+# shape set, so a channel's curve at a multiplier is one vector
 # over UF-weeks per set, shared by the set's draws: the direct term is the
 # draws' UF factors times that curve summed by UF, and the brand queries term
 # a matrix product of the draws' gamma with the curves. The gradient follows
-# from dh/dm = slope h (1 - h) / m. A prior-only channel (ruling R73) adds
+# from dh/dm = slope h (1 - h) / m. A prior-only channel adds
 # (m - 1) x its reference cost x its iROAS draw, with gradient reference cost
 # x iROAS.
 
@@ -406,7 +406,7 @@ write_proposal <- function(p, path) {
 #' scripts/eval_plans.py writes it): regret in R$ and in % of the oracle's
 #' incremental sales, and incremental margin over the current plan,
 #' margin_rate x (incremental sales - the current plan's) - (realised spend -
-#' the current plan's realised spend) (rulings R42, R71).
+#' the current plan's realised spend).
 budget_metrics <- function(truth, oracle = "O5", current = "current", margin_rate = 0.25) {
   truth <- as.data.frame(truth)
   o <- truth$incr_sales[truth$plan == oracle]

@@ -1,14 +1,14 @@
-# Task 11 pipeline on world-v1 scenario a: MMM M1 to M6 (careful marts), M5 on the careless
+# The targets pipeline on world-v1 scenario a: MMM M1 to M6 (careful marts), M5 on the careless
 # marts and on marts built with each classification arm; validation (prior and posterior
 # predictive checks, LOO, simulation-based calibration); forecasts F1 and F2; budget plans O1 to O5
 # evaluated in the world, regret against E6; value of information of candidate geo tests and
 # the check in the world of four of them; regional reach and the cost of min_reach; sales
 # decomposition; the plan proposal.
 #
-# Usage, from r/ (marts built by scripts/build_marts.py, Task 10 estimates in results/geo):
+# Usage, from r/ (marts built by scripts/build_marts.py, geo estimates in results/geo):
 #   Rscript -e "targets::tar_config_set(store = file.path(Sys.getenv('MIX_DATA'), 'targets', 'case31'))"
 #   Rscript -e "targets::tar_make()"
-# The store lives under $MIX_DATA (ruling R71), never in the Drive folder; _targets.yaml, which
+# The store lives under $MIX_DATA, never in the Drive folder; _targets.yaml, which
 # holds its path, is not committed. MIX_SMOKE=1 runs every step with tiny settings (results go
 # to $MIX_RESULTS, which must then be set elsewhere).
 #
@@ -17,7 +17,7 @@
 #                                            staging.stg_campaign_map, the careful mart's mapping
 #   $MIX_DATA/world-v1/a/raw, rep_0          raw exports and the world's controls, for the arm marts
 #   $MIX_DATA/world-v1/a/_oracle/oracle_channel_mapping.csv   only to check that the embed_reviewed
-#                                            mapping equals it campaign by campaign (ruling R69)
+#                                            mapping equals it campaign by campaign
 #   ../configs/experiments.yaml              the 2024 tests and the design rule
 #   ../results/geo/estimates.json, design.json   G4 masked estimates (M6's priors), null SDs
 #   ../results/attribution/estimates.json    A1 last-click conversions (O1)
@@ -36,7 +36,7 @@
 library(targets)
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
 # targets tracks mixfit's functions (tar_option_set(imports = "mixfit") below), so a change to the
-# package refits what depends on it (ruling R99). mmm.stan is a file of the package, not an R
+# package refits what depends on it. mmm.stan is a file of the package, not an R
 # object: its hash is a global that every function running Stan names through mmm_stan_tracked().
 MMM_STAN <- unname(tools::md5sum(file.path("mixfit", "inst", "stan", "mmm.stan")))
 mmm_stan_tracked <- function() if (is.na(MMM_STAN)) stop("mixfit/inst/stan/mmm.stan not found")
@@ -53,33 +53,33 @@ if (SMOKE && normalizePath(RESULTS, winslash = "/", mustWork = FALSE) == file.pa
 }
 store <- normalizePath(targets::tar_config_get("store"), winslash = "/", mustWork = FALSE)
 if (!startsWith(tolower(store), tolower(normalizePath(MIX_DATA, winslash = "/", mustWork = FALSE)))) {
-  stop("the targets store must be under $MIX_DATA (ruling R71); run tar_config_set(store = ...) first")
+  stop("the targets store must be under $MIX_DATA; run tar_config_set(store = ...) first")
 }
 
 FIT <- if (SMOKE) list(warmup = 100, sampling = 100, pre_warmup = 50, n_sets = 1L) else
   list(warmup = 500, sampling = 2000, pre_warmup = 150, n_sets = N_SETS)
-FIT_REFIT <- if (SMOKE) FIT else utils::modifyList(FIT, list(warmup = 1000))   # M5, M6 and arms (ruling R74)
+FIT_REFIT <- if (SMOKE) FIT else utils::modifyList(FIT, list(warmup = 1000))   # M5, M6 and arms
 PRIOR_FIT <- if (SMOKE) list(warmup = 100, sampling = 100, pre_warmup = 50) else
   list(warmup = 300, sampling = 250, pre_warmup = 100)                       # prior predictive fits
-TIME_LIMIT <- 2 * 60 * 60                       # seconds per Stan fit (ruling R69)
+TIME_LIMIT <- 2 * 60 * 60                       # seconds per Stan fit
 CHAINS <- 4                                     # at most 4 chains at a time (shared laptop)
 CONTROLS <- c("brand_queries", "pmc_demand")
-PRIOR_ONLY <- "affiliate"                       # ruling R73, M5 and M6 only (R72's clicks: a variant)
+PRIOR_ONLY <- "affiliate"                       # M5 and M6 only (the clicks-exposure version is a variant)
 E1_WINDOW <- c("2024-01-01", "2024-12-30")
 GRID <- seq(0, 2, by = 0.2)                     # E3's multipliers
 N_DRAWS_PLAN <- if (SMOKE) 60 else 400          # draws of the optimizers and of EVSI
 EVSI_OUTCOMES <- if (SMOKE) 3 else 200
-EVAL_REPS <- if (SMOKE) 2 else 20               # E6's reps (ruling R42: like for like)
+EVAL_REPS <- if (SMOKE) 2 else 20               # E6's reps (like for like)
 SBC_SIMS <- if (SMOKE) 3 else 100
 ROBYN <- if (SMOKE) list(iterations = 60, trials = 1) else list(iterations = 2000, trials = 5)
-MIN_REACH <- 0.95                               # ruling R71
-WASHOUT <- 4                                    # ruling R65
-ESS_FLAG <- 50                                  # ruling R68
-ARMS <- c("rules", "embed", "prior_only")       # embed_reviewed and oracle reuse M5 careful (R69)
+MIN_REACH <- 0.95                               # each region keeps 95% of its media spend
+WASHOUT <- 4                                    # weeks masked after an earlier test
+ESS_FLAG <- 50                                  # check-in: flag a reweighting ESS below this
+ARMS <- c("rules", "embed", "prior_only")       # embed_reviewed and oracle reuse M5 careful
 # four 13-week windows covering 2024; STL needs more than two years (104
 # weeks) of history, so the first origin is the first week of 2024
 FORECAST_ORIGINS <- c("2024-01-01", "2024-04-01", "2024-07-01", "2024-09-30")
-MARGIN_RATE <- 0.25                             # configs/world.yaml, ruling R71
+MARGIN_RATE <- 0.25                             # configs/world.yaml
 
 # ---------------------------------------------------------------- glue
 
@@ -130,9 +130,9 @@ read_experiment_spend <- function(path) {
   s
 }
 
-# load_tests, geo_priors and score_estimates live in mixfit (R/perf.R, tested; Task 12 carries 3)
+# load_tests, geo_priors and score_estimates live in mixfit (R/perf.R, tested)
 
-# R69: embed_reviewed reuses M5 careful only if its mapping equals the oracle mapping campaign
+# embed_reviewed reuses M5 careful only if its mapping equals the oracle mapping campaign
 # by campaign, and so does the careful mart's own mapping.
 check_reuse <- function(reviewed_csv, oracle_csv, marts_path) {
   rev <- utils::read.csv(reviewed_csv, stringsAsFactors = FALSE)
@@ -167,7 +167,7 @@ fit_stan <- function(panel, spec, seed) {
                sampling = FIT$sampling, pre_warmup = FIT$pre_warmup, n_sets = FIT$n_sets, time_limit = TIME_LIMIT)
 }
 
-# M5, M6 and the arms with the longer warmup of ruling R74 (other settings as fit_stan); a fit
+# M5, M6 and the arms with the longer warmup, 1000 (other settings as fit_stan); a fit
 # that still breaks the strict rule keeps its flag and is not refitted again
 fit_stan_refit <- function(panel, spec, seed) {
   mmm_stan_tracked()
@@ -176,7 +176,7 @@ fit_stan_refit <- function(panel, spec, seed) {
                time_limit = TIME_LIMIT)
 }
 
-# M3 at a rolling origin (ruling R79): the fit window ends at `fit_end`
+# M3 at a rolling origin: the fit window ends at `fit_end`
 fit_stan_at <- function(panel, spec, seed, fit_end) {
   mmm_stan_tracked()
   fit_mmm_safe(panel, spec, seed = seed, chains = CHAINS, parallel_chains = CHAINS, warmup = FIT$warmup,
@@ -184,7 +184,7 @@ fit_stan_at <- function(panel, spec, seed, fit_end) {
                fit_end = fit_end)
 }
 
-# Robyn and nevergrad seeded (ruling R76: the seed as an integer, see fit_robyn)
+# Robyn and nevergrad seeded (the seed as an integer, see fit_robyn)
 fit_m2 <- function(panel) {
   t0 <- proc.time()[["elapsed"]]
   tryCatch(fit_robyn(panel, iterations = ROBYN$iterations, trials = ROBYN$trials, cores = CHAINS, seed = 1L,
@@ -213,7 +213,7 @@ save_plot <- function(plot, name) {
 }
 
 # E1 and E2 coverage of the truth by method, arm, estimand and horizon, with and without
-# affiliate (ruling R73: affiliate is prior only in M5 and M6); rows with an NA estimate are left out
+# affiliate (affiliate is prior only in M5 and M6); rows with an NA estimate are left out
 coverage_table <- function(scores) {
   s <- as.data.frame(scores[scores$estimand %in% c("E1", "E2") & !is.na(scores$covered), ])
   one <- function(d, set) {
@@ -228,7 +228,7 @@ coverage_table <- function(scores) {
 }
 
 # E1 (fit window 2024), E2, and for hierarchical Stan fits the model's iROAS over each 2024
-# test's cells (E4 analogue, ruling R67), with the data arm: mixfit::fit_estimates (R/perf.R), the
+# test's cells (E4 analogue), with the data arm: mixfit::fit_estimates (R/perf.R), the
 # tested copy the Monte Carlo uses too, failure-safe for E4.
 
 curve_summary <- function(fit, panel, arm) {
@@ -273,7 +273,7 @@ validation_rows <- function(fit, arm) {
   list(method = fit$method, arm = arm, ppc = v$ppc, loo = v$loo, diag = as.list(fit$diag[1, ]))
 }
 
-# O1's last-click ROAS (carries): A1 on the observed arm, raw release; credited conversions over
+# O1's last-click ROAS: A1 on the observed arm, raw release; credited conversions over
 # all journey conversions (credited and unattributed) times Q4 2024 sales over the channel's Q4
 # 2024 spend. Only the ratios matter to the rule.
 last_click_roas <- function(path, panel) {
@@ -325,8 +325,8 @@ checkin_world <- function(cand) {
   out
 }
 
-# The check-in test analysed as Task 10 did (G4, masked pre-period, observed spend changed),
-# then M6 reweighted and the plan re-optimized (ruling R68).
+# The check-in test analysed as the 2024 tests were (G4, masked pre-period, observed spend changed),
+# then M6 reweighted and the plan re-optimized.
 checkin_analysis <- function(world_dir, cand, tests, sds, fit, panel, current, total, cap, k) {
   pw <- read_panel(world_dir)
   t <- cand
@@ -373,8 +373,8 @@ score_forecast <- function(fc, actual, train) {
   }))
 }
 
-# Base forecasts from each 2024 origin, 13 weeks ahead, with M3 fitted at the origin (ruling
-# R79; model "M3", its reference year's buying repeated); scored on observed national sales.
+# Base forecasts from each 2024 origin, 13 weeks ahead, with M3 fitted at the origin
+# (model "M3", its reference year's buying repeated); scored on observed national sales.
 rolling_origins <- function(panel, m3_fits) {
   nat <- national_sales_by_week(panel)
   do.call(rbind, lapply(m3_fits, function(x) {
@@ -432,7 +432,7 @@ c(
   tar_target(reuse_check, check_reuse(file.path(REPO, "results", "classify", "mapping_embed_reviewed.csv"),
                                       file.path(WORLD, "_oracle", "oracle_channel_mapping.csv"), marts_file)),
 
-  # fits on the careful marts (M5 first: the wall-time re-projection, ruling R69)
+  # fits on the careful marts (M5 first: the wall-time re-projection)
   tar_target(fit_M5, fit_stan_refit(panel, spec_m5(), seed = 1005)),
   tar_target(fit_M6, fit_stan_refit(panel, mmm_spec(hier = TRUE, controls = CONTROLS, roi_prior = priors,
                                                     prior_only = PRIOR_ONLY), seed = 1006)),
@@ -544,7 +544,7 @@ c(
   tar_target(decomp, mmm_decomp(fit_M6, panel)),
   tar_target(decomp_json, write_out(decomp, "mmm", "decomp.json"), format = "file"),
 
-  # budget (plans in plan units, R26; the reference year is 2024 with the test cells restored)
+  # budget (plans in plan units; the reference year is 2024 with the test cells restored)
   tar_target(ref_M5, with_reference(fit_M5, panel, tests)),
   tar_target(ref_M6, with_reference(fit_M6, panel, tests)),
   tar_target(response_draws, mmm_response_draws(ref_M6, n = N_DRAWS_PLAN)),
@@ -612,7 +612,7 @@ c(
     floor = MIN_REACH, note = "spend-based reach: a region's media spend, each channel spread by its 2024 UF pattern (R71)")),
   tar_target(reach_json, write_out(reach, "budget", "reach.json"), format = "file"),
 
-  # value of information (R70) and the check in the world (R68)
+  # value of information and the check in the world
   tar_target(null_sd, null_sds(design_file)),
   tar_target(candidates, evsi_candidates(names(current), yaml_rule(experiments_file, NULL), adjacency = adjacency)),
   tar_target(evsi_table, {

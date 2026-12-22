@@ -1,4 +1,4 @@
-# The browser app's data (spec section 7, Task 15): export_app() writes
+# The browser app's data (spec section 7): export_app() writes
 # app/data.json, with the posterior draws the planner evaluates live (M1, M5
 # and M6), the truth of the marked plans, the geo null-SD grid and a tile grid
 # of the 27 UFs, attribution credit, the M6 sales decomposition, data quality
@@ -6,16 +6,16 @@
 # CSV. app/core.js evaluates the response from the same numbers; app_fixtures()
 # gives tests/js/parity.test.js R's values to check it against.
 #
-# How each model's response reaches the browser (rulings in the Task 15 report):
-# - M5 and M6 (Stan): the fast response of the optimizer (response_kernel, ruling
-#   R69) of 400 draws taken evenly (thin_fit, as optimize_budget). Per shape
+# How each model's response reaches the browser:
+# - M5 and M6 (Stan): the fast response of the optimizer (response_kernel)
+#   of 400 draws taken evenly (thin_fit, as optimize_budget). Per shape
 #   set, each channel's curve offset z0 by UF-week and its slope; per draw, each
 #   channel's UF factors (beta x xbar); for brand queries, the base without
 #   media rebuilt from its factors (alpha by UF, calendar coefficients, control
 #   coefficients and the controls, b and gamma). The parameters are by UF and
 #   each UF carries its region, so the response splits by region (N, NE, CO,
 #   SE, S) and the regions add up to the national response; the prior-only
-#   channel (ruling R73) is national and splits by its reference cost by region.
+#   channel is national and splits by its reference cost by region.
 # - M1 (national log-log, no response function in R before this task): the
 #   reference year's weekly sales at a plan minus at no media, by draw of the
 #   coefficients from their sampling distribution (normal, lm's covariance),
@@ -23,7 +23,7 @@
 #   year's sales.
 # Every model reads a plan as multipliers of its reference year (the last 52
 # weeks of the fit window, 2024, test cells restored): plan / current x k
-# (plan units, ruling R26; k from plan_multipliers).
+# (plan units; k from plan_multipliers).
 
 APP_REGIONS <- c("N", "NE", "CO", "SE", "S")
 
@@ -37,7 +37,7 @@ APP_SAMPLE_PREFIX <- "^(spend|grp)_"
 # Methods the page shows (the spec's decision 7); the rest stay in the repo.
 APP_PAGE_METHODS <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1", "M4", "M5", "M6", paste0("O", 1:5))
 
-# Our own process labels (ruling or task numbers, review names): never in published text.
+# Our own process labels (decision or task numbers, review names): never in published text.
 APP_INTERNAL_LABELS <- "ruling|\\bR\\d{2,3}\\b|Tasks? \\d|Review Focus|carries|ledger|controller"
 
 APP_DIGITS <- 11L                        # significant digits in data.json
@@ -355,7 +355,7 @@ app_sales_share <- function(panel, weeks, regions) {
 
 # ---------------------------------------------------------------- plans and truth
 
-# The plan box of the budget results (ruling R43): current, total, bounds, cap.
+# The plan box of the budget results: current, total, bounds, cap.
 app_plan <- function(current, proposal) {
   cs <- proposal$constraints
   list(current = as.list(current), total = cs$total, max_change = cs$max_change, tv_min = cs$tv_min,
@@ -661,7 +661,7 @@ app_fixtures <- function(x, n_points = 100, totals = c(0.9, 1, 1.1), seed = 15L,
     opt[[length(opt) + 1]] <- list(model = nm, objective = "mean", total = total, current = as.list(current),
                                    lower = as.list(lower), upper = as.list(upper), plan = as.list(plan), value = value)
   }
-  # O4, M6's plan for the 20th percentile at the current total (ruling R72), as Task 13 wrote it
+  # O4, M6's plan for the 20th percentile at the current total, as the budget results hold it
   if (!is.null(budget)) {
     o4 <- budget$metrics$optimizer$O4
     p4 <- budget$plans$plans

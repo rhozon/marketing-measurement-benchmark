@@ -77,7 +77,7 @@ national_sales <- function(fit) {
 #' Posterior predictive draws of national weekly sales over the fit window
 #' (n_draws x weeks, R$): the base and media terms of each draw plus its
 #' Student-t noise, summed over UFs. In sample, so a prior-only channel
-#' (ruling R73) adds nothing: its sales over the fit window are in the base.
+#' adds nothing: its sales over the fit window are in the base.
 predictive_draws <- function(fit, n_draws = 400, seed = 1) {
   fit <- thin_fit(fit, n_draws)
   meta <- fit$meta
@@ -97,8 +97,8 @@ predictive_draws <- function(fit, n_draws = 400, seed = 1) {
 
 # ---------------------------------------------------------------- SBC
 
-#' The small spec of the SBC check (ruling R7): national, two channels,
-#' `n_weeks` weeks, fixed shapes (ruling R19), UF size 1, one Fourier pair,
+#' The small spec of the SBC check: national, two channels,
+#' `n_weeks` weeks, fixed shapes, UF size 1, one Fourier pair,
 #' no events, controls or experiments. Spend is fixed data (seeded); every
 #' other quantity comes from the program's priors.
 sbc_spec <- function(n_weeks = 104L, seed = 7, max_lag = 8L) {

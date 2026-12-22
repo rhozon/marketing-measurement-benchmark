@@ -5,8 +5,8 @@
 #' sales from re-optimizing the plan after seeing the test's result.
 #'
 #' `candidates`: list of tests (test_id, channel, ufs, start, end, scale,
-#' applied), whose outcome in the model is mmm_cell_iroas on `panel` (ruling
-#' R70: a switch-off on the same UFs and calendar weeks of the fit window's
+#' applied), whose outcome in the model is mmm_cell_iroas on `panel` (a
+#' switch-off on the same UFs and calendar weeks of the fit window's
 #' last year). `null_sd`: the design's null SD of the test's iROAS, by
 #' channel. With `n_draws` draws taken evenly (theta_d, the model's cell
 #' iROAS, by draw) and the plan m* that maximises the posterior mean:
@@ -22,7 +22,7 @@
 #' theta_sd, ess_mean, ess_min, share_moved, n_outcomes, value_star, note) in R$
 #' of incremental sales; a test whose cells hold less than MIN_SPEND of the
 #' channel is NA with the note "spend too small" (mmm_cell_iroas). For a
-#' prior-only channel (ruling R73) theta is its prior iROAS draw (its
+#' prior-only channel theta is its prior iROAS draw (its
 #' response is linear), and the re-optimized plan moves its budget through
 #' the linear term of the response.
 evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, total, max_change = 0.30,
@@ -71,7 +71,7 @@ evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, tot
   do.call(rbind, rows)
 }
 
-#' The update of a check-in test (ruling R68): the fit's draws (`n_draws`
+#' The update of a check-in test: the fit's draws (`n_draws`
 #' taken evenly, as evsi takes them) reweighted by the normal likelihood of the
 #' observed iROAS `y` with SD `sd`, the test's outcome in the model being
 #' mmm_cell_iroas on `test` (its analogue cells, as in evsi); the effective
@@ -82,7 +82,7 @@ evsi <- function(fit, candidates, null_sd, n_outcomes = 200, panel, current, tot
 #' reweighted mean and SD of the model's cell iROAS, and gain_model, the
 #' weighted posterior mean at the new plan minus at plan_star (R$). Cells
 #' holding less than MIN_SPEND of the channel are an error ("spend too
-#' small"); a prior-only channel (ruling R73) is updated through its prior
+#' small"); a prior-only channel is updated through its prior
 #' draws.
 checkin_update <- function(fit, test, y, sd, panel, current, total, max_change = 0.30, tv_min = 0, cap = NULL,
                            k = NULL, min_reach = NULL, n_draws = 400, ess_flag = 50) {
@@ -117,7 +117,7 @@ plan_current <- function(fit, current) {
 }
 
 #' Normalised weights of draws whose outcome is `theta`, given a result `y`
-#' with normal error of SD `sd` (the update EVSI assumes; ruling R68).
+#' with normal error of SD `sd` (the update EVSI assumes).
 reweight <- function(theta, y, sd) {
   lw <- stats::dnorm(y, theta, sd, log = TRUE)
   w <- exp(lw - max(lw))
@@ -137,7 +137,7 @@ reweighted_fit <- function(fit, weights, n = length(weights), seed = 1) {
   fit
 }
 
-#' Candidate tests of ruling R70: one switch-off per channel, `n_treat` UFs
+#' Candidate check-in tests: one switch-off per channel, `n_treat` UFs
 #' for `weeks` weeks from `start` (2025-01-06), drawn under the design rule
 #' (`rule`, as geo_rule returns it; geo_draw from the stream
 #' evsi_<channel> of `seed`), the UFs whose shocks overlap the test left out

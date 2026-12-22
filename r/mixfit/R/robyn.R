@@ -1,7 +1,7 @@
 # M2: ridge regression with geometric adstock, Hill saturation and a
 # hyperparameter search, by Robyn (its search runs Python's nevergrad through
 # reticulate). National weekly data; affiliate enters by its spend, like M1
-# (the naive version, ruling R72).
+# (the naive version).
 
 #' Fit M2 on the panel summed over UFs, weeks up to `fit_end`. Robyn's
 #' hyperparameter bounds: alphas [0.5, 3], gammas [0.3, 1], thetas [0, 0.8]
@@ -10,8 +10,8 @@
 #' models; the first Pareto front on (nrmse, decomp.rssd) is kept, and the
 #' front model nearest the origin of the two criteria, each scaled to [0, 1]
 #' over the front, is the selected one. `python`: the virtual environment with
-#' nevergrad. `seed` seeds Robyn's R side and, through numpy, nevergrad
-#' (ruling R76): Robyn passes it to numpy only as an integer, so it is made
+#' nevergrad. `seed` seeds Robyn's R side and, through numpy, nevergrad:
+#' Robyn passes it to numpy only as an integer, so it is made
 #' one here, and reticulate::py_set_seed seeds Python's own generators too.
 #' Returns an `mmm_fit` of type "robyn": each front model's
 #' hyperparameters and coefficients, the data, and a check that the

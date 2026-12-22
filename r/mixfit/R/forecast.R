@@ -34,16 +34,16 @@ forecast_base <- function(panel, h = 52, fit_end = FIT_END, fit = NULL, plan = N
 #' each channel keeps the weekly and UF pattern of the reference year scaled to
 #' its plan), from the posterior predictive of a Stan MMM with `n_draws` draws:
 #' the base with the trend extended, the calendar and promotion of the panel's
-#' weeks, controls held at last year's values (pmc_demand, ruling R71) and
-#' brand queries from their own equation (ruling R21) with its noise, plus the
-#' media terms, plus Student-t noise. A prior-only channel (ruling R73) adds
+#' weeks, controls held at last year's values (pmc_demand) and
+#' brand queries from their own equation with its noise, plus the
+#' media terms, plus Student-t noise. A prior-only channel adds
 #' its change against the reference year, never a level: (plan / reference
 #' cost - 1) x its reference year's cost in each UF and week x its iROAS draw
 #' (zero at its reference; a channel missing from `plan` stays at it). The
-#' predictive SD is never below the likelihood's noise scale (ruling R75
+#' predictive SD is never below the likelihood's noise scale (a
 #' guard). model "mmm".
 forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
-  if (inherits(fit, "mmm_failed")) {              # Task 12 carries 2: NA weeks after its fit window
+  if (inherits(fit, "mmm_failed")) {              # a failed fit: NA weeks after its fit window
     out <- tibble::tibble(week = as.Date(fit$fit_end) + 7 * seq_len(h), model = "mmm", mean = NA_real_,
                           lo80 = NA_real_, hi80 = NA_real_, lo95 = NA_real_, hi95 = NA_real_)
     attr(out, "note") <- paste("fit failed:", fit$error)
@@ -137,7 +137,7 @@ mase <- function(actual, forecast, train, m = 52) {
 interval_coverage <- function(actual, lo, hi) mean(actual >= lo & actual <= hi)
 
 #' Scores of forecasts under plans (F2) against E7, the expected weekly sales
-#' of each plan in the world: by plan, weekly MASE against E7 (ruling R80;
+#' of each plan in the world: by plan, weekly MASE against E7 (where
 #' the scale is the seasonal naive error of `train`, lag m), MAPE, the share
 #' of E7's weeks inside the 80% and 95% intervals, and the year's totals.
 #' `f2`: forecasts (plan, week, mean, lo80, hi80, lo95, hi95) with column e7.

@@ -16,7 +16,7 @@
 # scale and, optionally, exclude_donors (UFs that are neither treated nor
 # donors, such as RS in a test overlapping the 2024 floods) and pre_mask.
 # mask (default test$pre_mask, none when absent): week Mondays left out of
-# the pre-test weeks for every unit (ruling R65: earlier tests and their
+# the pre-test weeks for every unit (earlier tests and their
 # washout); test weeks are never masked. The series, the scales and every
 # estimator's pre-test fit use the kept weeks only, renumbered 1, 2, ...;
 # all_wide and masked keep the whole timeline for CausalImpact.
@@ -50,7 +50,7 @@ geo_series <- function(panel, test, mask = test$pre_mask) {
        weeks = weeks, all_wide = all_wide, masked = masked)
 }
 
-#' Weeks to mask in the pre-test weeks of test `test_id` (ruling R65): every
+#' Weeks to mask in the pre-test weeks of test `test_id`: every
 #' week of each earlier test (one that starts before it) and `washout` weeks
 #' after its last week. `tests`: list of tests with test_id, start and end.
 geo_pre_mask <- function(tests, test_id, washout = 4) {
@@ -192,7 +192,7 @@ invert_pvalue <- function(pval, est, step, alpha, tol, max_steps = Inf) {
 }
 
 # invert_pvalue, or c(NA, NA) with a note where the bounds cannot be found, so
-# that one Monte Carlo rep neither hangs nor stops (Task 12 carries 1): an
+# that one Monte Carlo rep neither hangs nor stops: an
 # estimate that is not finite, a step that is not a positive number (pre-test
 # residuals with no spread: stepping by 0 never ends), an estimate the test
 # rejects itself (`check_estimate`) or a bound not reached in `max_steps`
@@ -222,7 +222,7 @@ conformal_constant_effect <- function(fit, est, alpha = 0.05, tol = 1e-4) {
     augsynth:::compute_permute_pval(joint, fit, h0, n_post, "block", 1, 1000, NULL)
   }
   step <- stats::sd(stats::predict(fit, att = TRUE)[seq_len(t0)])
-  # no check of the estimate itself, as in Task 10's G4 runs: only the NA guards
+  # no check of the estimate itself, as in the world-v1 G4 runs: only the NA guards
   conformal_interval(pval, est, step, alpha, tol, check_estimate = FALSE)
 }
 
@@ -337,7 +337,7 @@ geo_causalimpact <- function(panel, test, niter = 1000) {
 }
 
 # CausalImpact runs on the whole timeline, its local level needing every
-# week: the treated series is NA in the masked weeks (ruling R65), the donor
+# week: the treated series is NA in the masked weeks, the donor
 # covariates are complete. The gap is returned for the kept weeks.
 ci_fit <- function(g, niter = 1000) {
   m <- g$all_wide
@@ -434,7 +434,7 @@ sc_simplex <- function(y, X) {
 }
 
 #' The test with its buffer opened: the buffer UFs join the controls. UFs
-#' out of both arms for other reasons (shock exclusions, ruling R35) stay out.
+#' out of both arms for other reasons (shock exclusions) stay out.
 geo_unbuffered <- function(test) {
   buffer <- unlist(test$buffer)
   test$exclude_donors <- setdiff(unlist(test$exclude_donors), buffer)
@@ -443,13 +443,13 @@ geo_unbuffered <- function(test) {
   test
 }
 
-#' Spend the test changed, from observed spend only (ruling R64): |1 - scale|
+#' Spend the test changed, from observed spend only: |1 - scale|
 #' x the channel's spend the test cells would have had. A test that keeps
 #' some spend (scale > 0) shows it: observed test-cell spend / scale. A
 #' switch-off (scale 0) shows none, so it is the treated cells' pre-test
 #' spend times the controls' test-week over pre-test spend. Pre-test weeks
-#' are those before the test less test$pre_mask, as in the estimate (ruling
-#' R65). `spend`: uf, week and spend_channel (the test's channel), as in
+#' are those before the test less test$pre_mask, as in the estimate.
+#' `spend`: uf, week and spend_channel (the test's channel), as in
 #' marts.experiments; test: ufs, controls, start, end, scale, pre_mask.
 geo_spend_changed <- function(spend, test) {
   week <- as.Date(spend$week)
@@ -467,7 +467,7 @@ geo_spend_changed <- function(spend, test) {
   total(ufs, in_pre) * total(controls, in_test) / base
 }
 
-#' iROAS of geo estimates (ruling R36): lift, lo and hi over the spend the
+#' iROAS of geo estimates: lift, lo and hi over the spend the
 #' test changed (geo_spend_changed). Spend changed below R$ 1,000 or unknown
 #' (NA) gives NA and the note "spend too small", never Inf.
 geo_with_iroas <- function(est, spend_changed) {
@@ -483,15 +483,15 @@ geo_with_iroas <- function(est, spend_changed) {
 
 # ---------------------------------------------------------------- test design
 #
-# Design of the geo tests on the pre-period of a world with no test running
-# (ruling R5): every function here refuses a panel with a week from
+# Design of the geo tests on the pre-period of a world with no test running:
+# every function here refuses a panel with a week from
 # 2024-01-01 on. Treated UFs come from a seeded stratified draw under a
-# written rule (ruling R30), never by hand and never by search over sets:
+# written rule, never by hand and never by search over sets:
 # - strata: the k-means groups of geo_groups;
 # - pool: every UF except `exclude`, the fixed `buffer` and the UFs whose share
 #   of pre-period sales is above `max_share` (those stay controls);
 # - geo_design adds to `exclude` the UFs of SHOCKS when the test overlaps or
-#   follows their shock (ruling R35: RS for tests from May 2024 on);
+#   follows their shock (RS for tests from May 2024 on);
 # - allocation of n_treat to strata, by the pool UFs each stratum holds: one per
 #   stratum when n_treat >= k, then one at a time to the stratum furthest below
 #   its proportional share (ties: the larger stratum, then the lower group);
@@ -510,14 +510,14 @@ PRE_END <- as.Date("2024-01-01")
 MIN_SPEND <- 1000   # R$; less spend changed in a cell gives no iROAS (Global Constraints)
 
 # UFs out of both arms of any test whose window overlaps or follows a local
-# shock (ruling R35): the RS floods of May to August 2024 bring flood-period
+# shock: the RS floods of May to August 2024 bring flood-period
 # demand and a local spend push into a later test's pre-period, which no
 # 2023 placebo can show.
 SHOCKS <- data.frame(uf = "RS", from = as.Date("2024-05-01"), to = as.Date("2024-08-31"),
                      why = "floods of May to August 2024 (ruling R35)")
 
-#' UFs a test from `start` for `weeks` weeks must leave out of both arms
-#' (ruling R35): those whose shock starts on or before the test's last day.
+#' UFs a test from `start` for `weeks` weeks must leave out of both arms:
+#' those whose shock starts on or before the test's last day.
 shock_exclusions <- function(start, weeks, shocks = SHOCKS) {
   last_day <- as.Date(start) + 7 * weeks - 1
   sort(unique(as.character(shocks$uf[shocks$from <= last_day])))
@@ -707,7 +707,7 @@ week_monday <- function(d) {
   d - (as.integer(format(d, "%u")) - 1L)
 }
 
-#' Placebo window of a test (ruling R32): the test's weeks a year earlier
+#' Placebo window of a test: the test's weeks a year earlier
 #' (start - 364 days), moved by whole weeks so that its last week is as many
 #' weeks before the next calendar event as the test's last week is. The next
 #' event is the first one after the test's last week that recurs in the
@@ -749,7 +749,7 @@ placebo_window <- function(start, weeks, events = NULL) {
 #' (sign as geo_series gives it for `scale`) over the channel's spend the test
 #' would change in its cells, |1 - scale| x spend. A cell changing less than
 #' R$ 1,000 gives NA (spend too small). One set of placebo fits serves every
-#' channel (ruling R31).
+#' channel.
 placebo_iroas <- function(placebos, channel, scale = 0) {
   col <- paste0("spend_", channel)
   if (!col %in% names(placebos)) stop("the panel has no spend of channel ", channel)
@@ -784,7 +784,7 @@ geo_mde <- function(null_sd, power = 0.80, alpha = 0.10) {
 }
 
 #' Probability that the two-sided 1 - alpha interval of a normal estimate
-#' with SD `null_sd` around `truth` leaves out `value` (ruling R33: can the
+#' with SD `null_sd` around `truth` leaves out `value` (can the
 #' test tell the truth from a naive iROAS?).
 geo_prob_excludes <- function(null_sd, value, truth = 0, alpha = 0.10) {
   h <- stats::qnorm(1 - alpha / 2) * null_sd
@@ -798,10 +798,10 @@ geo_prob_excludes <- function(null_sd, value, truth = 0, alpha = 0.10) {
 #' Design of one geo test: the treated UFs drawn under the rule from stream
 #' `stream`, its controls and buffer, and the null SD, MDE and power of the
 #' rule from placebos in the same weeks a year earlier, placed by
-#' placebo_window on the calendar `events` (ruling R32), which the pre-period
+#' placebo_window on the calendar `events`, which the pre-period
 #' holds. `exclude`, `buffer` and `adjacency` build the default rule; pass
 #' `rule` for other settings. UFs of SHOCKS join the exclusions when the
-#' test overlaps or follows their shock (ruling R35). A tv design must have
+#' test overlaps or follows their shock. A tv design must have
 #' the adjacency (tv spills over). Returns treat, control, buffer, the window
 #' and the placebo window,
 #' null_sd and null_mean (iROAS units), null_sd_rel (gap over cell sales),

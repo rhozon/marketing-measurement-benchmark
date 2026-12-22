@@ -1,24 +1,24 @@
-# Real data (Task 14, spec 6.6): the public Criteo attribution dataset (Diemert, Meynet, Galland and
+# Real data (spec 6.6): the public Criteo attribution dataset (Diemert, Meynet, Galland and
 # Lefortier 2017), read with duckdb where it lies ($MIX_DATA/criteo) and never copied into the repo
 # (CC BY-NC-SA 4.0: only aggregates leave). One display network, so it serves three checks and no
 # cross-channel attribution; r/criteo.R runs them outside the targets pipeline, like r/mc.R.
-# - Propensity (ruling R102): P(conversion | click), on clicked rows, since no unclicked impression
+# - Propensity: P(conversion | click), on clicked rows, since no unclicked impression
 #   converts. Ridge logistic (glmnet) on hashed categories, the time since the last click with a
 #   missing flag and the cost, each of the last two kept only if the leak check clears it. Campaigns
 #   split 60/20/20 into fit, recalibration and test parts; the penalty is chosen with campaign folds.
-# - Credit within display (R103): last click against 40/20/40 by click position and click age, on
+# - Credit within display: last click against 40/20/40 by click position and click age, on
 #   complete journeys only. A journey is the pair (conversion_id, uid).
-# - Privacy (R104): at least k converting users per campaign, then Laplace noise on its conversions
+# - Privacy: at least k converting users per campaign, then Laplace noise on its conversions
 #   (k_anon and dp_counts of R/privacy.R), and how counts and ranks move.
-# Counts come from the file, not from its README (R101). All names here start with criteo_ so that
-# nothing in the tracked pipeline can resolve to them (R105).
+# Counts come from the file, not from its README. All names here start with criteo_ so that
+# nothing in the tracked pipeline can resolve to them.
 
 CRITEO_COLUMNS <- c("timestamp", "uid", "campaign", "conversion", "conversion_timestamp", "conversion_id",
                     "attribution", "click", "click_pos", "click_nb", "cost", "cpo", "time_since_last_click",
                     paste0("cat", 1:9))
 CRITEO_FEATURES <- c(paste0("cat", 1:9), "time_since_last_click", "cost")
 # set only with an outcome (click_pos, click_nb, conversion_timestamp, conversion_id, attribution,
-# cpo) or identifiers of the split and of people (campaign, uid): never features (R102)
+# cpo) or identifiers of the split and of people (campaign, uid): never features
 CRITEO_BARRED <- c("click_pos", "click_nb", "conversion_timestamp", "conversion_id", "attribution", "cpo",
                    "campaign", "uid")
 CRITEO_AGE_BINS <- c("under 1 hour", "1 to 24 hours", "1 to 7 days", "over 7 days")
@@ -51,7 +51,7 @@ criteo_connect <- function(path, memory_limit = "4GB", threads = 4L, table = "cr
   missing <- setdiff(CRITEO_COLUMNS, header)
   if (length(missing)) {
     stop("the Criteo file lacks the documented column(s) ", paste(missing, collapse = ", "),
-         ": rule on it in the ledger and drop the analysis that needs it")
+         ": record the gap and drop the analysis that needs it")
   }
   types <- ifelse(CRITEO_COLUMNS %in% c("cost", "cpo"), "DOUBLE", "BIGINT")
   DBI::dbExecute(con, sprintf("CREATE VIEW %s AS SELECT %s FROM %s, types = {%s})", table,
@@ -61,7 +61,7 @@ criteo_connect <- function(path, memory_limit = "4GB", threads = 4L, table = "cr
   con
 }
 
-#' Counts read from the file (ruling R101): rows (impressions), campaigns, users, clicks, rows with
+#' Counts read from the file: rows (impressions), campaigns, users, clicks, rows with
 #' a conversion, distinct conversion ids, journeys (conversion_id, uid), conversion ids under more
 #' than one user, conversion ids attributed to this network, conversions on unclicked rows, and the
 #' days spanned by impressions (first to last) and by conversions (from the first impression).
@@ -82,7 +82,7 @@ criteo_counts <- function(con, table = "criteo") {
   lapply(c(as.list(a), as.list(j)), as.numeric)
 }
 
-#' Credit within display on complete journeys (ruling R103).
+#' Credit within display on complete journeys.
 #'
 #' A journey is the pair (conversion_id, uid): conversion ids repeat across users. It is complete
 #' when its rows number click_nb, carry one click_nb and hold the positions 0 to click_nb - 1 once
@@ -168,7 +168,7 @@ criteo_draw_summary <- function(x) {
   c(mean(x), stats::quantile(x, c(0.05, 0.95), names = FALSE))
 }
 
-#' Release campaign conversions from a clean room and measure what moves (ruling R104).
+#' Release campaign conversions from a clean room and measure what moves.
 #'
 #' `agg` has one row per campaign: `campaign`, `n` (converting users) and `conversions`. Campaigns
 #' with fewer than `k` converting users are suppressed ([k_anon()]: k counts people); the others get
@@ -207,7 +207,7 @@ criteo_privacy_table <- function(agg, k = 50, eps = c(Inf, 1, 0.1), n_draws = 20
   do.call(rbind, rows)
 }
 
-#' The clean-room check of ruling R104 on the file: [criteo_privacy_table()] over
+#' The clean-room check on the file: [criteo_privacy_table()] over
 #' [criteo_campaign_conversions()]. Attribute `conversions_per_user`: the most and the mean, over
 #' campaigns with a conversion, of conversions per converting user (one user's several conversions
 #' move a count by more than 1, so they would need a smaller epsilon per count), plus the journeys
@@ -262,7 +262,7 @@ criteo_hash <- function(values, feature, bits = 18) {
 criteo_design <- function(clicks, features = CRITEO_FEATURES, bits = 18) {
   barred <- intersect(features, CRITEO_BARRED)
   if (length(barred)) {
-    stop(paste(barred, collapse = ", "), ": outcome or identifier field, never a feature of the propensity model (ruling R102)")
+    stop(paste(barred, collapse = ", "), ": outcome or identifier field, never a feature of the propensity model")
   }
   other <- setdiff(features, CRITEO_FEATURES)
   if (length(other)) stop("not a feature of the propensity model: ", paste(other, collapse = ", "))
@@ -396,7 +396,7 @@ criteo_auc_alone <- function(x, y, missing = rep(FALSE, length(x)), bins = 20) {
   criteo_auc(unname(rate[as.character(b)]), y)
 }
 
-#' Leak check of the two non-categorical features before they enter the model (ruling R102).
+#' Leak check of the two non-categorical features before they enter the model.
 #'
 #' On clicked rows: `auc_alone`, how well the field alone ranks clicks ([criteo_auc_alone()]); the
 #' share of -1 (missing) among converting and other clicks. For the time since the last click, on
@@ -502,7 +502,7 @@ criteo_cv_ridge <- function(x, y, foldid, nlambda = 30) {
        fold_size = size)
 }
 
-#' Calibrated conversion propensity on real clicks (ruling R102).
+#' Calibrated conversion propensity on real clicks.
 #'
 #' P(conversion | click) by ridge logistic regression (glmnet, alpha 0) on [criteo_design()] over
 #' the features the leak check keeps. Campaigns are split by [criteo_split()] (seed); the penalty is

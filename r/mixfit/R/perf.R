@@ -1,4 +1,4 @@
-# Monte Carlo performance (Task 12, spec section 5, ADEMP).
+# Monte Carlo performance (spec section 5, ADEMP).
 #
 # perf() scores each method over the reps of a scenario after Morris, White and
 # Crowther (2019, Statistics in Medicine 38(11): 2074-2102): bias, RMSE,
@@ -6,16 +6,16 @@
 # bias and coverage, and the reps that gave a usable estimate (n_ok) or not
 # (n_failed). Each rep is scored against its own truth (truth by intervention
 # with common random numbers on that rep's seed), joined by key: a duplicate or
-# missing truth key is an error, never a silent first match (carries 3).
+# missing truth key is an error, never a silent first match.
 #
-# Failed fits (Review Focus 3) are kept: a rep whose fit failed, or whose fit
-# ran but broke the Task 12 rule in any of its stacked fits (ruling R19,
-# fit_failed), stays in the table with its diagnostics (fit_diagnostics, Pareto
-# k counts included, carries 9) and is counted in n_failed, never in bias or
+# Failed fits are kept: a rep whose fit failed, or whose fit ran but broke the
+# convergence rule in any of its stacked fits (fit_failed), stays in the table
+# with its diagnostics (fit_diagnostics, Pareto k counts included) and is
+# counted in n_failed, never in bias or
 # coverage.
 #
 # The rest moved here from r/_targets.R so the Monte Carlo and the world-v1
-# pipeline share one tested copy (carries 3): load_tests, fit_estimates,
+# pipeline share one tested copy: load_tests, fit_estimates,
 # score_estimates, geo_priors.
 
 #' Monte Carlo performance of each method, estimand and channel.
@@ -33,8 +33,8 @@
 #' sqrt(mean error^2), mcse_bias = sd(error) / sqrt(n_ok); over the ok reps
 #' with a finite interval: coverage = share with lo <= truth <= hi, width =
 #' mean(hi - lo), mcse_coverage = sqrt(coverage (1 - coverage) / n). Metrics
-#' without reps are NA, and so are both MCSEs on fewer than 2 reps (ruling R93:
-#' one rep's coverage is 0 or 1, and its formula MCSE of 0 would mean nothing). Returns tibble(method, estimand, channel, bias, rmse,
+#' without reps are NA, and so are both MCSEs on fewer than 2 reps
+#' (one rep's coverage is 0 or 1, and its formula MCSE of 0 would mean nothing). Returns tibble(method, estimand, channel, bias, rmse,
 #' coverage, width, mcse_bias, mcse_coverage, n_ok, n_failed), one row per
 #' method, estimand and channel in order of first appearance.
 perf <- function(est, truth, by = c("rep", "estimand", "channel")) {
@@ -108,8 +108,8 @@ match_truth <- function(est, truth, by) {
 
 #' TRUE when a fit counts as failed in the Monte Carlo: an `mmm_failed` fit
 #' (error or time limit), or a Stan fit any of whose stacked fits breaks the
-#' Task 12 rule (task12_failed: divergences above 1% of draws, rhat above
-#' 1.01 or bulk ESS below 400; ruling R19). Fits that are not Stan (M1, M2)
+#' convergence rule (task12_failed: divergences above 1% of draws, rhat above
+#' 1.01 or bulk ESS below 400). Fits that are not Stan (M1, M2)
 #' have no such rule.
 fit_failed <- function(fit) {
   if (inherits(fit, "mmm_failed")) return(TRUE)
@@ -121,7 +121,7 @@ fit_failed <- function(fit) {
 
 #' Diagnostics of a fit for the rep record, one row per stacked fit: set,
 #' label, weight, rhat_max, ess_bulk_min, n_divergent, n_draws,
-#' n_max_treedepth, pareto_k_over_0.7 (LOO Pareto k above 0.7, carries 9),
+#' n_max_treedepth, pareto_k_over_0.7 (LOO Pareto k above 0.7),
 #' seconds, failed and error. A failed fit is one row with its error.
 fit_diagnostics <- function(fit) {
   cols <- c("set", "label", "weight", "rhat_max", "ess_bulk_min", "n_divergent", "n_draws", "n_max_treedepth",
@@ -141,7 +141,7 @@ fit_diagnostics <- function(fit) {
 }
 
 #' Which part of the failure rule each stacked fit breaks, and by how much
-#' (ruling R85, for the flagged table): rhat_over = rhat_max - 1.01, ess_under
+#' (for the flagged table): rhat_over = rhat_max - 1.01, ess_under
 #' = 400 - ess_bulk_min, divergent_over = n_divergent / n_draws - 0.01, each
 #' positive when that part is broken (task12_failed). criterion names the broken
 #' parts ("rhat", "bulk ESS", "divergences"), "error: <message>" for a fit that
@@ -161,7 +161,7 @@ fail_criteria <- function(diag) {
                  divergent_over = divergent_over)
 }
 
-#' Attribution credit as shares of each rep's and method's total (ruling R56:
+#' Attribution credit as shares of each rep's and method's total (shares
 #' scored against E5's shares of incremental purchases), estimand "E5_share".
 #' Rows are grouped by every column but the estimate fields; NA credit counts
 #' as 0, as in attr_score; a total of 0 gives NA shares. lo and hi are NA: a
@@ -187,7 +187,7 @@ credit_shares <- function(est) {
 
 #' The geo tests of a design yaml (configs/experiments.yaml or a Monte Carlo
 #' rep's design.yaml), named by test_id, each with its pre-test mask
-#' (geo_pre_mask, `washout` weeks, ruling R65) and applied = TRUE.
+#' (geo_pre_mask, `washout` weeks) and applied = TRUE.
 load_tests <- function(path, washout = 4) {
   tests <- yaml::read_yaml(path)$tests
   names(tests) <- vapply(tests, `[[`, "", "test_id")
@@ -201,11 +201,11 @@ load_tests <- function(path, washout = 4) {
 
 #' Estimates of one MMM fit in the estimate schema with its data `arm`: E1
 #' over `window`, E2, and for hierarchical fits the model's iROAS over each
-#' test's cells (E4 analogue, ruling R67: lift between the test's arms over
+#' test's cells (E4 analogue: lift between the test's arms over
 #' the observed spend changed). Cells under MIN_SPEND are NA with the note
 #' "spend too small". A failed fit gives NA rows for every estimand with the
 #' note "fit failed: ...", E4 included when its spec was hierarchical, so a
-#' failed rep is counted, never dropped (Review Focus 3).
+#' failed rep is counted, never dropped.
 fit_estimates <- function(fit, panel, arm, tests, window = c("2024-01-01", "2024-12-30")) {
   rows <- list(mmm_iroas(fit, panel, window), mmm_mroas(fit, panel))
   na_e4 <- function(t, note) {
@@ -236,7 +236,7 @@ fit_estimates <- function(fit, panel, arm, tests, window = c("2024-01-01", "2024
 #' Scores of the world-v1 estimates against the truth tables (`truth`: list
 #' E1 to E7 of truth records): E1 at both horizons (short13, total), E2, E4
 #' (iROAS by test_id) and E3 from the response curves (multipliers above 0).
-#' Truth rows are found by key; a duplicate truth key is an error (carries 3).
+#' Truth rows are found by key; a duplicate truth key is an error.
 #' An estimate whose key the truth lacks gets truth NA.
 score_estimates <- function(est, curves, truth) {
   t1 <- truth$E1[truth$E1$quantity == "iroas", c("channel", "horizon", "value")]
@@ -269,7 +269,7 @@ score_estimates <- function(est, curves, truth) {
   do.call(rbind, rows)
 }
 
-#' M6's experiment priors (Task 11 carries, rulings R64, R65, R67) from geo
+#' M6's experiment priors (as the world-v1 pipeline builds them) from geo
 #' estimates `est` (rows of every method and setting, as results/geo
 #' estimates.json or a Monte Carlo rep's G4 rows): G4 masked (a test with no
 #' earlier test: "none"), with the design's buffer ("with", or "none"); mean =
@@ -296,7 +296,7 @@ geo_priors <- function(est, tests, spend) {
 }
 
 #' Metadata of one scenario's Monte Carlo results file, built from what was
-#' scored (ruling R93). `est`: the scored estimate rows (columns rep and
+#' scored. `est`: the scored estimate rows (columns rep and
 #' method); `fast`, `bayes` and `geo`: the method sets; `bayes_planned`: the
 #' scenario is one of the spec's Bayesian scenarios (a, b, e and f); `no_geo`:
 #' the note of a scenario without geo tests, NULL otherwise. Returns
@@ -308,19 +308,20 @@ mc_meta <- function(est, fast, bayes, bayes_planned, no_geo = NULL, geo = c("G1"
   notes <- c(
     no_geo,
     if (bayes_planned && !length(m_bayes)) {
-      "no Bayesian rep ran on this scenario: the 12 h clock ran out first (ruling R84)"
+      "no Bayesian rep ran on this scenario: the 12 h clock ran out first"
     },
     if (!bayes_planned) "no Bayesian MMM on this scenario: the spec's time rule runs it on scenarios a, b, e and f only",
     if (any(geo %in% scored)) {
-      paste("E4_iroas of the geo methods divides the lift by the observed spend changed (R64); the truth divides",
-            "the true lift by the true spend changed, so T3's switch-off carries the 18 to 22% gap of Task 10's carries")
+      paste("E4_iroas of the geo methods divides the lift by the observed spend changed; the truth divides",
+            "the true lift by the true spend changed, so T3's switch-off shows the 18 to 22% gap between observed and",
+            "true spend changed found by the geo analysis")
     })
   list(methods = list(fast = intersect(fast, scored), bayes = m_bayes),
        bayes_reps = length(unique(est$rep[est$method %in% bayes])), notes = notes)
 }
 
 #' Puts a label in column `note` of the rows of `p` whose method is named in
-#' `labels` (list method = text); other rows get NA (ruling R93: M4's
+#' `labels` (list method = text); other rows get NA (M4's
 #' "indicative" label sits on its own rows).
 mc_label <- function(p, labels) {
   p$note <- NA_character_
