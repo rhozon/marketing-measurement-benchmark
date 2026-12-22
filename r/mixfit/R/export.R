@@ -446,6 +446,9 @@ app_geo <- function(design, scores, regions, methods = c("G1", "G3", "G4")) {
          treat = I(t$treat), buffer = I(t$buffer), null_sd_iroas = t$null_sd_iroas, mde_iroas = t$mde_iroas,
          expected_iroas = t$expected$iroas, power_at_expected = t$power_at_expected)
   })
+  # The page's TV note compares T3's design with the grid cell of its size. They differ in two ways:
+  # T3 has a buffer and its placebo SD comes from its own estimator (t3$method); the grid has no buffer
+  # and uses another (null_grid$method). Both are exported so the note can name them.
   t3 <- design$tests$T3
   cell <- cells$n_treat == t3$n_treat & cells$weeks == t3$weeks
   main <- list(T1 = c("none", "none"), T2 = c("masked", "none"), T3 = c("masked", "with"))
@@ -462,7 +465,8 @@ app_geo <- function(design, scores, regions, methods = c("G1", "G3", "G4")) {
        n_sim = design$null_grid$n_sim, grid = grid, tests = unname(tests),
        tv_optimistic = list(grid_sd = cells$null_sd_iroas_tv[cell], design_sd = t3$null_sd_iroas,
                             ratio = t3$null_sd_iroas / cells$null_sd_iroas_tv[cell],
-                            ratio_rel = t3$null_sd_rel / cells$null_sd_rel[cell]),
+                            ratio_rel = t3$null_sd_rel / cells$null_sd_rel[cell],
+                            design_method = t3$method, grid_method = design$null_grid$method),
        groups = data.frame(uf = g$uf, group = g$group, share = g$share, in_pool = g$in_pool),
        estimates = est, truth = scores$truth[, c("test_id", "lift_sales", "iroas")])
 }

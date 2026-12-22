@@ -143,3 +143,40 @@ test('no internal labels in the published app text', () => {
     assert.deepEqual(hits, [], f + ' holds internal labels');
   }
 });
+
+// The planner and geo notes say what the code does: the browser optimizer is projected gradient ascent
+// from one start (R's also starts from tilts), the plan box is the docs' "team's 2025 plan", and the TV
+// note names the two estimators it compares, which come from the geo design.
+function texts(key) {
+  const src = fs.readFileSync(path.join(ROOT, 'app', 'sim.js'), 'utf8');
+  const rx = new RegExp(key + ": '((?:[^'\\\\\\n]|\\\\.)*)'", 'g');
+  return [...src.matchAll(rx)].map((m) => m[1].replace(/\\(.)/g, '$1'));   // unescaped, as the page shows it
+}
+
+test('planner note: what the browser optimizer is and the plan box of the docs', () => {
+  const [pt, en] = texts('sayPlan');
+  assert.ok(pt && en, 'sayPlan not found in both languages');
+  assert.doesNotMatch(en, /R optimizer's search/);
+  assert.doesNotMatch(pt, /busca do otimizador em R/);
+  assert.match(en, /gradient ascent/);
+  assert.match(pt, /subida de gradiente/);
+  assert.match(en, /team's 2025 plan for it \(its 2024 budget grown to 2025\)/);
+  assert.match(pt, /plano de 2025 do time para ele \(o orçamento de 2024 crescido até 2025\)/);
+  assert.doesNotMatch(en, /30% of the current plan/);
+  assert.doesNotMatch(pt, /30% para mais ou para menos do plano atual/);
+});
+
+test('TV note names the estimators of the design and of the grid', () => {
+  const notes = texts('tvNote');
+  assert.equal(notes.length, 2);
+  for (const n of notes) { assert.match(n, /\{d\}/); assert.match(n, /\{g\}/); }
+  const design = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'geo', 'design.json'), 'utf8'));
+  const tv = D.geo.tv_optimistic;
+  assert.equal(tv.design_method, design.tests.T3.method);
+  assert.equal(tv.grid_method, design.null_grid.method);
+  assert.notEqual(tv.design_method, tv.grid_method);
+  const src = fs.readFileSync(path.join(ROOT, 'app', 'sim.js'), 'utf8');
+  const maps = [...src.matchAll(/est: \{ (\w+): '[^']+', (\w+): '[^']+' \}/g)].map((m) => [m[1], m[2]].sort());
+  assert.equal(maps.length, 2, 'estimator names in both languages');
+  for (const m of maps) assert.deepEqual(m, [tv.design_method, tv.grid_method].sort());
+});

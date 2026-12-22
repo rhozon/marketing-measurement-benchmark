@@ -33,7 +33,7 @@
     truthNone: 'O gabarito existe só para os planos marcados (atual e O1 a O5), cada um rodado no mundo simulado. Este plano não é nenhum deles, e a página não interpola gabarito.',
     truthHas: '{p}: vendas incrementais verdadeiras em 2025 de {v} (EP de Monte Carlo {se}); arrependimento contra O5, o plano oráculo, de {r} ({rp}).',
     optDone: 'Plano otimizado para {o} com total de {t}, em {n} passos de gradiente no navegador.',
-    sayPlan: 'Cada controle é o orçamento de 2025 de um canal, nas unidades de plano do time, limitado a 30% para mais ou para menos do plano atual; busca de marca para em 1,25 vez o plano nominal. Com o total fixo, mexer num canal move os outros na proporção dos planos atuais. O modelo lê cada plano como multiplicadores do ano de referência (2024) e devolve vendas incrementais por sorteio da posterior ({n} sorteios); os intervalos são desses sorteios. Otimizar roda no navegador a busca do otimizador em R, com os mesmos sorteios e limites.',
+    sayPlan: 'Cada controle é o orçamento de 2025 de um canal, nas unidades de plano do time, limitado a 30% para mais ou para menos do plano de 2025 do time para ele (o orçamento de 2024 crescido até 2025), que a página chama de plano atual; busca de marca para em 1,25 vez o plano nominal. Com o total fixo, mexer num canal move os outros na proporção dos planos atuais. O modelo lê cada plano como multiplicadores do ano de referência (2024) e devolve vendas incrementais por sorteio da posterior ({n} sorteios); os intervalos são desses sorteios. Otimizar roda no navegador uma subida de gradiente projetada, com os mesmos sorteios e limites, a partir de um só ponto: o plano atual ajustado ao total. O otimizador em R parte também de planos inclinados para cada canal, então no percentil 20 o plano do navegador pode ficar um pouco abaixo do dele (0,25% no caso testado).',
     sayM1: 'O M1 é uma regressão log-log: só chega a gasto zero extrapolando a própria forma, então a página mostra a mudança contra o plano atual e não o nível. Os sorteios do M1 vêm da distribuição amostral dos coeficientes.',
     hReg: ['Região', 'Gasto do plano', 'Parcela do gasto', 'Vendas incrementais (média)', 'Intervalo de 80%'],
     sayReg: 'O gasto por região segue a divisão de 2024 de cada canal. M5 e M6 somam as suas UFs; o M1 é nacional e é dividido pela parcela de cada região nas vendas de 2024; afiliados (só priori) seguem o custo de 2024 por região.',
@@ -53,7 +53,8 @@
     gCards: ['UFs tratadas', 'DP nulo do iROAS', 'Poder no iROAS esperado', 'MDE (iROAS, poder de 80%)', 'Efeito esperado nas vendas'],
     sayGeo: 'Clique nas UFs da grade para tratá-las. Poder e menor efeito detectável vêm de {n} testes placebo por célula, rodados em 2023 com controle sintético, por número de UFs tratadas (3 a 10) e semanas (4 a 10): só a contagem de UFs entra, a grade faz a média sobre quais UFs (regra base: estratos, teto do grupo, sem buffer). Teste bilateral com alfa de {a}. O iROAS esperado começa na estimativa do M6 para o canal em 2024.',
     sayUnits: 'A grade está em unidades de gasto retirado. Um teste que aumenta o gasto em X% muda só X% dele, então a página divide o DP nulo por |1 - escala| (por 0,5 num aumento de 50%). Cada canal tem o seu DP porque o mesmo erro nas vendas vira iROAS pelo gasto que o canal retiraria.',
-    tvNote: 'As células de TV são otimistas: a grade não tem buffer em volta das UFs tratadas, e o desenho de TV de 2024 (T3, com buffer) teve DP nulo {r1} vezes o da célula nas vendas ({r2} no iROAS).',
+    tvNote: 'As células de TV são otimistas: o desenho de TV de 2024 (T3) teve DP nulo {r1} vezes o da célula correspondente nas vendas ({r2} no iROAS). Os dois diferem no buffer e no estimador: o T3 tem buffer em volta das UFs tratadas e usa {d}; a grade não tem buffer e usa {g}. A razão mistura as duas diferenças.',
+    est: { asc: 'o controle sintético aumentado', scm: 'o controle sintético' },
     outside: 'A grade cobre de 3 a 10 UFs tratadas; escolha nesse intervalo.',
     scNote: 'O caminho do controle sintético de cada teste de 2024 não está nos resultados exportados; a página mostra só as estimativas.',
     hTests: ['Teste', 'Canal', 'Mudança', 'Semanas', 'UFs tratadas', 'DP nulo (iROAS)', 'MDE (iROAS)', 'Poder no esperado'],
@@ -86,7 +87,7 @@
     indicative: '{m} tem só as réplicas de uma primeira rodada curta: leia as linhas dele como indicativas, não como estimativa de Monte Carlo.',
     mcNotes: [
       'Cada réplica é um novo mundo simulado, com nota contra o próprio gabarito, calculado por intervenção com os mesmos números aleatórios, e com os testes geográficos sorteados de novo.',
-      '{n} réplicas com nota para os métodos rápidos (atribuição, regressões, controle sintético); os MMMs bayesianos (M4, M5, M6) têm bem menos, nas colunas de réplicas.',
+      '{n} réplicas com nota para os métodos rápidos (atribuição, regressões, controle sintético); os MMMs bayesianos (M4, M5, M6) têm bem menos ou nenhuma, nas colunas de réplicas.',
       'As parcelas da atribuição não têm cobertura: um intervalo de bootstrap do crédito não é um intervalo da parcela verdadeira.',
       'As réplicas de atribuição simulam 200 mil pessoas cada, só com a perda de sinal observada.'
     ],
@@ -140,7 +141,7 @@
     truthNone: 'The truth exists only for the marked plans (current and O1 to O5), each run in the simulated world. This plan is none of them, and the page interpolates no truth.',
     truthHas: '{p}: true incremental sales in 2025 of {v} (Monte Carlo SE {se}); regret against O5, the oracle plan, of {r} ({rp}).',
     optDone: 'Plan optimized for the {o} at a total of {t}, in {n} gradient steps in the browser.',
-    sayPlan: 'Each slider is one channel\'s 2025 budget in the team\'s plan units, held within 30% of the current plan either way; brand search stops at 1.25 times its nominal plan. With the total fixed, moving one channel moves the others in proportion to their current plans. The model reads each plan as multipliers of its reference year (2024) and returns incremental sales by posterior draw ({n} draws); the intervals are of those draws. Optimize runs the R optimizer\'s search in the browser, on the same draws and limits.',
+    sayPlan: 'Each slider is one channel\'s 2025 budget in the team\'s plan units, held within 30% either way of the team\'s 2025 plan for it (its 2024 budget grown to 2025), which the page calls the current plan; brand search stops at 1.25 times its nominal plan. With the total fixed, moving one channel moves the others in proportion to their current plans. The model reads each plan as multipliers of its reference year (2024) and returns incremental sales by posterior draw ({n} draws); the intervals are of those draws. Optimize runs projected gradient ascent in the browser, on the same draws and limits, from one start: the current plan scaled to the total. The R optimizer also starts from plans tilted towards each channel, so on the 20th percentile the browser\'s plan can land slightly short of R\'s (0.25% in the tested case).',
     sayM1: 'M1 is a log-log regression: it reaches zero spend only by extrapolating its own form, so the page shows its change against the current plan and no level. M1\'s draws come from the sampling distribution of its coefficients.',
     hReg: ['Region', 'Plan spend', 'Share of spend', 'Incremental sales (mean)', '80% interval'],
     sayReg: 'Spend by region follows each channel\'s 2024 split by region. M5 and M6 add up their UFs; M1 is national and is split by each region\'s share of 2024 sales; affiliates (prior only) follow their 2024 cost by region.',
@@ -160,7 +161,8 @@
     gCards: ['Treated UFs', 'Null SD of the iROAS', 'Power at the expected iROAS', 'MDE (iROAS, 80% power)', 'Expected lift in sales'],
     sayGeo: 'Click UFs on the grid to treat them. Power and the smallest detectable effect come from {n} placebo tests per cell, run on 2023 with synthetic controls, by number of treated UFs (3 to 10) and weeks (4 to 10): only the count of UFs enters, the grid averages over which UFs (base rule: strata, pool cap, no buffer). Two-sided test at alpha {a}. The expected iROAS starts at M6\'s estimate for the channel over 2024.',
     sayUnits: 'The grid is in units of spend removed. A test that raises spend by X% changes only X% of it, so the page divides the null SD by |1 - scale| (by 0.5 for a 50% raise). Each channel has its own SD because the same error in sales becomes iROAS through the spend the channel would remove.',
-    tvNote: 'TV cells are optimistic: the grid has no buffer around treated UFs, and TV\'s own 2024 design (T3, with a buffer) had a null SD {r1} times the cell\'s in sales ({r2} in iROAS).',
+    tvNote: 'TV cells are optimistic: TV\'s own 2024 design (T3) had a null SD {r1} times the matching cell\'s in sales ({r2} in iROAS). The two differ in buffer and in estimator: T3 has a buffer around the treated UFs and uses {d}; the grid has no buffer and uses {g}. The ratio mixes both differences.',
+    est: { asc: 'the augmented synthetic control', scm: 'the synthetic control' },
     outside: 'The grid covers 3 to 10 treated UFs; pick within that range.',
     scNote: 'The synthetic-control path of each 2024 test is not in the exported results; the page shows the estimates only.',
     hTests: ['Test', 'Channel', 'Change', 'Weeks', 'Treated UFs', 'Null SD (iROAS)', 'MDE (iROAS)', 'Power at expected'],
@@ -193,7 +195,7 @@
     indicative: '{m} has only the replications of a short first run: read its rows as indicative, not as a Monte Carlo estimate.',
     mcNotes: [
       'Each replication is a new simulated world, scored against its own truth, computed by intervention with the same random numbers, and with its geo tests drawn again.',
-      '{n} replications scored for the fast methods (attribution, regressions, synthetic controls); the Bayesian MMMs (M4, M5, M6) have far fewer, in the replication columns.',
+      '{n} replications scored for the fast methods (attribution, regressions, synthetic controls); the Bayesian MMMs (M4, M5, M6) have far fewer or none, in the replication columns.',
       'Attribution shares have no coverage: a bootstrap interval of credit is not an interval of the true share.',
       'Attribution replications simulate 200,000 people each, with the observed signal loss only.'
     ],
@@ -500,10 +502,11 @@
       b.onclick = function () { if (st.sel[t.uf]) delete st.sel[t.uf]; else st.sel[t.uf] = true; draw(); };
       tbtn[t.uf] = b; tl.appendChild(b);
     });
-    var tvn = G.tv_optimistic;
+    var tvn = G.tv_optimistic, tvText = fill(T.tvNote, { r1: nf(tvn.ratio_rel, 2), r2: nf(tvn.ratio, 2),
+      d: T.est[tvn.design_method] || tvn.design_method, g: T.est[tvn.grid_method] || tvn.grid_method });
     say(pane, fill(T.sayGeo, { n: nf(G.n_sim), a: nf(G.alpha, 2) }));
     say(pane, T.sayUnits);
-    note(pane, fill(T.tvNote, { r1: nf(tvn.ratio_rel, 2), r2: nf(tvn.ratio, 2) }));
+    note(pane, tvText);
     pane.appendChild(el('h4', null, esc(T.tabs[2] + ' 2024')));
     pane.appendChild(table(T.hTests, G.tests.map(function (t) {
       return [esc(t.test_id), esc(T.ch[t.channel]), esc(t.scale === 0 ? T.off : fill(T.up, { x: pct(t.scale - 1) })), nf(t.weeks), nf(t.n_treat),
@@ -529,7 +532,7 @@
       var sd = grid.null_sd_iroas[st.ch][i] / f, removed = grid.spend_removed[st.ch][i] * f;
       right.appendChild(cards([[T.gCards[0], nf(n)], [T.gCards[1], nf(sd, 2)], [T.gCards[2], pct(K.power(st.exp, sd, G.alpha))],
         [T.gCards[3], nf(K.mde(sd, G.target_power, G.alpha), 2)], [T.gCards[4], money(st.exp * removed, 2)]]));
-      if (st.ch === 'tv') right.appendChild(el('p', 'mmb-note', esc(fill(T.tvNote, { r1: nf(tvn.ratio_rel, 2), r2: nf(tvn.ratio, 2) }))));
+      if (st.ch === 'tv') right.appendChild(el('p', 'mmb-note', esc(tvText)));
     }
     cS.onchange = function () { st.ch = cS.value; st.exp = m6(st.ch); eI.value = Number(st.exp.toFixed(2)); draw(); };
     wS.onchange = function () { st.weeks = +wS.value; draw(); };
