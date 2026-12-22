@@ -60,7 +60,7 @@ Numbers from `results/`; world-v1 unless marked Monte Carlo.
 - M6 misses brand search: with affiliates on a prior only, brand search absorbs demand, and the 2024 brand-search test (T1) is too noisy to pull it back.
 - Affiliates enter M5 and M6 through a prior only: the data cannot separate their effect from demand, so their average sales sit in the base.
 - TV coverage dropped after the last refit. M5 and M6 stack two curve shapes that predict held-out weeks equally well; after the refit the stacking puts nearly all weight on one shape, and M6's TV interval, which covered the truth before (1.44, 0.92 to 4.13), no longer does. It is reported, not tuned away after seeing the truth.
-- A fit run again with the same data and seed repeats its draws bit for bit when no first-stage chain is replaced; no committed fit has a chain replaced. The Monte Carlo's Bayesian fits ran on an earlier version of the code, before that held.
+- A fit run again with the same data and seed repeats its draws bit for bit unless a first-stage chain is replaced, which the diagnostics flag (`n_chains_replaced`) and a busy machine makes more likely; no committed fit has a chain replaced, but M6's prior predictive run did (`results/mmm/validation.json`, `M6.prior_diag`). The Monte Carlo's Bayesian fits ran on an earlier version of the code, before that held.
 - The Monte Carlo's Bayesian part is thin: in scenario a, M5 and M6 have 4 reps each and 3 of them broke the convergence rule, so one rep is scored; M4 has the 2 reps of a quick first run; in f, M5 has 8 reps (7 scored); b to e have no Bayesian rep. The fast methods have 100 reps on a to c and 92 on d to f, cut to fit a 12 hour run.
 - The attribution's k = 50 threshold was applied to journeys and to person-weeks, not to people as the design asked.
 - 15 UFs use total retail demand as the shape of category demand (above).
@@ -96,10 +96,12 @@ The targets store path is set once with `targets::tar_config_set(store = ...)` t
 
 | Suite | Command | Result |
 |---|---|---|
-| Python | `python -X utf8 -m pytest -v` | 92 passed, the one slow test included (21 min 50 s) |
+| Python | `python -X utf8 -m pytest -v -m "not slow"` | 93 tests: 92 passed, the one slow test deselected (14 min 39 s); drop `-m "not slow"` to run it too |
 | R, without slow tests | in `r/`: `Rscript -e "testthat::test_local('mixfit')"` | 183 tests, 1,203 expectations, 0 failed; 5 skipped: the 3 slow tests, the marts check without `MIX_DUCKDB`, the MLflow check without `MLFLOW_TRACKING_URI` (39 min) |
 | R, with slow tests | the same with `MIX_SLOW=1` and `MIX_DUCKDB` set to the world-v1 marts | 183 tests, 1,221 expectations, 0 failed; 1 skipped (the MLflow check); 10 package warnings (66 min) |
-| JavaScript | `node --test tests/js/` | 7 passed (17 s) |
+| JavaScript | `node --test tests/js/` | 10 passed (17 s) |
+
+In all, 286 tests: 93 in Python, 183 in R, 10 in JavaScript. The R suites report 0 failed while no first-stage chain is replaced in the seeded refits of `test_seeded_fit_reproduces_its_draws`. A replaced chain, which the diagnostics flag as `n_chains_replaced` and a busy machine makes more likely, fails that test: on 2026-12-22, run while the Python suite was running, it failed 3 expectations, and run alone it passed.
 
 CI (`.github/workflows/ci.yml`) runs the non-slow Python suite, the dbt build on a tiny world, the Airflow DagBag import, and the R suite with slow tests at 3 reps.
 

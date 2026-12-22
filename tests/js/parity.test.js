@@ -180,3 +180,23 @@ test('TV note names the estimators of the design and of the grid', () => {
   assert.equal(maps.length, 2, 'estimator names in both languages');
   for (const m of maps) assert.deepEqual(m, [tv.design_method, tv.grid_method].sort());
 });
+
+// The reviewer of the campaign-mapping arm is a simulation that gives the true label to every queued
+// campaign; no app text may suggest that a person reviewed the campaigns.
+test('quality tab: the reviewer of the mapping arm is simulated', () => {
+  const [pt, en] = texts('sayClass');
+  assert.ok(pt && en, 'sayClass not found in both languages');
+  assert.match(en, /simulated reviewer that gives the true label to every queued campaign/);
+  assert.match(pt, /revisor simulado, que dá o rótulo certo a toda campanha da fila/);
+  const src = fs.readFileSync(path.join(ROOT, 'app', 'sim.js'), 'utf8');
+  const heads = [...src.matchAll(/hClass: \[([^\]]*)\]/g)].map((m) => m[1]);
+  assert.equal(heads.length, 2, 'Quality table headers in both languages');
+  assert.match(heads[0], /revisor simulado/);
+  assert.match(heads[1], /simulated reviewer/);
+  const RX = /hand review|by hand|manual review|human review|revis[aã]o manual|revis[aã]o humana|Reviewed embeddings|Embeddings revisados/i;
+  for (const f of ['sim.js', 'core.js', 'index.html']) {
+    const s = fs.readFileSync(path.join(ROOT, 'app', f), 'utf8');
+    const strings = f === 'index.html' ? [s] : (s.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g) || []);
+    assert.deepEqual(strings.filter((x) => RX.test(x)), [], f + ' implies a human reviewer');
+  }
+});
