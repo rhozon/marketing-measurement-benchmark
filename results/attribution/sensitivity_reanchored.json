@@ -1,5 +1,4 @@
 {
-  "ruling": "R61",
   "note": "Sensitivity of A6, A7 and A8 to the end day of the open (non-converting) journeys, raw estimates only. window_end: the main convention, open journeys end on day 92 (the extract date). reanchored: each open journey ends at a seeded day drawn from the converting journeys' end days (inverse CDF, one U per person; after a purchase, truncated to later end days), same 30-day lookback. A8 is run re-anchored only; its window-end estimates are in estimates.json (privacy raw).",
   "seed": 20261219,
   "reanchor_seed": 20261280,

@@ -1,4 +1,4 @@
-# Real data (Task 14): the public Criteo attribution dataset (Diemert, Meynet, Galland and Lefortier
+# Real data: the public Criteo attribution dataset (Diemert, Meynet, Galland and Lefortier
 # 2017). Its licence (CC BY-NC-SA 4.0) keeps every row of the file out of the repo, so the tests
 # run on a fixture built by code with the 22 documented columns and the quirks measured on the file:
 # only clicked impressions convert; click_pos and click_nb are -1 unless conversion = 1; cpo is set
@@ -150,6 +150,37 @@ test_that("counts are read from the file, not from its README", {
   expect_equal(cn$conversion_days, max(d$conversion_timestamp) / 86400)
 })
 
+test_that("field checks: cpo on every row, the time since the last click read from the previous click", {
+  d <- criteo_fixture()
+  fc <- criteo_field_checks(fixture_con(d))
+  cl <- d[d$click == 1, ]
+  first <- !duplicated(cl[, c("uid", "campaign")])          # d is in time order within a user
+  expect_equal(fc$rows, nrow(d))
+  expect_equal(fc$cpo_set, nrow(d))
+  expect_equal(fc$rows_without_conversion, sum(d$conversion == 0))
+  expect_equal(fc$cpo_set_without_conversion, sum(d$conversion == 0))
+  expect_equal(fc$clicks, nrow(cl))
+  expect_equal(fc$first_clicks, sum(first))
+  expect_equal(fc$clicks_with_previous, sum(!first))
+  expect_gt(fc$clicks_with_previous, 0)
+  expect_equal(fc$equals_gap, fc$clicks_with_previous)    # each fixture user sees one campaign
+  expect_equal(fc$first_minus_one, fc$first_clicks)
+
+  # one click off its gap, one first click carrying a time, one cpo missing: each count drops by one
+  i_later <- which(d$click == 1)[!first][1]
+  i_first <- which(d$click == 1)[first][1]
+  i_cpo <- which(d$conversion == 0)[1]
+  d$time_since_last_click[i_later] <- d$time_since_last_click[i_later] + 1
+  d$time_since_last_click[i_first] <- 5
+  d$cpo[i_cpo] <- -1
+  fc2 <- criteo_field_checks(fixture_con(d))
+  expect_equal(fc2$equals_gap, fc$equals_gap - 1)
+  expect_equal(fc2$first_minus_one, fc$first_minus_one - 1)
+  expect_equal(fc2$cpo_set, fc$cpo_set - 1)
+  expect_equal(fc2$cpo_set_without_conversion, fc$cpo_set_without_conversion - 1)
+  expect_equal(fc2[c("clicks", "clicks_with_previous", "first_clicks")], fc[c("clicks", "clicks_with_previous", "first_clicks")])
+})
+
 # Hand-built converting journeys (conversion = 1, click = 1) with their expected credit:
 #   J1 uid 1, id 10, one click, 1,800 s before the conversion
 #   J2 uid 2, id 20, two clicks, 100,000 s and 10,000 s before
@@ -267,7 +298,7 @@ test_that("privacy on the fixture: every campaign below k is suppressed without 
 })
 
 test_that("campaigns split 60/20/20, seeded, none in two parts", {
-  camps <- c(5824233, 22589171, 884761, 18975823, 1e5 + 1:16)
+  camps <- c(3000011, 21000013, 700019, 15000017, 1e5 + 1:16)
   s <- criteo_split(rep(camps, 3), seed = 9)                  # one row per click: campaigns repeat
   expect_named(s, c("campaign", "part"))
   expect_equal(s$campaign, sort(camps))                         # each campaign once, in one part
@@ -280,12 +311,12 @@ test_that("campaigns split 60/20/20, seeded, none in two parts", {
 })
 
 test_that("hashing is fixed, inside the buckets and tells the columns apart", {
-  v <- c(5824233, 29196072, 29196072, 138937)
+  v <- c(4100023, 26000027, 26000027, 120029)
   h <- criteo_hash(v, feature = 4, bits = 18)
   expect_identical(criteo_hash(v, feature = 4, bits = 18), h)
   expect_true(all(h >= 1 & h <= 2^18 & h == round(h)))
   expect_equal(h[2], h[3])
-  expect_false(h[2] == criteo_hash(29196072, feature = 8, bits = 18))
+  expect_false(h[2] == criteo_hash(26000027, feature = 8, bits = 18))
   expect_true(all(criteo_hash(1:5000, feature = 7, bits = 4) %in% 1:16))
 })
 

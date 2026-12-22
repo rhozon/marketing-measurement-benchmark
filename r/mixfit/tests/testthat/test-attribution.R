@@ -1,4 +1,4 @@
-# Attribution A1 to A9 on hand-built journeys (Task 9). Journeys are event rows
+# Attribution A1 to A9 on hand-built journeys. Journeys are event rows
 # (person_id, uf, t in days since the window start, event, channel), the schema
 # of the journeys mart with time in days. Days run from 0 to 92 (Q4 2024).
 
@@ -68,7 +68,7 @@ test_that("journeys split at purchases and keep 30 days of touches", {
   expect_false(j2$converted)
 })
 
-test_that("re-anchored open journeys: seeded, within the horizon, the converters' end days (ruling R61)", {
+test_that("re-anchored open journeys: seeded, within the horizon, the converters' end days", {
   set.seed(11)
   n_c <- 3000
   n_n <- 30000
@@ -108,7 +108,7 @@ test_that("re-anchored open journeys: seeded, within the horizon, the converters
   expect_true(isTRUE(attr(tch, "reanchored")))
 })
 
-test_that("window-end and re-anchored open journeys give different A7 credit (ruling R61)", {
+test_that("window-end and re-anchored open journeys give different A7 credit", {
   # 100 converters with search_generic, 50 with tv then search_generic, all buying on day 20;
   # 300 non-converters with search_generic on day 15 and tv on day 80 (the December peak)
   mk <- function(ids, t, event, channel) data.frame(person_id = ids, uf = "SP", t = t, event = event, channel = channel)
@@ -259,7 +259,7 @@ test_that("a coalition with no journeys takes the best rate among its subsets", 
 
 test_that("test_channel_absent_gets_zero_credit", {
   skip_if_no_cmdstan()
-  # video never appears in a path (Review Focus 5): credit 0 with a note, never NaN
+  # video never appears in a path: credit 0 with a note, never NaN
   set.seed(5)
   n <- 600
   pool <- c("tv", "social", "search_brand", "affiliate")
@@ -348,10 +348,10 @@ test_that("signal arms: oracle and observed pass through", {
   expect_error(signal_arm(full, NULL, "heavy"), "untracked_mult")
 })
 
-test_that("the heavy arm follows the world's loss rule and keeps the channel gradient (rulings R57, R60)", {
+test_that("the heavy arm follows the world's loss rule and keeps the channel gradient", {
   full <- full_toy()
   heavy <- signal_arm(full, NULL, "heavy", loss = 0.70, seed = 3, untracked_mult = WORLD_MULT, tracking = WORLD_TRACKING)
-  # the estimators see a subset of the oracle rows; by default (ruling R60) the target is the
+  # the estimators see a subset of the oracle rows; by default the target is the
   # untracked share of purchases, the quantity of the world's schedule; the row share is reported
   expect_true(all(c("person_id", "t", "event", "channel") %in% names(heavy)))
   expect_lte(nrow(heavy), nrow(full))

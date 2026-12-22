@@ -1,4 +1,4 @@
-# Attribution A1 to A9 under signal loss and privacy noise, Task 9 (spec 4.1, 6.5), scored
+# Attribution A1 to A9 under signal loss and privacy noise (spec 4.1, 6.5), scored
 # against E5, the purchases each channel brings when it is removed from the journeys.
 #
 # Usage (world-v1 built, marts built by scripts/build_marts.py):
@@ -9,22 +9,22 @@
 #                              marts.mmm_geo_week (the weekly panel, for the pre-check and the
 #                              platform's served retargeting impressions);
 #   rep_0/journeys_full.parquet  ORACLE: every journey row, tracked or not. Read for the
-#                              no-signal-loss arm ("none"), for the heavy design arm (ruling R57:
-#                              the world's loss rule re-applied to these rows with a fresh consent,
+#                              no-signal-loss arm ("none"), for the heavy design arm
+#                              (the world's loss rule re-applied to these rows with a fresh consent,
 #                              the estimators seeing only the rows it marks tracked) and for the
-#                              pre-check, which pins the journey layer to the panel (a data check,
-#                              ruling R62). No estimator input of the observed arm comes from it.
+#                              pre-check, which pins the journey layer to the panel (a data
+#                              check). No estimator input of the observed arm comes from it.
 #   rep_0/journeys.parquet     the observed export (tracked rows): only its metadata is read, the
-#                              people sampled per UF (design metadata, ruling R62), which scale the
+#                              people sampled per UF (design metadata), which scale the
 #                              panel's served retargeting impressions for A9 and the pre-check.
 # and ../results/truth/world-v1/E5.json (rows with quantity incr_purchases).
 #
 # Arms: none (oracle), observed (the mart), heavy (design arm: the world's tracking rule with its
-# schedule scaled to 70% of purchases untracked, ruling R60). Privacy: each arm raw, then released from the clean room with at least
+# schedule scaled to 70% of purchases untracked). Privacy: each arm raw, then released from the clean room with at least
 # 50 people per cell and Laplace noise at epsilon Inf (no noise), 1 and 0.1; 20 noise draws per
 # level, the first is the release shown. Its interval: the release plus or minus, in quadrature,
 # the sampling half-width of the epsilon-Inf release and half the 2.5% to 97.5% range of the draws.
-# Scores (ruling R56): credit shares against E5's incremental-purchase shares and Spearman rank
+# Scores: credit shares against E5's incremental-purchase shares and Spearman rank
 # (primary); credit rescaled to E5's total against E5 (secondary).
 #
 # Writes ../results/attribution: precheck.json, estimates.json, scores.json, meta.json.
@@ -79,8 +79,8 @@ panel <- DBI::dbGetQuery(con, "select * from marts.mmm_geo_week")
 mapping_arm <- DBI::dbGetQuery(con, "select distinct mapping_arm from staging.stg_campaign_map")$mapping_arm
 DBI::dbDisconnect(con, shutdown = TRUE)
 panel$week <- as.Date(panel$week)
-# People sampled per UF: design metadata of the journey sample, read from the observed export
-# (ruling R62); the oracle file carries the same counts.
+# People sampled per UF: design metadata of the journey sample, read from the observed export;
+# the oracle file holds the same counts.
 sample <- journey_sample(obs_export)
 
 # ---- pre-check: journeys against the weekly panel, per channel
@@ -236,10 +236,10 @@ scale_of <- function(ev) served_impr / sum(ev$value[ev$event == "impression" & e
 res_none <- run_arm(signal_arm(ev_full, NULL, "none"), "none", ghost_scale = 1)
 res_none$info$panel_over_journey_impressions <- served_impr / impr_full   # check only: the oracle arm uses 1
 
-# ---- arm heavy: a DESIGN arm under the same oracle exception (ruling R57). The world's loss rule
+# ---- arm heavy: a DESIGN arm under the same oracle exception. The world's loss rule
 # (mixsim journeys `finish`, world `channel_untracked`) is applied to the oracle rows with a fresh
 # seeded person-level consent and the world's schedule scaled so 70% of the purchases are
-# untracked (ruling R60: the schedule is the untracked share of conversions; the row share is
+# untracked (the schedule is the untracked share of conversions; the row share is
 # reported beside it); untracked_mult and the schedule are read from configs/world.yaml. The
 # estimators see only the rows it marks tracked.
 mults <- vapply(ATTR_CHANNELS, function(ch) cfg$channel_params[[ch]]$untracked_mult, numeric(1))
@@ -336,7 +336,7 @@ write_json(shown[, c("method", "estimand", "channel", "test_id", "value", "lo", 
            "estimates.json")
 first_ch <- sc$channels[sc$channels$draw == 1, ]
 first_ch$draw <- NULL
-write_json(list(truth = truth, truth_note = "E5 incr_purchases: every purchase, tracked or not (ruling R56)",
+write_json(list(truth = truth, truth_note = "E5 incr_purchases: every purchase, tracked or not",
                 channels = first_ch, summary = agg, ghost = ghost), "scores.json")
 
 methods <- c(A1 = "last click", A2 = "first click", A3 = "linear", A4 = "time decay (half-life 7 days)",

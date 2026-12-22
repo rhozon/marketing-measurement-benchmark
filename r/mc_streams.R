@@ -1,4 +1,4 @@
-# The two streams of Task 12's full run (rulings R84 and R87), each calling r/mc.R:
+# The two streams of the Monte Carlo's full run, each calling r/mc.R:
 #
 #   Rscript mc_streams.R fast  --start-epoch <s> [--workers 5] [--hours 12]
 #   Rscript mc_streams.R bayes --start-epoch <s> [--hours 12]
@@ -6,25 +6,25 @@
 #
 # Both count the wall-clock mark from --start-epoch, the start of the full run (seconds since 1970).
 #
-# fast (R87): A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f, R86) on 100 reps of each of
+# fast: A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f) on 100 reps of each of
 #   scenarios a to f, in that order, worlds written inside the workers (--generate). --workers stays
 #   at most 8 so that 4 of the 12 threads are free for the Bayesian stream. After each scenario, if
 #   its rate (its reps of this run) projects the remaining scenarios past the mark (a rep of f
 #   counted at F_WEIGHT of one of a), the reps are cut to the count that fits, never below 50 (below
-#   50 the stream stops and says so); the scenarios before the cut keep their 100 reps (R90). A
+#   50 the stream stops and says so); the scenarios before the cut keep their 100 reps. A
 #   restarted stream resumes from the checkpoints.
-# bayes (R84, order amended by R88, R89 and R91): M5 and M6 only, both shape sets with loo stacking (R19),
+# bayes (order amended during the run): M5 and M6 only, both shape sets with loo stacking,
 #   one fit at a time (4 chains). Order: a rep 2 (reps 0 and 1 are the quick run's); f reps 0 to 9
-#   (M5 only: f has no geo tests, R86); a reps 3 and 4; then b pairs, reps 0 to 9. A rep is ready
+#   (M5 only: f has no geo tests); a reps 3 and 4; then b pairs, reps 0 to 9. A rep is ready
 #   once the fast stream has checkpointed and cleaned it (M6 needs its G4; no two processes in one
 #   rep); the stream then writes its world again (same seed, same world). A rep starts (M5 and M6 as
 #   a pair) only if it can end before the mark, judged from the rolling mean of the last 3 fits of
 #   each method (f's fits apart) plus that of the time a rep spends outside its fits. While the fast
 #   stream runs, the fits are those of this run, beside it; once it has ended, this run's fits run
-#   alone, the quick run's (and the f trial's) until one exists (R89). A rep that cannot end before
+#   alone, the quick run's (and the f trial's) until one exists. A rep that cannot end before
 #   the mark is passed over for a later, shorter one. An f rep runs only if a rep 3's pair, projected
 #   after it, still ends before the mark; otherwise, if a rep 3 can still start, the rest of f is
-#   skipped (R91). A fit is never killed. A fit that errors (rather than failing the rule) stops the
+#   skipped. A fit is never killed. A fit that errors (rather than failing the rule) stops the
 #   stream. A restarted stream keeps its state's items.
 #
 # Each stream logs to $MIX_DATA/mc/logs and keeps its state in $MIX_DATA/mc/streams/<stream>.json.
@@ -44,7 +44,7 @@ WORKERS <- as.integer(arg("--workers", "5"))
 SCENARIOS <- strsplit(arg("--scenarios", "a,b,c,d,e,f"), ",")[[1]]
 REPS <- as.integer(arg("--reps", "100"))
 PEOPLE <- arg("--journey-people", "200000")
-if (WORKERS > 8) stop("--workers above 8 would leave fewer than 4 threads for the Bayesian stream (R87)")
+if (WORKERS > 8) stop("--workers above 8 would leave fewer than 4 threads for the Bayesian stream")
 MIX_DATA <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE", Sys.getenv("HOME")), "data",
                                              "marketing-measurement"))
 ROOT <- file.path(MIX_DATA, "mc")
@@ -54,8 +54,8 @@ dir.create(LOGS, recursive = TRUE, showWarnings = FALSE)
 dir.create(STATE, recursive = TRUE, showWarnings = FALSE)
 RSCRIPT <- file.path(R.home("bin"), "Rscript")
 FAST <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1")
-NO_GEO <- "f"                                          # ruling R86
-FLOOR <- 50L                                           # ruling R87
+NO_GEO <- "f"
+FLOOR <- 50L
 F_WEIGHT <- 0.4    # a rep of f against one of a in the fast part: no geo methods (f's first 10 reps took 148 s
                    # each on one worker beside the stream's 5 workers, which took about 440 s a rep each)
 
@@ -80,7 +80,7 @@ mc <- function(log, ...) {
   system2(RSCRIPT, a, stdout = paste0(log, ".out"), stderr = log)
 }
 
-# ---------------------------------------------------------------- fast stream (R87)
+# ---------------------------------------------------------------- fast stream
 
 if (STREAM == "fast") {
   prev_file <- file.path(STATE, "fast.json")
@@ -145,7 +145,7 @@ if (STREAM == "fast") {
   say("fast stream done")
 }
 
-# ---------------------------------------------------------------- Bayesian stream (R84, R88)
+# ---------------------------------------------------------------- Bayesian stream
 
 if (STREAM == "bayes") {
   seed_fits <- list(M5 = c(2423.14, 2419.30), M6 = c(2690.23, 2689.62), M5_f = 292)   # quick run, f trial (alone)
@@ -165,7 +165,7 @@ if (STREAM == "bayes") {
     begin <- as.numeric(file.mtime(f)) - secs
     list(secs = secs[begin >= START], begin = begin[begin >= START])
   }
-  # R89: while the fast stream runs, a fit is projected from this run's fits measured beside it (none
+  # While the fast stream runs, a fit is projected from this run's fits measured beside it (none
   # yet: the alone time scaled by the slowdown this run measured on a's fits); once it has ended,
   # from this run's fits started after its end, the quick run's until one exists
   fit_times <- function(m, small, solo) {
@@ -198,7 +198,7 @@ if (STREAM == "bayes") {
     small <- s %in% NO_GEO
     sum(vapply(methods_for(s), function(m) roll(fit_times(m, small, solo)), 0)) + roll(outside_of(small))
   }
-  # R89: a rep 2 (running at the restart), f's M5 reps 0 to 9, a reps 3 and 4, then b pairs
+  # Order: a rep 2 (running at the restart), f's M5 reps 0 to 9, a reps 3 and 4, then b pairs
   ORDER <- rbind(data.frame(s = "a", r = 2L), data.frame(s = "f", r = 0:9), data.frame(s = "a", r = 3:4),
                  data.frame(s = "b", r = 0:9))
   state$f_skipped <- old$f_skipped
@@ -229,7 +229,7 @@ if (STREAM == "bayes") {
       break
     }
     k <- which(fits)[1]
-    # R91: an f rep runs only if a rep 3's pair, projected after it, still ends before the mark;
+    # An f rep runs only if a rep 3's pair, projected after it, still ends before the mark;
     # otherwise, if a rep 3 can still start now, the rest of f is skipped and a rep 3 goes next (M6
     # exists only on a)
     if (q$s[k] %in% NO_GEO && "a" %in% SCENARIOS && !done("a", 3L) && now() + projected("a") <= MARK &&
@@ -238,7 +238,7 @@ if (STREAM == "bayes") {
                               reason = sprintf("f rep %d (%.0f s) then a rep 3 (%.0f s) would end %.0f s past the mark",
                                                q$r[k], proj[["f"]], projected("a"), now() + proj[["f"]] + projected("a") - MARK))
       save_state(state)
-      say("skip: f reps %s (%s), ruling R91", paste(state$f_skipped$reps, collapse = ", "), state$f_skipped$reason)
+      say("skip: f reps %s (%s)", paste(state$f_skipped$reps, collapse = ", "), state$f_skipped$reason)
       next
     }
     if (!ready(q$s[k], q$r[k])) {

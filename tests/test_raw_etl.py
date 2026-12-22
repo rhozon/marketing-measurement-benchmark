@@ -1,4 +1,4 @@
-"""Task 7: raw exports with field defects (spec 6.1), dbt marts on DuckDB that fix
+"""Raw exports with field defects (spec 6.1), dbt marts on DuckDB that fix
 them, reconciliation (6.2) and portable SQL.
 
 One small world (5 UFs, 2022) is exported, built twice into one DuckDB file
@@ -372,7 +372,7 @@ def test_late_data_restatement_idempotent(built, tmp_path):
     pd.testing.assert_frame_equal(q({"db": tmp_path / "full.duckdb"}, "select * from marts.mmm_geo_week order by uf, week"), full)
 
 
-# ---------------------------------------------------------------- classification seam (ruling R48)
+# ---------------------------------------------------------------- classification seam
 
 def test_no_export_column_reproduces_the_true_channel(built):
     """Value level: an export column that is constant per campaign and takes few values must not
@@ -432,7 +432,7 @@ def test_full_refresh_is_the_default_and_regenerated_raw_is_rebuilt(built, tmp_p
 
 
 def test_design_uf_missing_from_the_panel_fails_the_build(built, tmp_path):
-    """dbt relationships test of ruling R50: a design UF the panel lacks would be dropped silently by
+    """dbt relationships test: a design UF the panel lacks would be dropped silently by
     the inner join of the experiments mart."""
     design = tmp_path / "bad.yaml"
     design.write_text(yaml.safe_dump({"tests": [{
@@ -442,7 +442,7 @@ def test_design_uf_missing_from_the_panel_fails_the_build(built, tmp_path):
         build(**dict(built["kw"], duckdb=tmp_path / "b.duckdb", design=design), target_path=tmp_path / "t")
 
 
-# ---------------------------------------------------------------- invoice reconciliation (ruling R47)
+# ---------------------------------------------------------------- invoice reconciliation
 
 PLATFORMS = {"search", "social", "display", "tv", "affiliate"}
 

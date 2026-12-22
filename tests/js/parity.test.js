@@ -93,7 +93,7 @@ test('clampPlan respects ±30% and tv minimum', () => {
     const bad = Object.assign({}, current, { video: NaN });
     assert.equal(MMB.clampPlan(bad, box).video, box.lower.video);
   }
-  // the box of the app is the one R's optimizers used (ruling R43)
+  // the box of the app is the one R's optimizers used
   const box = MMB.box(current, P.max_change, P.tv_min, cap);
   for (const ch of Object.keys(current)) {
     assertClose(box.lower[ch], P.lower[ch], 1e-9, 'lower ' + ch);
@@ -132,7 +132,7 @@ test('geo power and MDE match R', () => {
   }
 });
 
-// Published text carries no internal process labels (ruling or task numbers, review names), in English
+// Published text holds no internal process labels (decision or step numbers, review names), in English
 // or Portuguese: every string literal of the page scripts, and the page itself.
 test('no internal labels in the published app text', () => {
   const RX = /ruling|\bR\d{2,3}\b|Task \d|Tasks \d|Review Focus|carries|ledger|controller|decis[aã]o R|decis[oõ]es R|Tarefas? \d|reajuste/i;
@@ -140,6 +140,6 @@ test('no internal labels in the published app text', () => {
     const src = fs.readFileSync(path.join(ROOT, 'app', f), 'utf8');
     const strings = f === 'index.html' ? [src] : (src.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g) || []);
     const hits = strings.filter((x) => RX.test(x));
-    assert.deepEqual(hits, [], f + ' carries internal labels');
+    assert.deepEqual(hits, [], f + ' holds internal labels');
   }
 });

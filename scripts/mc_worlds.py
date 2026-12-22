@@ -1,4 +1,4 @@
-"""Monte Carlo worlds of Task 12 (spec section 5, ADEMP): one world per scenario
+"""Monte Carlo worlds (spec section 5, ADEMP): one world per scenario
 and rep, with its geo tests re-drawn, its marts built and its truth by
 intervention.
 
@@ -18,9 +18,9 @@ scenarios, and between a world and its truth. Rep folder <out>/<scenario>/rep_NN
   tests (ufs, controls, buffer, exclude, exclude_donors, window, scale), read by
   scripts/build_marts.py and r/mc.R.
 - mixmarts.duckdb: the marts, built by scripts/build_marts.py from the rep's raw
-  exports with the oracle campaign mapping in every rep: the oracle arm (ruling
-  R48). The Monte Carlo measures estimator error; classification error is
-  measured on world-v1 (Tasks 8 and 11). The raw exports, the _oracle folder
+  exports with the oracle campaign mapping in every rep: the oracle arm. The
+  Monte Carlo measures estimator error; classification error is measured on
+  world-v1 only. The raw exports, the _oracle folder
   and dbt's target folder are deleted once the marts are built.
 - truth.json: E1, E2, E4 and E5 of this world, as scripts/truth.py writes them,
   from one rep at the rep's seed. E5 is for the rep's own journey sample of
@@ -30,24 +30,24 @@ scenarios, and between a world and its truth. Rep folder <out>/<scenario>/rep_NN
   r/mc.R's checkpoints (est/), which a regenerated rep keeps.
 
 r/mc.R reads the marts, design.yaml and the journeys' metadata, checkpoints
-each method, then deletes journeys.parquet and the marts (ruling R8:
-$MIX_DATA/mc is capped at 5 GB; common random numbers make a regenerated rep
+each method, then deletes journeys.parquet and the marts
+($MIX_DATA/mc is capped at 5 GB; common random numbers make a regenerated rep
 identical).
 
-Geo tests (ruling R18): in every rep the treated UFs of T1 to T3 are drawn
-again under the Task 5 rule of configs/experiments.yaml. The rule keeps the
+Geo tests: in every rep the treated UFs of T1 to T3 are drawn
+again under the design rule of configs/experiments.yaml. The rule keeps the
 same strata, pool, sizes, weeks and scale. Shock exclusions are read from
-rule.shock_exclusions, never from a copy in code (carries 6). Each test keeps
+rule.shock_exclusions, never from a copy in code. Each test keeps
 at least min_donors controls, within max_tries tries. T3's buffer is the set
 of neighbours of its treated UFs (buffer_rule neighbors_of_treated,
 public/uf_adjacency.csv). The yaml `buffer` of T3 lists world-v1's drawn
-buffer, not part of the rule, whose fixed buffer is empty (carries 7). Each
+buffer, not part of the rule, whose fixed buffer is empty. Each
 test draws from the stream named by its `stream`, from the rep seed, with
 numpy's generator. R drew world-v1's sets with its own generator; the two
-share allocate_strata (carries 5), not the draws.
+share allocate_strata, not the draws.
 
 Scenario f (5 UFs) cannot follow the rule (T1 alone needs 6 treated UFs and 8
-controls), so it runs no geo tests (ruling R86, NO_GEO_TESTS): its reps have
+controls), so it runs no geo tests (NO_GEO_TESTS): its reps have
 the world, the marts and E1, E2 and E5, and no E4. draw_design still refuses
 any scenario the rule cannot run in, so no other scenario loses its tests.
 """
@@ -74,11 +74,11 @@ MC_SEED = 31120000                       # rep r: MC_SEED + r in every scenario
 CONFIG = ROOT / "configs" / "world.yaml"
 ADJACENCY = ROOT / "public" / "uf_adjacency.csv"
 DONE = "done.json"
-CAP_GB = 5.0                             # ruling R8
+CAP_GB = 5.0
 REP_GB = 0.1                             # one rep before r/mc.R consumes it (measured 63 MB: marts 50, world 13)
 SCENARIOS = ("a", "b", "c", "d", "e", "f")
-NO_GEO_TESTS = {"f": "no geo tests: a 5-UF advertiser cannot meet the Task 5 rule (T1 alone needs 6 treated UFs "
-                     "from the pool and 8 controls), ruling R86"}
+NO_GEO_TESTS = {"f": "no geo tests: a 5-UF advertiser cannot meet the geo-test design rule (T1 alone needs 6 "
+                     "treated UFs from the pool and 8 controls)"}
 
 
 def rep_seed(rep: int) -> int:
@@ -90,7 +90,7 @@ def rep_dir(out: Path, scenario: str, rep: int) -> Path:
 
 
 def load_design(path: Path = EXPERIMENTS) -> dict:
-    """configs/experiments.yaml as written by r/design_tests.R (read only, R44)."""
+    """configs/experiments.yaml as written by r/design_tests.R (read only)."""
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
@@ -100,7 +100,7 @@ def load_adjacency(path: Path = ADJACENCY) -> dict[str, list[str]]:
     return {u: str(n).split() for u, n in zip(a.uf, a.neighbors)}
 
 
-# ---------------------------------------------------------------- the Task 5 rule
+# ---------------------------------------------------------------- the design rule
 
 def allocate_strata(sizes: dict[int, int], n: int) -> dict[int, int]:
     """Treated UFs per stratum, as R's allocate_strata (r/mixfit/R/geo.R): one
@@ -121,16 +121,15 @@ def allocate_strata(sizes: dict[int, int], n: int) -> dict[int, int]:
 
 
 def fixed_buffer(rule: dict) -> list[str]:
-    """The rule's fixed buffer: empty in the Task 5 design (the rule has no such
+    """The rule's fixed buffer: empty in world-v1's design (the rule has no such
     key). A test's yaml `buffer` is its drawn buffer in world-v1 (T3's
-    neighbours), not part of the rule (carries 7)."""
+    neighbours), not part of the rule."""
     return sorted(rule.get("buffer") or [])
 
 
 def shock_excluded(rule: dict, test: dict, units: list[str]) -> list[str]:
     """UFs of rule.shock_exclusions in neither arm of `test`: those whose shock
-    starts on or before the test's last day (its last Monday + 6 days), ruling
-    R35."""
+    starts on or before the test's last day (its last Monday + 6 days)."""
     last = pd.Timestamp(test["end"]) + pd.Timedelta(days=6)
     shocks = (rule.get("shock_exclusions") or {}).get("shocks") or []
     return sorted({s["uf"] for s in shocks if s["uf"] in units and pd.Timestamp(s["from"]) <= last})
@@ -150,7 +149,7 @@ def draw_test(rule: dict, test: dict, units: list[str], seed: int, adjacency: di
     room = len(units) - len(exclude) - len(fixed)
     if n > len(pool) or n + donors > room:
         raise ValueError(
-            f"test {test['test_id']} needs {n} treated UFs from the pool and {donors} controls under the Task 5 "
+            f"test {test['test_id']} needs {n} treated UFs from the pool and {donors} controls under the design "
             f"rule; this scenario has {len(units)} UFs ({len(pool)} in the pool after exclusions): the rule cannot "
             f"run here")
     by: dict[int, list[str]] = {}
@@ -174,7 +173,7 @@ def draw_test(rule: dict, test: dict, units: list[str], seed: int, adjacency: di
 
 
 def draw_design(design: dict, cfg: dict, seed: int, adjacency: dict[str, list[str]]) -> list[dict]:
-    """The geo tests of one rep (ruling R18): every test of `design` drawn
+    """The geo tests of one rep: every test of `design` drawn
     again under its rule in the scenario's UFs."""
     units = sorted(cfg["ufs"])
     missing = set(units) - set(design["rule"]["strata"])
@@ -185,7 +184,7 @@ def draw_design(design: dict, cfg: dict, seed: int, adjacency: dict[str, list[st
 
 def rep_tests(scenario: str, design: dict, cfg: dict, seed: int, adjacency: dict[str, list[str]]) -> list[dict]:
     """The geo tests of one rep of `scenario`: none in a scenario of
-    NO_GEO_TESTS (ruling R86), otherwise draw_design."""
+    NO_GEO_TESTS, otherwise draw_design."""
     if scenario in NO_GEO_TESTS:
         return []
     return draw_design(design, cfg, seed, adjacency)
@@ -200,8 +199,8 @@ def geo_tests(tests: list[dict]) -> list[GeoTest]:
 
 def check_e4_tests(base: Interventions, tests: list[GeoTest]) -> None:
     """mixsim's truth_e4 applies a test twice when `base` already holds one with
-    its test_id (truth.py, frozen by R44), so the Monte Carlo checks before it
-    calls it (carries 4)."""
+    its test_id (frozen with world-v1), so the Monte Carlo checks before it
+    calls it."""
     ids = [t.test_id for t in base.geo_tests] + [t.test_id for t in tests]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
@@ -216,7 +215,7 @@ def truth_records(cfg: dict, seed: int, tests: list[GeoTest], people: int) -> li
     base = Interventions(geo_tests=tests)
     e4_base = Interventions()
     check_e4_tests(e4_base, tests)
-    e4 = records("E4", truth_e4(cfg, seed, 1, tests, base=e4_base)) if tests else []   # R86: no tests, no E4
+    e4 = records("E4", truth_e4(cfg, seed, 1, tests, base=e4_base)) if tests else []   # no tests, no E4
     return (records("E1", truth_e1(cfg, seed, 1, base=base))
             + records("E2", truth_e2(cfg, seed, 1, base=base))
             + e4
@@ -249,7 +248,7 @@ def write_rep(scenario: str, rep: int, out: Path, people: int) -> dict:
     seed = rep_seed(rep)
     tests = rep_tests(scenario, load_design(), cfg, seed, load_adjacency())
     geo = geo_tests(tests)
-    rule = NO_GEO_TESTS.get(scenario, "configs/experiments.yaml rule, drawn again from the rep seed (ruling R18)")
+    rule = NO_GEO_TESTS.get(scenario, "configs/experiments.yaml rule, drawn again from the rep seed")
     (d / "design.yaml").write_text(yaml.safe_dump(
         {"scenario": scenario, "rep": rep, "seed": seed, "rule": rule, "tests": tests},
         sort_keys=False), encoding="utf-8")
@@ -293,7 +292,7 @@ def run(scenario: str, reps: int, out: Path, people: int, resume: bool, *, start
         writer=None, cap_gb: float = CAP_GB) -> list[int]:
     """Write reps start .. start + reps - 1 of `scenario`; with `resume`, skip
     reps whose done.json exists, otherwise refuse them. Refuses a batch that
-    would take `out` past `cap_gb` (ruling R8, about REP_GB a rep until r/mc.R
+    would take `out` past `cap_gb` (about REP_GB a rep until r/mc.R
     consumes it). Returns the reps written."""
     writer = write_rep if writer is None else writer
     todo = []
@@ -306,7 +305,7 @@ def run(scenario: str, reps: int, out: Path, people: int, resume: bool, *, start
     need = folder_gb(out) + REP_GB * len(todo)
     if todo and need > cap_gb:
         raise RuntimeError(f"{len(todo)} reps would take {out} to about {need:.1f} GB, past the {cap_gb} GB cap "
-                           f"(ruling R8): let r/mc.R consume done reps first, or ask for fewer")
+                           f": let r/mc.R consume done reps first, or ask for fewer")
     if jobs > 1 and len(todo) > 1:
         Parallel(n_jobs=jobs)(delayed(writer)(scenario, r, out, people) for r in todo)
     else:

@@ -1,4 +1,4 @@
-"""Design world of the geo tests (Task 5, ruling R5): scenario a, seed 20261216,
+"""Design world of the geo tests: scenario a, seed 20261216,
 no intervention, weeks before 2024-01-01 only."""
 import pandas as pd
 

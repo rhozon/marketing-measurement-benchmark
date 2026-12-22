@@ -6,17 +6,17 @@ Every task calls an entry point that already exists in the repo:
   stand-in for landing the week's ad platform, TV, affiliate, ERP and web analytics exports);
 - dbt_build: scripts/build_marts.py runs `dbt build` (staging, intermediate, the marts and the
   reconciliation tests in dbt/tests) for the careful arm and then the careless arm, into one
-  DuckDB file, with the flags the canonical marts were built with in Task 7: the oracle
+  DuckDB file, with the same flags as the canonical marts: the oracle
   campaign-to-channel mapping that ingest writes beside the raw exports (labelled `oracle`), and
   the untracked-journey oracle table in the careful arm only;
-- anomalies: the Task 7 anomaly check on that file (r/mixfit/tests/testthat/test-anomaly.R with
+- anomalies: the anomaly check on that file (r/mixfit/tests/testthat/test-anomaly.R with
   MIX_DUCKDB set): R's detect_anomalies must flag as `reconcile` exactly the UF-weeks the dbt
   reconciliation flagged, or the task fails;
 - tar_make: Rscript -e "targets::tar_make()" in r/ (the store path is in r/_targets.yaml);
 - report: mixfit's run_summary() writes the targets metadata and the forecast monitor's alerts
   to $MIX_DATA/reports/weekly_mix.json.
 
-Paths come from the worker's environment: MIX_DATA (generated data, default
+Paths come from the worker's environment: MIX_DATA (the data the steps write, default
 ~/data/marketing-measurement), MIX_REPO (default: the repo holding this file) and MIX_PYTHON
 (default python, a Python with the repo installed). Airflow runs on Linux; docs/runbook.md says
 how the DAG is checked and run.

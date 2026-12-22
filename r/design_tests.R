@@ -1,4 +1,4 @@
-# Geo-test design of world-v1 (Task 5; rulings R5, R10, R30, R31, R32, R33, R35).
+# Geo-test design of world-v1.
 #
 # Usage, after `python -X utf8 -m scripts.design_world` in the repo root:
 #   cd r && Rscript design_tests.R [--workers N] [--n-sim N] [--grid-n-sim N]
@@ -13,26 +13,26 @@
 #   T3 tv off, 2024-10-07 to 2024-11-17, the neighbours of the treated praças
 #      as buffer (public/uf_adjacency.csv, the adjacency mixsim reads for the
 #      tv spillover), RS in neither arm (the test follows the floods, whose
-#      months sit in its pre-period; ruling R35).
+#      months sit in its pre-period).
 # Each test's treated UFs are one draw under the rule of mixfit's geo.R
 # (k-means strata, pool cap, exclusions, buffer, minimum controls), from the
 # stream geo_design_<test> of the design seed. The null SD of a design comes
 # from N_SIM ASC placebos that re-draw the treated UFs under the same rule in
 # the test weeks a year earlier, moved by whole weeks to keep the test's
-# distance to the next calendar event of configs/calendar.yaml (ruling R32,
-# mixfit's placebo_window). T1 keeps 6 UFs; T2
+# distance to the next calendar event of configs/calendar.yaml
+# (mixfit's placebo_window). T1 keeps 6 UFs; T2
 # and T3 take the smallest n_treat in 3..10 whose power for the expected effect
 # reaches 0.80 at alpha 0.10, or 10 when none does. Expected effects come from
 # the public priors of ASSUMPTIONS.md through the 2023 sales-to-spend ratio,
-# never from the world's truth (Task 6 computes it).
+# never from the world's truth (scripts/truth.py computes it later).
 #
 # Then the null-SD grid for the app: n_treat 3..10 x weeks 4, 6, 8, 10 under
 # the base rule, placebos in windows drawn among the 2023 Mondays, fitted by
 # GRID_METHOD (see below). Each cell's fits are made once and converted to
-# every channel by the spend each placebo would remove (ruling R31).
+# every channel by the spend each placebo would remove.
 #
 # Writes ../configs/experiments.yaml (the rule and the three fixed sets, which
-# Task 6's load_experiments reads) and ../results/geo/design.json. Each set of
+# mixsim's load_experiments reads) and ../results/geo/design.json. Each set of
 # placebo fits is saved under $MIX_DATA/design/placebos and reused by a rerun
 # with the same settings, so a crash loses no finished set.
 
@@ -57,7 +57,7 @@ N_SIM <- as.integer(arg("--n-sim", 300L))
 ALPHA <- 0.10
 TARGET_POWER <- 0.80
 N_TREAT_SCAN <- 3:10
-# Grid method and size from measured runtime (ruling R31). One ASC placebo fit
+# Grid method and size from measured runtime. One ASC placebo fit
 # took 0.8 to 2 s in one process on an idle machine, but under sustained load
 # on this laptop (Intel Core 7 150U, 15 W, 2 performance and 8 efficiency
 # cores) 6 workers gave 0.22 to 1.8 s of wall time per fit: the designs' 5,100
@@ -83,12 +83,12 @@ PRIORS <- list(
     "Shapiro et al. (2021): median TV elasticity, baseline specification (ASSUMPTIONS.md target 2);",
     "long run, so the part inside a 6-week window is smaller"))
 )
-# Naive search_brand iROAS a reader may hold (ruling R33): the pilot's
+# Naive search_brand iROAS a reader may hold: the pilot's
 # last-click ROAS and the value M3 implies. T1 reports how surely its 90%
 # interval leaves each out when the true iROAS is 0.
 NAIVE_T1 <- list(list(name = "pilot last-click ROAS of search_brand", iroas = 48),
                  list(name = "M3-implied iROAS of search_brand", iroas = 200))
-# T2's RS exclusion is the brief's; ruling R35 extends it to every test that
+# T2's RS exclusion is the plan's; the design extends it to every test that
 # overlaps or follows May to August 2024 (mixfit's SHOCKS, shock_exclusions).
 TESTS <- list(
   T1 = list(channel = "search_brand", scale = 0, start = "2024-03-04", weeks = 6L, n_treat = 6L,
@@ -300,7 +300,7 @@ grid_method_check <- lapply(designs, function(d) {
        cor_gap = stats::cor(pl$gap, d$placebos$gap), seconds_scm = attr(pl, "seconds"))
 })
 
-# ---- null-SD grid for the app (ruling R31) ------------------------------------------
+# ---- null-SD grid for the app ------------------------------------------
 grid <- list()
 for (n in GRID_N_TREAT) for (w in GRID_WEEKS) {
   pl <- placebos_of(sprintf("grid_n%02d_w%02d", n, w), rule0, n, w, NULL, GRID_METHOD, GRID_N_SIM, "grid_null")

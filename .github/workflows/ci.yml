@@ -62,11 +62,12 @@ jobs:
           r-version: "4.4.1"
           use-public-rspm: true
       - name: System libraries
+        # libnode-dev: V8, which pointblank needs through gt and juicyjuice, links Node's library on Ubuntu
         run: |
           sudo apt-get update
           sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev \
             libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev \
-            libgit2-dev libglpk-dev libgmp-dev libudunits2-dev cmake
+            libgit2-dev libglpk-dev libgmp-dev libudunits2-dev libnode-dev cmake
       - uses: r-lib/actions/setup-renv@v2
         with:
           working-directory: r

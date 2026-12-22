@@ -1,4 +1,4 @@
-"""Draw rule of the pilot geo tests (ruling R17)."""
+"""Draw rule of the pilot geo tests."""
 from mixsim.anchors import load_ufs
 from scripts import pilot_world as pw
 from scripts.pilot_world import EXCLUDED_UFS, N_TEST_UFS, draw_pool, draw_test_ufs

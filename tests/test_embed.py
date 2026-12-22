@@ -9,7 +9,7 @@ from mixclass import embed_names
 from mixclass.campaigns import PLATFORMS, campaign_table
 
 RAW = Path(os.environ.get("MIX_DATA", Path.home() / "data" / "marketing-measurement")) / "world-v1" / "a" / "raw"
-needs_raw = pytest.mark.skipif(not RAW.exists(), reason="world-v1 raw exports not generated")
+needs_raw = pytest.mark.skipif(not RAW.exists(), reason="world-v1 raw exports not written")
 
 
 def test_embed_shape_and_norm():

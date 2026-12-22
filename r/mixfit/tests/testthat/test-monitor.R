@@ -1,4 +1,4 @@
-# Task 13: monitoring of the weekly forecasts (spec 6.4: observed sales against the forecast
+# Monitoring of the weekly forecasts (spec 6.4: observed sales against the forecast
 # interval, an alert after k weeks outside, parameter drift), the run summary of the weekly
 # DAG's report task, and MLflow tracking from R.
 

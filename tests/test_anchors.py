@@ -40,7 +40,7 @@ def test_pmc_fallback_flagged():
     assert (p.source == "fallback_total").any()
 
 
-def test_fallback_fills_missing_uf_months():   # Review Focus 1
+def test_fallback_fills_missing_uf_months():
     raw = fake_sidra_with_gap(uf="AP", months=["2023-02-01", "2023-03-01"])
     p = build_pmc(raw)
     gap = p[(p.uf == "AP") & p.month.isin(pd.to_datetime(["2023-02-01", "2023-03-01"]))]

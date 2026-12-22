@@ -1,7 +1,7 @@
 Type: project
 Description: R environment of the marketing measurement benchmark. renv snapshots
     (snapshot.type explicit) the packages listed here and their dependencies: the
-    inference stack installed in Task 1 and what the scripts in r/ and the mixfit
+    inference stack installed at setup and what the scripts in r/ and the mixfit
     package (r/mixfit) use.
 Imports:
     arrow,

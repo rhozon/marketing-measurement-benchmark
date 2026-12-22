@@ -1,4 +1,4 @@
-# Placebo check of the geo estimators before the second pilot run (ruling R17).
+# Placebo check of the geo estimators before the second pilot run.
 #
 # Usage, after `python -X utf8 -m scripts.pilot_world --reps 20` in the repo root:
 #   cd r && Rscript placebo_check.R
@@ -76,7 +76,7 @@ score <- function(variant, method) {
 }
 
 res <- list(
-  check = "placebo on the no-test worlds, ruling R17",
+  check = "placebo on the no-test worlds, before the second pilot run",
   limit = LIMIT,
   reps = length(truth$reps),
   fixed_ufs = RUN1_UFS,

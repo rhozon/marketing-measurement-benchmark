@@ -1,7 +1,7 @@
 # The Stan MMM against data drawn from its own generative form, written out
 # here independently of R/mmm.R: geometric adstock with weights normalised to
 # sum 1, Hill saturation on spend over its mean, Fourier seasonality and trend
-# in a log base, Student-t noise. Since ruling R19 the adstock and Hill shapes
+# in a log base, Student-t noise. The adstock and Hill shapes
 # are fixed per fit (a grid ranked on held-out weeks, or shapes given), and
 # the fits of the best sets are combined by stacking weights.
 
@@ -158,7 +158,7 @@ test_that("test_roi_prior_pins_experiment_iroas_not_fit_window", {
   skip_if_no_cmdstan()
   sim <- sim_own_form()
   # tv off in 2023-07-03 to 2023-08-07: with the true shapes, tv's iROAS over
-  # those weeks is about 0.62 of its fit-window iROAS (adstock carries part of
+  # those weeks is about 0.62 of its fit-window iROAS (adstock moves part of
   # the effect past the test weeks), so the two estimands differ
   weeks <- 79:84
   test <- tibble::tibble(channel = "tv", mean = 2.0, sd = 0.05, ufs = list("XX"),
@@ -283,7 +283,7 @@ test_that("test_calibration_moves_mediated_channel_cell_iroas", {
   expect_equal(mean(mmm_cell_iroas(fit, mf$sim$panel, test)), cal, tolerance = 1e-3)
 })
 
-# Ruling R67: tv switched off in AA and BB already in the panel (the lower
+# Tv switched off in AA and BB already in the panel (the lower
 # arm observed), CC the control. The prior's cell iROAS is the lift from the
 # observed arm up to the imputed planned spend, through brand queries too;
 # Stan's iroas_cell and R's mmm_cell_iroas must agree.
@@ -351,7 +351,7 @@ test_that("test_stacking_works_when_a_fit_lost_a_chain", {
   expect_equal(nrow(d), 3000L)
 })
 
-# Ruling R95: two fits of the same data with the same seed, through the entry point the targets
+# Two fits of the same data with the same seed, through the entry point the targets
 # pipeline uses (fit_mmm_safe with 4 chains run in parallel, as fit_stan in r/_targets.R), give
 # the same draws and diagnostics.
 test_that("test_seeded_fit_reproduces_its_draws", {
@@ -370,7 +370,7 @@ test_that("test_seeded_fit_reproduces_its_draws", {
   expect_identical(a$stack[keep], b$stack[keep])
   expect_identical(a$diag$init, "pathfinder")
   expect_identical(a$diag$n_chains_replaced, 0L)
-  # the seconds spent on the initial values are part of each set's seconds (ruling R99)
+  # the seconds spent on the initial values are part of each set's seconds
   expect_length(a$stack$init_seconds, nrow(a$stack))
   expect_true(all(a$stack$init_seconds > 0 & a$stack$init_seconds < a$stack$seconds))
   expect_equal(a$diag$init_seconds, sum(a$stack$init_seconds))
@@ -379,7 +379,7 @@ test_that("test_seeded_fit_reproduces_its_draws", {
 test_that("test_pathfinder_inits_take_each_paths_best_draw", {
   # CmdStan writes the draws of paths that run at once through one concurrent writer, so they
   # can come back interleaved: the path__ column, not the row position, says which path a draw
-  # is from (ruling R95)
+  # is from
   d <- data.frame(lp__ = c(-5, -1, -4, -2, -3, -6, -7, -8), path__ = c(1, 2, 1, 2, 1, 2, 1, 2), a = 1:8)
   pf <- structure(list(draws = function(...) posterior::as_draws_df(d)), class = "CmdStanPathfinder")
   mod <- list(variables = function() list(parameters = list(a = list(dimensions = 0))))

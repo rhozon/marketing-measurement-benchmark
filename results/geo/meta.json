@@ -15,7 +15,7 @@
   },
   "pre_mask_settings": {
     "none": "no earlier 2024 test: masked and unmasked coincide, run once",
-    "masked": "pre-test weeks leave out every earlier 2024 test and 4 washout weeks after it (ruling R65; main result)",
+    "masked": "pre-test weeks leave out every earlier 2024 test and 4 washout weeks after it (main result)",
     "unmasked": "every week before the test is a pre-test week (sensitivity)"
   },
   "pre_masks": [
@@ -38,7 +38,7 @@
   "pre_mask_handling": "masked weeks leave the series of every unit before any fit: G1 to G5, the placebos and the conformal interval run on the kept weeks in time order, renumbered; G6 (CausalImpact) keeps the whole timeline for its local level, with the treated series NA in the masked weeks and the donor covariates complete; the conformal moving blocks shift over the kept weeks, so a block may join weeks on either side of a masked stretch",
   "placebo": "space placebo: each control UF in turn treated, the other controls its donors; statistic |mean post-test gap| / pre-test RMSPE; p = (1 + placebos at least the test's) / (1 + placebos)",
   "conformal": "Chernozhukov, Wuthrich and Zhu (2021): constant weekly effect, synthetic control (simplex weights) refitted on every kept week under each null, |sum of post-test residuals|, every circular shift of the residuals; the set is every effect with p > 0.05 (the same rule as G4's interval); the same interval for every method of a test and setting",
-  "iroas": "ruling R64: estimated lift over the observed spend changed (geo_spend_changed); R36: NA with note 'spend too small' below R$ 1,000",
+  "iroas": "estimated lift over the observed spend changed (geo_spend_changed); NA with note 'spend too small' below R$ 1,000 of spend changed",
   "seeds": {
     "sdid_placebo": 49783248,
     "causalimpact": 134334411,

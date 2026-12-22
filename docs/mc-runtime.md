@@ -1,6 +1,6 @@
-# Monte Carlo runtime (Task 12)
+# Monte Carlo runtime
 
-The quick run of Step 5 measured scenario a with 5 reps and 2 Bayesian reps on the laptop the study runs on (Intel Core 7 150U, 10 cores and 12 threads, 31.7 GB RAM, shared with other work). This page projects the full run from those timings, under the time rule of spec section 5 that fired in Task 3: the Bayesian MMM runs 10 reps on scenarios a, b, e and f only, and the fast methods run 100 reps on all six scenarios. The projection fired the stop rule; rulings R84 to R91 then cut the run to fit 12 hours, and the last section measures the full run as it ran.
+The quick run of Step 5 measured scenario a with 5 reps and 2 Bayesian reps on the laptop the study runs on (Intel Core 7 150U, 10 cores and 12 threads, 31.7 GB RAM, shared with other work). This page projects the full run from those timings, under the time rule of spec section 5, which the pilot's timings had triggered: the Bayesian MMM runs 10 reps on scenarios a, b, e and f only, and the fast methods run 100 reps on all six scenarios. The projection fired the stop rule; the study then cut the run to fit 12 hours ("Proposed cuts" and the decisions after it), and the last section measures the full run as it ran.
 
 Commands of the quick run, on 2026-12-20:
 
@@ -15,7 +15,7 @@ cd r && Rscript mc.R --scenario a --reps 5 --bayes-reps 2 --resume --out $MIX_DA
 
 | stage | mean (s) | min | max |
 |---|---|---|---|
-| draw the geo tests (Task 5 rule, R18) | 0.12 | 0.11 | 0.12 |
+| draw the geo tests (design rule, drawn again per rep) | 0.12 | 0.11 | 0.12 |
 | simulate the world with journeys | 5.69 | 5.32 | 6.30 |
 | write the world | 1.15 | 1.06 | 1.36 |
 | raw platform, ERP and analytics files | 9.25 | 8.57 | 9.58 |
@@ -58,16 +58,16 @@ M4 passed the failure rule in both reps. M5 and M6 failed it in both, 4 of 4 fit
 - M6 rep 0: rhat 1.0140 and 1.0114.
 - M6 rep 1: rhat 1.0141 and 1.0151.
 
-No fit came near the divergence limit (at most 1 in 8,000 draws). These are the margins Task 11 found on world-v1 (M5 rhat 1.013 and bulk ESS 402, M6 rhat 1.017 and bulk ESS 343), where ruling R74 kept the fits with their flags. Under the Monte Carlo rule (Review Focus 3) a failed fit stays out of bias and coverage, so with these settings M5 and M6 would have no bias or coverage at all, and the comparisons of R67 and R82 could not be made.
+No fit came near the divergence limit (at most 1 in 8,000 draws). These are the margins the main pipeline found on world-v1 (M5 rhat 1.013 and bulk ESS 402, M6 rhat 1.017 and bulk ESS 343), where the fits were kept with their flags. Under the Monte Carlo rule a failed fit stays out of bias and coverage, so with these settings M5 and M6 would have no bias or coverage at all, and two planned comparisons could not be made: M6 against M5 coverage, and M6 on brand search.
 
 ## Projection of the full run
 
-Serial hours, each rep's methods one after another, at scenario a's timings. Scenarios b and e have scenario a's 27 UFs and 209 weeks. Scenario f has 5 UFs and 104 weeks (9% of the UF-weeks), so a's timing is an upper bound there. Its geo tests also wait on a ruling (below).
+Serial hours, each rep's methods one after another, at scenario a's timings. Scenarios b and e have scenario a's 27 UFs and 209 weeks. Scenario f has 5 UFs and 104 weeks (9% of the UF-weeks), so a's timing is an upper bound there. Its geo tests also wait on a decision (below).
 
 | part | a | b | c | d | e | f | total |
 |---|---|---|---|---|---|---|---|
-| worlds, 100 reps (51.1 s) | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | ruling | 7.1 |
-| fast methods, 100 reps (40.4 s) | 1.1 | 1.1 | 1.1 | 1.1 | 1.1 | ruling | 5.6 |
+| worlds, 100 reps (51.1 s) | 1.4 | 1.4 | 1.4 | 1.4 | 1.4 | to decide | 7.1 |
+| fast methods, 100 reps (40.4 s) | 1.1 | 1.1 | 1.1 | 1.1 | 1.1 | to decide | 5.6 |
 | M4, 10 reps (1,663 s) | 4.6 | 4.6 | | | 4.6 | 4.6 or less | 18.5 |
 | M5, 10 reps (2,421 s) | 6.7 | 6.7 | | | 6.7 | 6.7 or less | 26.9 |
 | M6, 10 reps (2,690 s) | 7.5 | 7.5 | | | 7.5 | no tests | 22.4 |
@@ -84,36 +84,36 @@ Both conditions of the stop rule hold, so the full run did not start.
 
 ## Proposed cuts
 
-Each cut needs a ruling; none was applied. Hours are serial, at scenario a's timings, for the Bayesian part. The fast part (A1, A6, A7, A9, G1, G3, G4 and M1 on 100 reps of scenarios a to e) adds about 4 h on the clock, which leaves about 8 h for the fits.
+Each cut needs a decision; none was applied. Hours are serial, at scenario a's timings, for the Bayesian part. The fast part (A1, A6, A7, A9, G1, G3, G4 and M1 on 100 reps of scenarios a to e) adds about 4 h on the clock, which leaves about 8 h for the fits.
 
 | cut | Bayesian work | serial h |
 |---|---|---|
 | M5 and M6 only (M4 is the baseline without controls), both shape sets, 5 reps of a | 10 fits | 7.1 |
-| M5 and M6 only, one shape set (the ranked best, no loo stacking: departs from R19), 10 reps of a | 20 fits | 7.1 |
+| M5 and M6 only, one shape set (the ranked best, no loo stacking: departs from the stacking rule), 10 reps of a | 20 fits | 7.1 |
 | M4, M5 and M6, both sets, 4 reps of a | 12 fits | 7.5 |
 | M5 and M6 only, both sets, 10 reps of a, 2 fits at once (8 of 12 threads; speed-up not measured, about 1.6 times assumed) | 20 fits | 14.2 (about 9 on the clock) |
 
 Fewer draws do not help: with 2,000 draws a chain the minimum bulk ESS is already at the 400 limit, so 1,000 draws would fail on ESS every time.
 
-Whatever the cut, M5 and M6 fail the rule by small margins. A ruling is needed on that too:
+Whatever the cut, M5 and M6 fail the rule by small margins. A decision is needed on that too:
 
-- **(a) Keep the rule.** Report M5 and M6 as failed in every rep, with their diagnostics. Then R67 and R82 have no numbers.
-- **(b) Two tables.** Keep the rule for the main table, and add a flagged table that scores the failed fits too, as Task 11 kept its flagged fits under R74.
-- **(c) More draws.** Use 4,000 draws a chain for M5 and M6, about 60% more time. That should lift bulk ESS above 400, but it may not bring rhat under 1.01: in Task 11, 1000 warmup did not.
+- **(a) Keep the rule.** Report M5 and M6 as failed in every rep, with their diagnostics. Then the M6 against M5 and the M6 brand-search comparisons have no numbers.
+- **(b) Two tables.** Keep the rule for the main table, and add a flagged table that scores the failed fits too, as the main pipeline kept its flagged fits.
+- **(c) More draws.** Use 4,000 draws a chain for M5 and M6, about 60% more time. That should lift bulk ESS above 400, but it may not bring rhat under 1.01: in the main pipeline, 1000 warmup did not.
 - **(d) A looser rule for the Monte Carlo.** For example rhat 1.05 and bulk ESS 100.
 
-The rulings: R84 ran M5 and M6 only, both sets, one fit at a time beside the fast part, until the 12 h mark (a variant of the first cut). R85 chose (b). R86 gave f no geo tests. R87 kept the fast part's priority, with a cut to an equal rep count, never below 50, if it would pass the mark.
+The decisions: run M5 and M6 only, both sets, one fit at a time beside the fast part, until the 12 h mark (a variant of the first cut); report two tables, option (b); give f no geo tests; keep the fast part's priority, with a cut to an equal rep count, never below 50, if it would pass the mark.
 
 ## What the full run leaves out
 
-- **O1 to O5 regret per rep.** Each rep's truth plan (E6) is an SLSQP over the generator: 524.6 s for world-v1's 20 reps in Task 6 (results/truth/world-v1/manifest.json). The plans O2 to O5 also need each rep's Bayesian posteriors and optimizers. The projection leaves no room for them, so regret stays on world-v1 only (results/budget), as ruling R83 allows.
-- **Classification error per rep.** The marts of every rep use the oracle campaign mapping: the oracle arm (R48). The Monte Carlo measures estimator error; classification error is measured on world-v1 (Tasks 8 and 11), whose careful mart equals the oracle mapping on world-v1's campaigns only (R69).
-- **Methods beyond the page set.** A2 to A5, A8, G2, G5, G6, M2 and M3 keep their world-v1 results. A8 alone took 1,218 s on world-v1's observed arm in its first run (Task 9).
-- **Scenario f's geo tests.** It has 5 UFs (SP, MG, PR, PE, PA). The Task 5 rule needs a pool of UFs other than SP to treat 6 of them and keep 8 controls in T1, and 10 treated UFs in T2 and T3. Ruling R86: f has no geo tests (`scripts/mc_worlds.py`, `NO_GEO_TESTS`), so it has no G1, G3, G4 or M6 rows and no E4 truth.
+- **O1 to O5 regret per rep.** Each rep's truth plan (E6) is an SLSQP over the generator: 524.6 s for world-v1's 20 reps (results/truth/world-v1/manifest.json). The plans O2 to O5 also need each rep's Bayesian posteriors and optimizers. The projection leaves no room for them, so regret stays on world-v1 only (results/budget), as the study design allows.
+- **Classification error per rep.** The marts of every rep use the oracle campaign mapping: the oracle arm. The Monte Carlo measures estimator error; classification error is measured on world-v1, whose careful mart equals the oracle mapping on world-v1's campaigns only.
+- **Methods beyond the page set.** A2 to A5, A8, G2, G5, G6, M2 and M3 keep their world-v1 results. A8 alone took 1,218 s on world-v1's observed arm in its first run.
+- **Scenario f's geo tests.** It has 5 UFs (SP, MG, PR, PE, PA). The geo-test design rule needs a pool of UFs other than SP to treat 6 of them and keep 8 controls in T1, and 10 treated UFs in T2 and T3. So f has no geo tests (`scripts/mc_worlds.py`, `NO_GEO_TESTS`), so it has no G1, G3, G4 or M6 rows and no E4 truth.
 
 ## Disk
 
-A rep takes about 63 MB until `r/mc.R` has checkpointed every method it runs: marts 50 MB, world 13 MB. Then its journeys and marts are deleted (ruling R8) and about 1 MB stays: the observed panel, the truth, the design and the checkpoints. A batch of reps is refused when it would take `$MIX_DATA/mc` past 5 GB (counted at 0.1 GB a rep), so worlds are written in batches of about 20 reps ahead of `r/mc.R`. The Bayesian reps keep their marts until their fits are done: 40 of them take about 2.5 GB of the 5.
+A rep takes about 63 MB until `r/mc.R` has checkpointed every method it runs: marts 50 MB, world 13 MB. Then its journeys and marts are deleted and about 1 MB stays: the observed panel, the truth, the design and the checkpoints. A batch of reps is refused when it would take `$MIX_DATA/mc` past 5 GB (counted at 0.1 GB a rep), so worlds are written in batches of about 20 reps ahead of `r/mc.R`. The Bayesian reps keep their marts until their fits are done: 40 of them take about 2.5 GB of the 5.
 
 ## Full run
 
@@ -125,9 +125,9 @@ cd r && Rscript mc_streams.R bayes --start-epoch 1797773108
 cd r && Rscript mc.R --scenario <s> --reps <n> --bayes-reps 10 --score-only    # results/mc/<s>.json
 ```
 
-### Fast stream (R87, R90)
+### Fast stream
 
-The fast stream ran A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f, R86) with 5 R workers. The workers wrote the worlds themselves. 5 workers leave 7 of the 12 threads for the 4 chains of the Bayesian stream.
+The fast stream ran A1, A6, A7, A9, G1, G3, G4 and M1 (no geo methods in f) with 5 R workers. The workers wrote the worlds themselves. 5 workers leave 7 of the 12 threads for the 4 chains of the Bayesian stream.
 
 | scenario | reps scored | reps run by the stream | seconds | s a rep | ended |
 |---|---|---|---|---|---|
@@ -142,15 +142,15 @@ The laptop throttles under sustained load (15 W). Scenario a ran 44 s a rep for 
 
 The stream was restarted twice at a scenario boundary. Each time the child had run for about 15 s, and no checkpoint was lost because the stream resumes from the checkpoints. The first restart, after b, made the check run after every scenario. The second, after c, made it project from each scenario's whole rate.
 
-After e, its rate (80.0 s a rep) projected f's remaining reps at 0.8 h against 0.7 h left. So the stream cut the fast reps to 92, above R87's floor of 50, and f ran reps 0 to 91. Under R90, a to c keep their 100 reps and d to f are scored on an equal 92. d and e ran 100 reps; their reps 92 to 99 are left out of the tables.
+After e, its rate (80.0 s a rep) projected f's remaining reps at 0.8 h against 0.7 h left. So the stream cut the fast reps to 92, above the floor of 50, and f ran reps 0 to 91. By the study's rule, a to c keep their 100 reps and d to f are scored on an equal 92. d and e ran 100 reps; their reps 92 to 99 are left out of the tables.
 
-### Bayesian stream (R84, R88, R89, R91)
+### Bayesian stream
 
-The Bayesian stream ran M5 and M6 only, both shape sets stacked by loo (R19), one fit at a time with 4 chains.
+The Bayesian stream ran M5 and M6 only, both shape sets stacked by loo, one fit at a time with 4 chains.
 
-R84 reuse: the quick run's M5 and M6 checkpoints of a reps 0 and 1 were reused. Their settings match the stream's: warmup 1000, 2,000 draws, pre-warmup 150, 2 shape sets, 4 chains, and the seeds 51000 + 10r and 61000 + 10r. `git diff d37dfe5 -- r/mc.R` changes no seed, spec, chain count or time limit; it only stores the seed in the checkpoint. M4 keeps its 2 quick-run reps, labelled indicative in `results/mc/a.json`.
+Reuse: the quick run's M5 and M6 checkpoints of a reps 0 and 1 were reused. Their settings match the stream's: warmup 1000, 2,000 draws, pre-warmup 150, 2 shape sets, 4 chains, and the seeds 51000 + 10r and 61000 + 10r. `git diff d37dfe5 -- r/mc.R` changes no seed, spec, chain count or time limit; it only stores the seed in the checkpoint. M4 keeps its 2 quick-run reps, labelled indicative in `results/mc/a.json`.
 
-Beside the fast stream a fit ran about 2.9 times slower than alone. M5 of a rep 2 took 6,928 s against 2,423 s in the quick run, because 4 chains and 5 fast workers shared a power-limited CPU at about 0.7 of a core each. So R89 moved f's M5 reps ahead of a reps 3 and 4. R91 then skipped the last f reps once running them would leave no room for a rep 3's pair. The rule applied was "start only if the fits can end before the mark", judged from the rolling mean of the last 3 fit times. While the fast stream ran, those were this run's fits beside it. After it, they would have been fits run alone.
+Beside the fast stream a fit ran about 2.9 times slower than alone. M5 of a rep 2 took 6,928 s against 2,423 s in the quick run, because 4 chains and 5 fast workers shared a power-limited CPU at about 0.7 of a core each. So f's M5 reps were moved ahead of a reps 3 and 4, and the last f reps were then skipped once running them would leave no room for a rep 3's pair. The rule applied was "start only if the fits can end before the mark", judged from the rolling mean of the last 3 fit times. While the fast stream ran, those were this run's fits beside it. After it, they would have been fits run alone.
 
 | item | started | projected (s) | wall (s) | M5 (s) | M6 (s) | failure rule |
 |---|---|---|---|---|---|---|
@@ -164,17 +164,17 @@ Beside the fast stream a fit ran about 2.9 times slower than alone. M5 of a rep 
 | f rep 5 | 16:22:34 | 1,169 | 821 | 639 | | passes |
 | f rep 6 | 16:36:15 | 1,127 | 1,579 | 1,424 | | passes |
 | f rep 7 | 17:02:34 | 1,348 | 2,849 | 2,719 | | fails (rhat 1.086, bulk ESS 34) |
-| f reps 8, 9 | skipped 17:50:03 (R91): rep 8 then a rep 3 would have ended 84 s past the mark | | | | | |
+| f reps 8, 9 | skipped 17:50:03: rep 8 then a rep 3 would have ended 84 s past the mark | | | | | |
 | a rep 3 | 17:50:03 | 14,839 | 14,105 | 6,843 | 7,070 | both pass |
 | a rep 4, b | stopped 21:45:08: no pair could end before the mark (14,523 s projected, 2,399 s left) | | | | | |
 
 The first projection (5,201 s) used the quick run's times, run alone; the stream had no fit of its own yet. The outside time of a rep (world written again, cleanup) was 130 to 182 s for f.
 
-The order changed twice while the stream ran, both times at a rep boundary and with no fit stopped. Each time the driver was held on a zero-byte marker in place of the next rep's marts, stopped while it waited with no child process, and started again with the amended order: R88 at 14:33 and R91 at 15:39. Each restart kept the items of the state file. A test before the run showed that stopping a driver mid-fit would stop its fit too, which is why the marker was used.
+The order changed twice while the stream ran, both times at a rep boundary and with no fit stopped. Each time the driver was held on a zero-byte marker in place of the next rep's marts, stopped while it waited with no child process, and started again with the amended order: at 14:33 and at 15:39. Each restart kept the items of the state file. A test before the run showed that stopping a driver mid-fit would stop its fit too, which is why the marker was used.
 
-**f's worlds.** A side job wrote f reps 0 to 9 ahead of the fast stream (`mc.R --scenario f --reps 10 --bayes-reps 0 --generate --resume`, 1,522 s). So when the Bayesian stream reached them, their fast checkpoints existed and their marts had been deleted (R8). The Bayesian stream wrote each world again from its seed (31120000 + r) before the fit, and the fast stream skipped those reps because all its methods were checkpointed. Identity check:
+**f's worlds.** A side job wrote f reps 0 to 9 ahead of the fast stream (`mc.R --scenario f --reps 10 --bayes-reps 0 --generate --resume`, 1,522 s). So when the Bayesian stream reached them, their fast checkpoints existed and their marts had been deleted. The Bayesian stream wrote each world again from its seed (31120000 + r) before the fit, and the fast stream skipped those reps because all its methods were checkpointed. Identity check:
 
-- The six files that survive R8 (design.yaml, truth.json, world/campaigns.parquet, controls.parquet, panel.parquet and world.json) hash the same (SHA-256) before and after the rewrite in all 8 fitted reps: 48 of 48 files.
+- The six files that survive the cleanup (design.yaml, truth.json, world/campaigns.parquet, controls.parquet, panel.parquet and world.json) hash the same (SHA-256) before and after the rewrite in all 8 fitted reps: 48 of 48 files.
 - f rep 0's rewritten journeys.parquet, hashed during its fit, matches a third write of the same rep into a scratch folder after the run.
 
 ### Rep counts and Monte Carlo standard errors
@@ -188,21 +188,21 @@ The order changed twice while the stream ran, both times at a rep boundary and w
 | e | 92 | | | |
 | f | 92 (no G1, G3, G4) | | 8 (1 failed) | no geo tests |
 
-The fast methods have no failed rep. With 92 to 100 reps, their coverage MCSE is at most 0.052 (at coverage near 0.5) and about 0.022 at 0.95. Each row of `perf` carries its own `mcse_bias` and `mcse_coverage`.
+The fast methods have no failed rep. With 92 to 100 reps, their coverage MCSE is at most 0.052 (at coverage near 0.5) and about 0.022 at 0.95. Each row of `perf` has its own `mcse_bias` and `mcse_coverage`.
 
-The Bayesian rows are thin. In the main table (spec rule), M5 and M6 on a rest on 1 rep each (rep 3), so they have no MCSE: both are NA below 2 reps (R93). f's M5 rests on 7 reps, with a coverage MCSE up to 0.19.
+The Bayesian rows are thin. In the main table (spec rule), M5 and M6 on a rest on 1 rep each (rep 3), so they have no MCSE: both are NA below 2 reps. f's M5 rests on 7 reps, with a coverage MCSE up to 0.19.
 
-The flagged table (R85) scores every fit. It has 4 reps for M5 and M6 on a (coverage MCSE up to 0.25), 2 for M4 (up to 0.35) and 8 for f's M5 (up to 0.18). Read from it, as R85 asks:
+The flagged table scores every fit. It has 4 reps for M5 and M6 on a (coverage MCSE up to 0.25), 2 for M4 (up to 0.35) and 8 for f's M5 (up to 0.18). Read from it:
 
-- **R67, M6 against M5 coverage:** equal on every channel and estimand except search_brand (M6 0 of 4, M5 1 of 4) and tv's E1 total (M6 2 of 4, M5 1 of 4). At an MCSE of 0.22 to 0.25, 4 reps cannot tell the two apart.
-- **R82, M6 on search_brand:** it misses in 4 of 4 reps on E1 short13, E1 total, E2 and E4 iROAS, every time above the truth. For example, E1 short13 runs 6.9 to 15.2 against a truth of 0.31 to 0.32.
+- **M6 against M5 coverage:** equal on every channel and estimand except search_brand (M6 0 of 4, M5 1 of 4) and tv's E1 total (M6 2 of 4, M5 1 of 4). At an MCSE of 0.22 to 0.25, 4 reps cannot tell the two apart.
+- **M6 on search_brand:** it misses in 4 of 4 reps on E1 short13, E1 total, E2 and E4 iROAS, every time above the truth. For example, E1 short13 runs 6.9 to 15.2 against a truth of 0.31 to 0.32.
 
-Three of a's four M5 and M6 fits failed the rule, by the margins of the quick run. a rep 3 passed both. f's one failure (rep 7) is not marginal: rhat 1.086 and bulk ESS 34 in the set that carries all the stacking weight.
+Three of a's four M5 and M6 fits failed the rule, by the margins of the quick run. a rep 3 passed both. f's one failure (rep 7) is not marginal: rhat 1.086 and bulk ESS 34 in the set that holds all the stacking weight.
 
-These Bayesian fits predate ruling R95 (Task 13), which made a seeded fit repeat its draws by running Pathfinder's initial-value paths on one thread and reading each path's draws by its path id; a rerun of these reps would not draw the same values.
+These Bayesian fits predate the change that made a seeded fit repeat its draws by running Pathfinder's initial-value paths on one thread and reading each path's draws by its path id; a rerun of these reps would not draw the same values.
 
 ### Clock, memory and disk
 
 - **Clock.** The Bayesian stream ended at 21:45:08 and the fast stream at 22:19:41, 11.91 h after the start. No fit was stopped.
 - **Memory.** Free physical memory went as low as 1.3 GB beside the other work on the laptop, while free commit stayed above 15 GB. A world generation peaks near 0.9 GB and each R worker holds about 0.8 GB.
-- **Disk.** After the run, `$MIX_DATA/mc` holds 509 MB: the R8 cleanup removed each rep's journeys and marts once its methods were checkpointed.
+- **Disk.** After the run, `$MIX_DATA/mc` holds 509 MB: the cleanup removed each rep's journeys and marts once its methods were checkpointed.

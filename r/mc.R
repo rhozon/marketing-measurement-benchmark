@@ -1,4 +1,4 @@
-# Monte Carlo of Task 12 (spec section 5, ADEMP): the page's core methods over the reps of one
+# Monte Carlo (spec section 5, ADEMP): the page's core methods over the reps of one
 # scenario, each rep scored against its own truth, with Monte Carlo standard errors and failed-fit
 # counts (Morris, White and Crowther 2019; perf() in mixfit, R/perf.R).
 #
@@ -10,36 +10,36 @@
 # Aims: bias, coverage and RMSE of each method, scenario and estimand, with their Monte Carlo
 #   standard errors.
 # Data-generating mechanisms: scenarios a to f of configs/world.yaml; rep r has seed 31120000 + r in
-#   every scenario; the treated UFs of T1 to T3 are drawn again in every rep under the Task 5 rule
-#   (ruling R18, scripts/mc_worlds.py).
+#   every scenario; the treated UFs of T1 to T3 are drawn again in every rep under the geo-test design rule
+#   (scripts/mc_worlds.py).
 # Estimands (each rep's own truth, truth.json):
 #   E1_short13, E1_total: iROAS 2024 at both horizons;  E2: mROAS;
 #   E4_lift: lift of each geo test in R$ (geo methods);  E4_iroas: iROAS over each test's cells
-#   (geo: lift over the observed spend changed, R64; MMM: lift between the arms, R67); the channel
+#   (geo: lift over the observed spend changed; MMM: lift between the arms); the channel
 #   names the test (T1 search_brand, T2 social, T3 tv);
-#   E5_share: attribution credit shares against E5's shares of incremental purchases (ruling R56);
+#   E5_share: attribution credit shares against E5's shares of incremental purchases;
 #   E5_level: A9's incremental purchases of retargeting against E5.
-# Methods (ruling R83): A1, A6, A7, A9; G1, G3, G4 in Task 10's main settings (T1 has no earlier
-#   test; T2 and T3 masked, R65; T3 with its buffer); M1 in every rep; M4, M5 and M6 (Task 11's
-#   specs and settings: 2000 draws per chain, R20; 1000 warmup for M5 and M6, R74; the shape grid
-#   with loo stacking, R19) on reps 0 to --bayes-reps - 1 of scenarios a, b, e and f only (the time
-#   rule of spec 5, fired in Task 3). M6's priors are this rep's G4 estimates over this rep's cells.
-#   The full run (ruling R84) runs M5 and M6 only, one fit at a time, in the order and to the clock
+# Methods: A1, A6, A7, A9; G1, G3, G4 in the geo analysis's main settings (T1 has no earlier
+#   test; T2 and T3 masked; T3 with its buffer); M1 in every rep; M4, M5 and M6 (the main
+#   pipeline's specs and settings: 2000 draws per chain; 1000 warmup for M5 and M6; the shape grid
+#   with loo stacking) on reps 0 to --bayes-reps - 1 of scenarios a, b, e and f only (the time
+#   rule of spec 5, triggered by the pilot's timings). M6's priors are this rep's G4 estimates over this rep's cells.
+#   The full run runs M5 and M6 only, one fit at a time, in the order and to the clock
 #   r/mc_streams.R keeps; M4 keeps the quick run's 2 reps, labelled indicative on its rows. Scenario f
-#   has no geo tests (ruling R86): no G1, G3, G4 or M6, with a note.
-# Failure (Review Focus 3, R19): a Stan fit fails when it errors or runs out of time, or when any of
+#   has no geo tests: no G1, G3, G4 or M6, with a note.
+# Failure: a Stan fit fails when it errors or runs out of time, or when any of
 #   its stacked fits has divergences above 1% of draws, rhat above 1.01 or bulk ESS below 400. A
 #   failed rep keeps its row and diagnostics, counts in n_failed and stays out of bias and coverage.
-#   A second table, flagged (ruling R85), scores every Bayesian fit, failed ones included, with each
-#   stacked fit's broken criterion and margin (fail_criteria); R67 and R82 are answered from it too.
+#   A second table, flagged, scores every Bayesian fit, failed ones included, with each
+#   stacked fit's broken criterion and margin (fail_criteria); M6 against M5 coverage and M6 on brand search are read from it too.
 #
 # Checkpoints: <root>/<scenario>/rep_NNN/est/<method>.rds, list(est, failed, seconds, diag, ...).
 # --resume skips methods already checkpointed. Once every method of a rep is checkpointed its
-# journeys and marts are deleted (ruling R8) unless --keep; a later run that needs them again
+# journeys and marts are deleted unless --keep; a later run that needs them again
 # regenerates the rep (same seed, same world) with scripts/mc_worlds.py, keeping est/.
 #
-# Writes <out>/<scenario>.json: the perf table; G1, G3 and G4 by test type (R66); M5 against M6
-# coverage (R67); M6's search_brand coverage (R82); each Bayesian fit's diagnostics and the failure
+# Writes <out>/<scenario>.json: the perf table; G1, G3 and G4 by test type; M5 against M6
+# coverage; M6's search_brand coverage; each Bayesian fit's diagnostics and the failure
 # share by method; the flagged table; the reps each method got; runtimes by method and stage. A
 # partial run of methods (fewer than 100 reps, or fewer than 10 Bayesian reps where they run) refuses
 # the repo's results folder: give --out elsewhere. --score-only writes the scores of what is
@@ -84,9 +84,9 @@ PYTHON <- Sys.getenv("MIX_PYTHON", file.path(Sys.getenv("USERPROFILE"), "venvs",
 
 METHODS_FAST <- c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1")
 METHODS_BAYES <- c("M4", "M5", "M6")
-BAYES_SCENARIOS <- c("a", "b", "e", "f")         # time rule of spec 5 (fired in Task 3)
-NO_GEO <- c(f = paste("G1, G3, G4 and M6 rows are absent: a 5-UF advertiser cannot meet the Task 5 rule (T1 alone",
-                      "needs 6 treated UFs from the pool and 8 controls), so scenario f runs no geo tests (ruling R86)"))
+BAYES_SCENARIOS <- c("a", "b", "e", "f")         # time rule of spec 5 (triggered by the pilot's timings)
+NO_GEO <- c(f = paste("G1, G3, G4 and M6 rows are absent: a 5-UF advertiser cannot meet the geo-test design rule (T1 alone",
+                      "needs 6 treated UFs from the pool and 8 controls), so scenario f runs no geo tests"))
 GEO <- !SCENARIO %in% names(NO_GEO)
 ONLY <- if (is.null(arg("--methods"))) NULL else strsplit(arg("--methods"), ",")[[1]]
 if (length(setdiff(ONLY, c(METHODS_FAST, METHODS_BAYES)))) stop("unknown methods: ", paste(setdiff(ONLY, c(METHODS_FAST, METHODS_BAYES)), collapse = " "))
@@ -94,23 +94,23 @@ if (length(setdiff(ONLY, c(METHODS_FAST, METHODS_BAYES)))) stop("unknown methods
 in_repo_results <- normalizePath(OUT, winslash = "/", mustWork = FALSE) == file.path(REPO, "results", "mc")
 partial <- REPS < 100 || (SCENARIO %in% BAYES_SCENARIOS && BAYES_REPS < 10) || !is.null(ONLY) || START != 0
 # a run of methods writes its scores outside the repo unless it is complete; --score-only writes the
-# final scores of whatever was checkpointed (rulings R84 and R87 cut the reps), with the counts in the JSON
+# final scores of whatever was checkpointed (the 12 h cap cut the reps), with the counts in the JSON
 if (in_repo_results && partial && !SCORE_ONLY) stop("a partial Monte Carlo run writes outside the repo's results: give --out")
 if (startsWith(normalizePath(ROOT, winslash = "/", mustWork = FALSE), REPO)) stop("--root must be outside the repo ($MIX_DATA)")
 
-# Task 11's settings (r/_targets.R): M4 as fit_stan, M5 and M6 as fit_stan_refit
+# The main pipeline's settings (r/_targets.R): M4 as fit_stan, M5 and M6 as fit_stan_refit
 FIT <- list(warmup = 500, sampling = 2000, pre_warmup = 150, n_sets = N_SETS)
-FIT_REFIT <- utils::modifyList(FIT, list(warmup = 1000))          # ruling R74
-TIME_LIMIT <- 2 * 60 * 60                                          # seconds per Stan fit (R69)
+FIT_REFIT <- utils::modifyList(FIT, list(warmup = 1000))
+TIME_LIMIT <- 2 * 60 * 60                                          # seconds per Stan fit
 CHAINS <- 4                                                        # at most 4 chains at a time
 CONTROLS <- c("brand_queries", "pmc_demand")
-PRIOR_ONLY <- "affiliate"                                          # ruling R73, M5 and M6
+PRIOR_ONLY <- "affiliate"                                          # M5 and M6, as the main pipeline
 SPECS <- list(M4 = mmm_spec(hier = TRUE),
               M5 = mmm_spec(hier = TRUE, controls = CONTROLS, prior_only = PRIOR_ONLY))   # spec_m5()
 BAYES_SEED <- c(M4 = 41000L, M5 = 51000L, M6 = 61000L)             # + 10 x rep; a fit's K sets use seed + k - 1
-WASHOUT <- 4                                                       # ruling R65
+WASHOUT <- 4
 E1_WINDOW <- c("2024-01-01", "2024-12-30")
-ATTR_SEED <- 20261219L                                             # + rep (Task 9's seed)
+ATTR_SEED <- 20261219L                                             # + rep (attribution's seed)
 N_BOOT <- 200
 LOOKBACK <- 30
 POP <- utils::read.csv(file.path(REPO, "public", "pop_uf.csv"))
@@ -128,7 +128,7 @@ save_ckpt <- function(r, m, x) {
 methods_of <- function(r) {
   m <- METHODS_FAST
   if (SCENARIO %in% BAYES_SCENARIOS && r < BAYES_REPS) m <- c(m, METHODS_BAYES)
-  if (!GEO) m <- setdiff(m, c("G1", "G3", "G4", "M6"))          # ruling R86
+  if (!GEO) m <- setdiff(m, c("G1", "G3", "G4", "M6"))
   if (!is.null(ONLY)) m <- intersect(m, ONLY)
   m
 }
@@ -147,7 +147,7 @@ ensure_world <- function(r) {
     return(FALSE)
   }
   if (file.exists(done)) {
-    log_step("rep %d: marts deleted after its checkpoints (R8): writing the world again", r)
+    log_step("rep %d: marts deleted after its checkpoints: writing the world again", r)
     file.remove(done)
   }
   t0 <- now()
@@ -193,7 +193,7 @@ window_days <- function(week) {
   rowSums(matrix(d >= as.Date("2024-10-01") & d <= as.Date("2024-12-31"), ncol = 7)) / 7
 }
 
-# A9's scale (Task 9): the platform's served retargeting impressions in the journey window per
+# A9's scale, as in r/attribution.R: the platform's served retargeting impressions in the journey window per
 # sampled person over the retargeting impressions in the tracked journeys
 ghost_scale <- function(r, panel, ev) {
   sample <- journey_sample(rep_path(r, "world", "journeys.parquet"))
@@ -253,7 +253,7 @@ run_m1 <- function(r, inp) {
   log_step("rep %d M1: %.1f s", r, now() - t1)
 }
 
-# M6's priors: this rep's G4 in its main setting over this rep's cells (geo_priors, as Task 11)
+# M6's priors: this rep's G4 in its main setting over this rep's cells (geo_priors, as the main pipeline)
 m6_spec <- function(r, inp) {
   g4 <- readRDS(ckpt(r, "G4"))$est
   mmm_spec(hier = TRUE, controls = CONTROLS, roi_prior = geo_priors(g4, inp$tests, inp$spend),
@@ -391,14 +391,14 @@ if (!length(est)) stop("no checkpointed rep to score")
 est <- do.call(rbind, est)
 truth <- do.call(rbind, truth)
 p <- perf(est[setdiff(names(est), "errored")], truth)
-# ruling R93: M4's label sits on its own rows (main and flagged tables)
+# M4's label sits on its own rows (main and flagged tables)
 labels <- if (any(est$method == "M4")) list(M4 = sprintf(paste(
-  "indicative (quick run, %d reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only),",
+  "indicative (quick run, %d reps): M4 has only the quick run's reps (the full run fits M5 and M6 only),",
   "not a Monte Carlo estimate"), length(unique(est$rep[est$method == "M4"])))) else list()
 p <- mc_label(p, labels)
 log_step("scored %d estimate rows over %d reps", nrow(est), length(unique(est$rep)))
 
-# Ruling R85: a second, flagged table scores every Bayesian fit, those that broke the failure rule
+# A second, flagged table scores every Bayesian fit, those that broke the failure rule
 # included (only fits that errored, with no estimate, stay out); each fit's broken criterion and margin
 bayes_est <- est[est$method %in% METHODS_BAYES, ]
 flag_est <- bayes_est
@@ -466,11 +466,11 @@ plain <- function(x) {
   if (is.list(x)) return(lapply(x, plain))
   x
 }
-# ruling R93: methods, Bayesian reps and the notes that depend on them come from the scored rows
+# methods, Bayesian reps and the notes that depend on them come from the scored rows
 meta <- mc_meta(est, fast = METHODS_FAST, bayes = METHODS_BAYES, bayes_planned = SCENARIO %in% BAYES_SCENARIOS,
                 no_geo = if (!GEO) unname(NO_GEO[SCENARIO]))
 res <- list(
-  scenario = SCENARIO, n = length(unique(est$rep)),             # reps scored (rulings R87, R90)
+  scenario = SCENARIO, n = length(unique(est$rep)),             # reps scored
   reps = list(first = min(reps), last = max(reps), scored = sort(unique(est$rep))),
   bayes_reps = meta$bayes_reps, methods = lapply(meta$methods, I),      # arrays even with one method
   settings = list(fit_m4 = FIT, fit_m5_m6 = FIT_REFIT, chains = CHAINS, time_limit = TIME_LIMIT, n_boot = N_BOOT,
@@ -479,7 +479,7 @@ res <- list(
   perf = p, by_test_type = by_test, m5_vs_m6 = m56,
   m6_search_brand = p[p$method == "M6" & p$channel == "search_brand", ],
   flagged = if (!is.null(p_flag)) list(
-    label = paste("FLAGGED (ruling R85): scores every Bayesian fit, those that broke the failure rule included;",
+    label = paste("FLAGGED: scores every Bayesian fit, those that broke the failure rule included;",
                   "the main table (perf) keeps the spec rule. criterion and margins per stacked fit in `criteria`",
                   "(rhat_over = rhat - 1.01, ess_under = 400 - bulk ESS, divergent_over = divergent share - 0.01;",
                   "positive breaks the rule)"),
@@ -488,18 +488,18 @@ res <- list(
     m6_search_brand = p_flag[p_flag$method == "M6" & p_flag$channel == "search_brand", ],
     m6_search_brand_misses = m6_misses, m6_search_brand_reps = sb),
   indicative = if (any(est$method == "M4")) list(M4 = paste(
-    "M4 has only the quick run's reps (ruling R84 runs M5 and M6 only): indicative, not a Monte Carlo estimate")),
+    "M4 has only the quick run's reps (the full run fits M5 and M6 only): indicative, not a Monte Carlo estimate")),
   bayes = bayes, runtime_by_method = runtime_by_method, runtime = runtime, worlds = worlds,
   notes = c(meta$notes,
-    sprintf(paste("n = %d reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f (rulings R87, R90);",
-                  "the Bayesian reps are in reps_by_method (rulings R84, R89, R91)"), length(unique(est$rep))),
+    sprintf(paste("n = %d reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f;",
+                  "the Bayesian reps are in reps_by_method"), length(unique(est$rep))),
     "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)",
-    "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)",
-    "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)",
-    "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share (ruling R56)",
-    paste("the marts use the oracle campaign mapping in every rep: the oracle arm (ruling R48). The Monte Carlo",
-          "measures estimator error; classification error is measured on world-v1 (Tasks 8 and 11)"),
-    "journeys: 200,000 people per rep (plan choice), attribution's observed arm only (Task 9)"))
+    "n_failed counts reps whose fit failed or broke the convergence rule in any stacked fit, and reps with no estimate where the truth exists; they stay out of bias and coverage",
+    "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests",
+    "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share",
+    paste("the marts use the oracle campaign mapping in every rep: the oracle arm. The Monte Carlo",
+          "measures estimator error; classification error is measured on world-v1 only"),
+    "journeys: 200,000 people per rep (plan choice), attribution's observed arm only"))
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
 path <- file.path(OUT, paste0(SCENARIO, ".json"))
 jsonlite::write_json(plain(res), path, auto_unbox = TRUE, digits = NA, pretty = TRUE, na = "null", null = "null")

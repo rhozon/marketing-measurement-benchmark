@@ -1,6 +1,6 @@
-# Monte Carlo performance (Task 12): perf() after Morris, White and Crowther (2019), keyed
-# truth joins, the scoring moved out of r/_targets.R, failed fits kept and counted (Review
-# Focus 3), and the deferred minors the Monte Carlo depends on (carries 1, 2, 3, 5, 9).
+# Monte Carlo performance: perf() after Morris, White and Crowther (2019), keyed
+# truth joins, the scoring moved out of r/_targets.R, failed fits kept and counted,
+# and the smaller fixes the Monte Carlo depends on.
 
 mc_rows <- function(value, lo = value - 1, hi = value + 1, failed = FALSE, method = "X",
                     estimand = "E1_short13", channel = "tv") {
@@ -43,7 +43,7 @@ test_that("test_perf_scores_each_rep_against_its_own_truth", {
 })
 
 test_that("test_failed_fits_counted_not_dropped", {
-  # Review Focus 3: rep 3 failed with no estimate, rep 5 failed the diagnostics rule but has
+  # Rep 3 failed with no estimate, rep 5 failed the diagnostics rule but has
   # numbers. Both are kept, counted in n_failed and left out of bias, RMSE and coverage.
   est <- mc_rows(c(11, 12, NA, 13, 100), failed = c(FALSE, FALSE, TRUE, FALSE, TRUE))
   p <- perf(est, mc_truth(rep(10, 5)))
@@ -127,7 +127,7 @@ test_that("test_score_estimates_on_known_numbers", {
 })
 
 test_that("test_score_estimates_errors_on_duplicate_truth_key", {
-  # carries 3: match() took the first of two truth rows without a word
+  # match() used to take the first of two truth rows without a word
   s <- score_inputs()
   s$truth$E1 <- rbind(s$truth$E1, s$truth$E1[1, ])
   expect_error(score_estimates(s$est, s$curves, s$truth), "duplicate truth key")
@@ -170,7 +170,7 @@ test_that("test_geo_priors_from_g4_rows", {
 })
 
 test_that("test_allocate_strata_pins_the_cross_language_cases", {
-  # carries 5: the contract the Python re-draws of ruling R18 follow (scripts/mc_worlds.py)
+  # the contract the Python re-draws of the geo tests follow (scripts/mc_worlds.py)
   expect_equal(unname(allocate_strata(c(`1` = 9, `2` = 9, `3` = 8), 6)), c(2L, 2L, 2L))
   expect_equal(unname(allocate_strata(c(`1` = 9, `2` = 9, `3` = 7), 10)), c(4L, 3L, 3L))
   expect_equal(unname(allocate_strata(c(`1` = 9, `2` = 9, `3` = 7), 2)), c(1L, 1L, 0L))
@@ -178,7 +178,7 @@ test_that("test_allocate_strata_pins_the_cross_language_cases", {
 })
 
 test_that("test_conformal_interval_gives_na_instead_of_hanging_or_stopping", {
-  # carries 1: a zero step would step forever; a rejected estimate stopped the rep
+  # a zero step would step forever; a rejected estimate used to stop the rep
   flat <- conformal_interval(function(h) 1, est = 0, step = 0, alpha = 0.05, tol = 1e-6)
   expect_true(all(is.na(flat)))
   expect_match(attr(flat, "note"), "step")
@@ -214,7 +214,7 @@ test_that("test_geo_conformal_returns_na_when_pre_fit_residuals_are_zero", {
 })
 
 test_that("test_failed_fit_passes_downstream", {
-  # carries 2: with_reference, reference_spend, mmm_decomp and forecast_plan take a failed fit
+  # with_reference, reference_spend, mmm_decomp and forecast_plan take a failed fit
   # and return NA with the fit's error instead of stopping
   panel <- fake_panel(n_weeks = 209)
   f <- fit_mmm_safe(panel, mmm_spec(hier = TRUE), fitter = function(...) stop("chains did not start"),
@@ -260,7 +260,7 @@ test_that("test_fit_failed_follows_the_task12_rule_over_every_stacked_fit", {
   fit <- structure(list(type = "stan", method = "M5", stack = stack,
                         diag = tibble::tibble(n_fits_failed = sum(stack$failed))), class = "mmm_fit")
   expect_false(fit_failed(fit))
-  fit$stack$rhat_max[2] <- 1.02                         # one of the K fits breaks the rule (R19)
+  fit$stack$rhat_max[2] <- 1.02                         # one of the K fits breaks the rule
   fit$stack$failed <- task12_failed(fit$stack)
   expect_true(fit_failed(fit))
   fit$stack$rhat_max[2] <- 1.004
@@ -269,7 +269,7 @@ test_that("test_fit_failed_follows_the_task12_rule_over_every_stacked_fit", {
   expect_true(fit_failed(fit))
   expect_true(fit_failed(mmm_failed(NULL, simpleError("x"), method = "M4")))
   expect_false(fit_failed(structure(list(type = "loglog"), class = "mmm_fit")))
-  # carries 9: Pareto k counts per stacked fit reach the rep diagnostics
+  # Pareto k counts per stacked fit reach the rep diagnostics
   dg <- fit_diagnostics(fit)
   expect_equal(nrow(dg), 2)
   expect_equal(dg$pareto_k_over_0.7, c(0L, 3L))
@@ -293,7 +293,7 @@ test_that("test_credit_shares_by_rep_and_method", {
 })
 
 test_that("test_fail_criteria_names_each_broken_rule_and_its_margin", {
-  # ruling R85: the flagged table gives each fit its failing criterion and margin
+  # the flagged table gives each fit its failing criterion and margin
   d <- tibble::tibble(set = 1:4, rhat_max = c(1.0197, 1.005, 1.0133, NA), ess_bulk_min = c(415.8, 398.6, 397.4, NA),
                       n_divergent = c(0L, 0L, 100L, NA), n_draws = c(8000L, 8000L, 8000L, NA),
                       error = c(NA, NA, NA, "time limit"))
@@ -310,7 +310,7 @@ test_that("test_fail_criteria_names_each_broken_rule_and_its_margin", {
 })
 
 test_that("test_perf_has_no_mcse_on_one_rep", {
-  # ruling R93: one scored rep gives a coverage of 0 or 1 whose MCSE sqrt(p (1 - p) / 1) would read 0;
+  # one scored rep gives a coverage of 0 or 1 whose MCSE sqrt(p (1 - p) / 1) would read 0;
   # with fewer than 2 reps neither MCSE exists
   p <- perf(mc_rows(c(12, 9), failed = c(FALSE, TRUE)), mc_truth(c(10, 10)))
   expect_identical(p$n_ok, 1L)
@@ -322,7 +322,7 @@ test_that("test_perf_has_no_mcse_on_one_rep", {
 })
 
 test_that("test_mc_meta_reports_what_was_scored", {
-  # ruling R93: the results file's methods, Bayesian rep count and notes come from the scored rows
+  # the results file's methods, Bayesian rep count and notes come from the scored rows
   fast <- c("A1", "G1", "G3")
   bayes <- c("M4", "M5", "M6")
   est <- tibble::tibble(rep = c(0, 0, 1, 0, 1), method = c("A1", "M5", "M5", "G1", "A1"))
@@ -335,7 +335,7 @@ test_that("test_mc_meta_reports_what_was_scored", {
   m2 <- mc_meta(tibble::tibble(rep = 0:1, method = "A1"), fast = fast, bayes = bayes, bayes_planned = TRUE)
   expect_identical(m2$methods$bayes, character())
   expect_identical(m2$bayes_reps, 0L)
-  expect_true(any(grepl("no Bayesian rep ran", m2$notes) & grepl("R84", m2$notes)))
+  expect_true(any(grepl("no Bayesian rep ran", m2$notes) & grepl("clock ran out", m2$notes)))
   expect_false(any(grepl("T3", m2$notes)))
   # a scenario outside the Bayesian ones (c and d)
   m3 <- mc_meta(tibble::tibble(rep = 0, method = "G1"), fast = fast, bayes = bayes, bayes_planned = FALSE)

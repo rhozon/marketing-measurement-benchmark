@@ -16,15 +16,15 @@ and `mcse` is 0; over reps `incr_sales` and `spend_total` are means and `mcse`
 is the Monte Carlo error of `incr_sales`. `spend_total` is the realised 2025
 spend: brand search and affiliates land near, not on, their plan.
 
-Brand search cap (ruling R43): a brand search plan scales the share of brand
+Brand search cap: a brand search plan scales the share of brand
 queries that show the paid ad, which starts at `coverage` (0.80) and cannot
 pass 1, so no plan may exceed `plan_cap` = nominal 2025 budget / coverage
 (1.25x). A plan above it raises ValueError here, naming the channel, the
 requested scale and the cap, before the generator runs; it is never clamped.
 
 `plan_bounds` is the one constraint set of 2025 plans, used by E6 of the
-truth, the Task 11 optimizers and the Task 15 app: every channel within
-+-30% of its 2025 plan, tv at least tv_min (0, ruling R41, so its floor is
+truth, the R optimizers and the browser app: every channel within
++-30% of its 2025 plan, tv at least tv_min (0, so its floor is
 the -30% bound, R$ 26.21 mi), brand search at most `plan_cap`.
 """
 from __future__ import annotations
@@ -43,13 +43,13 @@ from mixsim.world import load_config
 
 CONFIG = ROOT / "configs" / "world.yaml"
 MAX_CHANGE = 0.30   # each channel within +-30% of its 2025 plan
-TV_MIN = 0.0        # R$, ruling R41: no tv floor beyond the -30% bound
+TV_MIN = 0.0        # R$: no tv floor beyond the -30% bound
 CAP_TOL = 1e-9      # relative slack on the brand search cap (float round-off)
 
 
 def plan_bounds(cfg: dict, current: dict[str, float] | None = None, max_change: float = MAX_CHANGE,
                 tv_min: float = TV_MIN) -> dict[str, dict[str, float]]:
-    """The constraint set of 2025 plans (rulings R41, R43), in R$ of
+    """The constraint set of 2025 plans, in R$ of
     Interventions.plan_2025, by channel: {"current", "lower", "upper"}.
     `current` defaults to the team's 2025 plan (2024 budget x 2025 growth);
     lower = max((1 - max_change) x current, tv_min for tv), upper =
@@ -70,7 +70,7 @@ def plan_bounds(cfg: dict, current: dict[str, float] | None = None, max_change: 
 
 
 def check_plans(cfg: dict, plans: list[dict]) -> None:
-    """Refuse a plan beyond a channel's cap (brand search, ruling R43) before
+    """Refuse a plan beyond a channel's cap (brand search) before
     the generator runs; never clamp."""
     nominal = team_plan_2025(cfg)
     for plan in plans:

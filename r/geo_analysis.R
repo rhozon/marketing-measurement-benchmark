@@ -1,4 +1,4 @@
-# Geo analysis G1 to G6 of the three 2024 geo tests of world-v1, Task 10: lift by six estimators,
+# Geo analysis G1 to G6 of the three 2024 geo tests of world-v1: lift by six estimators,
 # space placebo p-values and the conformal interval, scored against E4.
 #
 # Usage (world-v1 built, marts built by scripts/build_marts.py):
@@ -8,20 +8,20 @@
 #   $MIX_DATA/world-v1/a/mixmarts.duckdb  the careful mart (read only): marts.mmm_geo_week, the observed
 #                                         UF-week panel, of which only uf, week and sales reach the
 #                                         estimators; marts.experiments spend_channel, the observed spend
-#                                         of each test's channel, for the spend changed (ruling R64);
+#                                         of each test's channel, for the spend changed;
 #   ../configs/experiments.yaml           the tests: treated UFs, controls, exclude, buffer, window, scale;
 #   ../results/geo/design.json            each test's power, MDE and placebo bias, written beside its
-#                                         estimates (ruling R37 for T3); never rewritten here;
+#                                         estimates (T3's placebo bias note); never rewritten here;
 #   ../results/truth/world-v1/E4.json     read only after every estimate is made, for the scores: true
 #                                         lift, true spend changed and true iROAS (their ratio).
 #
 # Settings of each test:
-# - pre-test mask (ruling R65): "masked" leaves out of the pre-test weeks every week of each earlier
+# - pre-test mask: "masked" leaves out of the pre-test weeks every week of each earlier
 #   2024 test and 4 washout weeks after it, for every unit; "unmasked" keeps them (a sensitivity). T1 has
 #   no earlier test: "none", run once. The masked run is the main result.
 # - buffer: "with" is the design (buffer UFs in neither arm), "without" puts the buffer UFs in the
 #   controls. Only T3 has a buffer (buffer_rule neighbors_of_treated); T1 and T2 have "none".
-# RS stays out of T2 and T3 in every setting, as donor and as placebo (ruling R35).
+# RS stays out of T2 and T3 in every setting, as donor and as placebo.
 #
 # Writes ../results/geo: estimates.json, scores.json, meta.json.
 
@@ -29,7 +29,7 @@ t_start <- proc.time()[["elapsed"]]
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
 
 METHODS <- c(G1 = "geo_did", G2 = "geo_tbr", G3 = "geo_sc", G4 = "geo_asc", G5 = "geo_sdid", G6 = "geo_causalimpact")
-WASHOUT <- 4   # weeks after an earlier test that stay out of a later test's pre-test weeks (ruling R65)
+WASHOUT <- 4   # weeks after an earlier test that stay out of a later test's pre-test weeks
 mix_data <- Sys.getenv("MIX_DATA", file.path(Sys.getenv("USERPROFILE", Sys.getenv("HOME")), "data", "marketing-measurement"))
 marts <- file.path(mix_data, "world-v1", "a", "mixmarts.duckdb")
 out_dir <- file.path("..", "results", "geo")
@@ -135,7 +135,7 @@ truth_of <- function(q, col = "value") {
 lift_truth <- truth_of("lift_sales")
 lift_mcse <- truth_of("lift_sales", "mcse")
 spend_truth <- truth_of("spend_changed")
-iroas_truth <- lift_truth / spend_truth     # ruling R64: true lift over true spend changed
+iroas_truth <- lift_truth / spend_truth     # true lift over true spend changed
 stopifnot(setequal(names(lift_truth), names(tests)))
 
 design <- jsonlite::fromJSON(file.path("..", "results", "geo", "design.json"), simplifyVector = FALSE)$tests
@@ -211,7 +211,7 @@ write_json(list(truth = lapply(names(lift_truth), function(id) list(test_id = id
                                                                     spend_changed = spend_truth[[id]],
                                                                     iroas = iroas_truth[[id]])),
                 truth_note = paste("E4 lift_sales: sales of the higher-spend arm minus the lower-spend arm in the test UFs and",
-                                   "weeks (positive for a switch-off); true iROAS = E4 lift_sales / E4 spend_changed (ruling R64)"),
+                                   "weeks (positive for a switch-off); true iROAS = E4 lift_sales / E4 spend_changed"),
                 primary_score = "lift error against E4 lift_sales (R$); iROAS error and the spend changed gap are secondary",
                 t3_note = R37_NOTE,
                 rows = sc,
@@ -221,14 +221,14 @@ write_json(list(truth = lapply(names(lift_truth), function(id) list(test_id = id
                 summary_unmasked = summarise_scores(sc[unmasked, ]),
                 summary_unmasked_note = "sensitivity: the same settings without the pre-test mask",
                 mask_sensitivity = mask_sens,
-                mask_sensitivity_note = "unmasked minus masked lift, same test and buffer (ruling R65)",
+                mask_sensitivity_note = "unmasked minus masked lift, same test and buffer",
                 t3_spillover = spill,
                 t3_spillover_note = paste("T3 lift without the buffer minus with it: buffer UFs lose TV spillover in the test, so as",
                                           "controls they pull the counterfactual and the lift down; the donor pool also grows from 9 to 16"),
                 spend_changed = spend_rows,
-                spend_changed_note = paste("observed spend changed (ruling R64: T2 observed test-cell spend x |1 - scale| / scale; T1 and",
+                spend_changed_note = paste("observed spend changed (T2 observed test-cell spend x |1 - scale| / scale; T1 and",
                                            "T3 treated pre-test spend x control test over pre-test spend, pre-test weeks as in the estimate)",
-                                           "against E4 spend_changed; R26 puts the gap down to price noise in spend-to-exposure")),
+                                           "against E4 spend_changed; the gap comes from price noise in spend-to-exposure")),
            "scores.json")
 
 # ---- meta: settings, masks, runtimes
@@ -252,7 +252,7 @@ write_json(list(methods = as.list(methods),
                                           "block may join weeks on either side of a masked stretch"),
                 placebo = "space placebo: each control UF in turn treated, the other controls its donors; statistic |mean post-test gap| / pre-test RMSPE; p = (1 + placebos at least the test's) / (1 + placebos)",
                 conformal = "Chernozhukov, Wuthrich and Zhu (2021): constant weekly effect, synthetic control (simplex weights) refitted on every kept week under each null, |sum of post-test residuals|, every circular shift of the residuals; the set is every effect with p > 0.05 (the same rule as G4's interval); the same interval for every method of a test and setting",
-                iroas = "ruling R64: estimated lift over the observed spend changed (geo_spend_changed); R36: NA with note 'spend too small' below R$ 1,000",
+                iroas = "estimated lift over the observed spend changed (geo_spend_changed); NA with note 'spend too small' below R$ 1,000 of spend changed",
                 seeds = list(sdid_placebo = stream_seed(DESIGN_SEED, "geo_sdid"),
                              causalimpact = stream_seed(DESIGN_SEED, "geo_causalimpact"),
                              note = "streams of DESIGN_SEED; the other estimators are deterministic"),

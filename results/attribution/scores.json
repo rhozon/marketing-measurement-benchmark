@@ -36,7 +36,7 @@
       "mcse": 0.282508937155959
     }
   ],
-  "truth_note": "E5 incr_purchases: every purchase, tracked or not (ruling R56)",
+  "truth_note": "E5 incr_purchases: every purchase, tracked or not",
   "channels": [
     {
       "method": "A1",

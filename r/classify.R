@@ -1,4 +1,4 @@
-# Campaign-name classification, Task 8 (spec 6.1, 6.7): rules and e5 embeddings, scored against the truth.
+# Campaign-name classification (spec 6.1, 6.7): rules and e5 embeddings, scored against the truth.
 #
 # Usage, after `python -X utf8 scripts/embed_campaigns.py` in the repo root:
 #   cd r && Rscript classify.R
@@ -10,7 +10,7 @@
 # 30% of the campaigns, stratified by export (observable, unlike the true channel) and drawn with
 # SEED, are the hand-labelled training sample; the other 70% are the scoring set. Both classifiers are scored on all channels
 # unconstrained and again within platform (the export a campaign came from limits its channels).
-# The mapping files use the within-platform choice (ruling R52).
+# The mapping files use the within-platform choice.
 
 t0 <- proc.time()[["elapsed"]]
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))

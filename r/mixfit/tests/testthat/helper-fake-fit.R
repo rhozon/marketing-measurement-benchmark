@@ -31,7 +31,7 @@ fake_panel <- function(channels = c("tv", "social", "search_brand"), ufs = c("AA
   do.call(rbind, rows)
 }
 
-# fake_panel with affiliate paid by sale (ruling R72): its attributed
+# fake_panel with affiliate paid by sale: its attributed
 # conversions are about its spend over 7% commission and a R$ 650 order, with
 # noise, so its cost (commission rate x attributed sales) differs week by week
 # from the exported spend.
@@ -86,7 +86,7 @@ fake_fit <- function(panel, spec = mmm_spec(hier = TRUE), beta = NULL, spread = 
   }
   d <- as.data.frame(d, check.names = FALSE)
   if (same) d <- d[rep(1, n_draws), , drop = FALSE]
-  po <- prior_only_draws(dat$meta, nrow(d), seed)          # ruling R73: as fit_mmm draws them
+  po <- prior_only_draws(dat$meta, nrow(d), seed)          # as fit_mmm draws them
   if (ncol(po)) d <- cbind(d, po)
   structure(list(draws = posterior::as_draws_df(d), spec = spec, diag = tibble::tibble(rhat_max = 1),
                  method = method_label(spec), channels = ch, all_channels = panel_channels(panel),

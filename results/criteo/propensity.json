@@ -7,7 +7,6 @@
     "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
     "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
   },
-  "ruling": "R102",
   "model": "P(conversion | click) on clicked rows (no unclicked impression converts): ridge logistic (glmnet, alpha 0) on cat1 to cat9 hashed into 2^18 buckets, log(1 + time since the last click) with a missing flag, and log(cost), the last two only if the leak check clears them",
   "barred": ["click_pos", "click_nb", "conversion_timestamp", "conversion_id", "attribution", "cpo", "campaign", "uid"],
   "split": "campaigns split 60/20/20 into fit, recalibration and test parts, seeded; no campaign in two parts",

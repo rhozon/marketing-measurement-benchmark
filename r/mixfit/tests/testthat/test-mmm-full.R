@@ -1,8 +1,8 @@
 # MMM outputs on fits whose draws are made up (helper-fake-fit.R): marginal
-# ROAS, curves, the sales decomposition, the experiment arms of ruling R67,
-# the roi_prior checks, the plan proposal, the prior-only affiliate of ruling
-# R73 and the floor on cell iROAS; then the slow ones: SBC, Robyn's seed
-# (ruling R76) and the acceptance check on world-v1.
+# ROAS, curves, the sales decomposition, the experiment arms already in the
+# panel, the roi_prior checks, the plan proposal, the prior-only affiliate
+# and the floor on cell iROAS; then the slow ones: SBC, Robyn's seed
+# and the acceptance check on world-v1.
 
 test_that("test_mroas_na_on_zero_spend", {
   panel <- fake_panel(channels = c("tv", "social", "search_brand"), zero = "social")
@@ -115,7 +115,7 @@ test_that("test_roi_prior_is_validated", {
 })
 
 # Six UFs, AA and BB treated, the others controls; spend of tv as the panel
-# holds it, the test already in the data (ruling R67).
+# holds it, the test already in the data.
 arm_panel <- function(scale) {
   panel <- fake_panel(channels = c("tv", "social"), ufs = c("AA", "BB", "CC", "DD", "EE", "FF"))
   test <- list(test_id = "TX", channel = "tv", ufs = c("AA", "BB"), controls = c("CC", "DD", "EE", "FF"),
@@ -213,7 +213,7 @@ test_that("test_failed_fit_gives_na_rows", {
   expect_true(isTRUE(bad$diag$failed))
 })
 
-# ---------------------------------------------------------------- prior-only affiliate (ruling R73)
+# ---------------------------------------------------------------- prior-only affiliate
 
 PO_NOTE <- "prior only: exposure follows demand, not identified"
 po_spec <- function(...) mmm_spec(hier = TRUE, controls = c("brand_queries", "pmc_demand"), prior_only = "affiliate", ...)
@@ -345,7 +345,7 @@ test_that("test_sbc_ranks_uniform", {
   res <- run_sbc(sbc_spec(), n_sims = n_sims, seed = 11)
   p <- sbc_uniformity(res)
   expect_gt(nrow(p), 2)
-  # ruling R7's threshold, as the pipeline: Bonferroni over the variables (ruling R81)
+  # the SBC threshold, as the pipeline: Bonferroni over the variables
   expect_true(all(p$p_value > 0.01 / nrow(p)), info = paste(p$variable, signif(p$p_value, 3), collapse = "; "))
 })
 
@@ -361,13 +361,13 @@ test_that("test_robyn_selects_the_same_model_twice", {
   }
   a <- run()
   b <- run()
-  # ruling R76: Robyn seeds numpy (nevergrad) only for an integer seed
+  # Robyn seeds numpy (nevergrad) only for an integer seed
   expect_identical(names(a$models), names(b$models))
   expect_identical(a$selected, b$selected)
   expect_equal(a$models[[a$selected]]$coef, b$models[[b$selected]]$coef)
 })
 
-# Ruling R82: whether M6 covers search_brand is one world's result (a page finding); only its record is checked.
+# Whether M6 covers search_brand is one world's result (a page finding); only its record is checked.
 test_that("test_m1_misses_search_brand_e1_and_coverage_records_m6", {
   skip_if_not(Sys.getenv("MIX_SLOW") == "1", "slow: set MIX_SLOW=1")
   root <- file.path(testthat::test_path(), "..", "..", "..", "..")

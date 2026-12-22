@@ -1,4 +1,4 @@
-{# Realised spend by year and channel, its share of the year, and the team's plan for its plan year (Task 11). #}
+{# Realised spend by year and channel, its share of the year, and the team's plan for its plan year. #}
 {% set all_channels = ['tv', 'video', 'social', 'retarget', 'search_generic', 'search_brand', 'affiliate'] %}
 with long as (
     {% for c in all_channels %}

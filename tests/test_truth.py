@@ -1,5 +1,5 @@
-"""Truth by intervention for world-v1 (Task 6, spec 3.6): E1 to E7 with common
-random numbers, the canonical world's link to the Task 5 design panel, and the
+"""Truth by intervention for world-v1 (spec 3.6): E1 to E7 with common
+random numbers, the canonical world's link to the geo-test design panel, and the
 checks on interventions the truth relies on."""
 import copy
 import math
@@ -104,7 +104,7 @@ def test_e6_beats_current(canon):
 
 
 def test_iroas_na_when_spend_tiny():
-    """Review Focus 2, ruling R36: with less than R$ 1,000 of spend in the
+    """With less than R$ 1,000 of spend in the
     denominator (spend in the window for E1, spend changed for E2 and a test),
     iROAS and mROAS are NA with the note "spend too small", never Inf or a huge
     number; the incremental sales stay finite."""
@@ -160,7 +160,7 @@ def test_e3_e5_e7_shapes(canon):
 # ---------------------------------------------------------------- the canonical world
 
 def test_load_experiments_reads_the_design():
-    """Ruling R6: the geo tests of world-v1 come from configs/experiments.yaml,
+    """The geo tests of world-v1 come from configs/experiments.yaml,
     treated UFs, dates and scale only; buffer, excluded and shock-excluded UFs
     are never treated."""
     tests = load_experiments()
@@ -176,8 +176,8 @@ def test_load_experiments_reads_the_design():
 
 
 def test_canonical_world_before_2024_is_the_design_panel(canon):
-    """Rulings R5 and R38: the canonical world (geo tests on) has the same
-    observed rows before 2024 as the no-test design world Task 5 drew T1 to T3
+    """The canonical world (geo tests on) has the same
+    observed rows before 2024 as the no-test design world the geo-test design drew T1 to T3
     on, and its panel does not depend on the journeys."""
     panel = simulate(CFG, dw.DESIGN_SEED, canon).observed().panel
     pre = panel[panel.week < pd.Timestamp(dw.PRE_END)].reset_index(drop=True)

@@ -1,4 +1,4 @@
-# Notes on the real display data (Task 14)
+# Notes on the real display data
 
 The company, channels, spend and customers of this benchmark are simulated, with IBGE anchors
 real. The dataset described here is real and stands apart from the simulated world. It serves three
@@ -16,14 +16,14 @@ the effect of a clean-room threshold on real counts.
   even in the tests: their fixture is built by code with the documented columns and the quirks
   below. Only aggregates are published, in `results/criteo/`, each file with the source, revision,
   licence and citation, under the same licence terms.
-- Code: `r/mixfit/R/criteo.R` (tests in `r/mixfit/tests/testthat/test-criteo.R`), run by
-  `r/criteo.R` outside the targets pipeline. duckdb reads the file in place under a 4 GB memory
-  limit.
+- Code: `r/mixfit/R/criteo.R` and `r/mixfit/R/criteo_fields.R` (tests in
+  `r/mixfit/tests/testthat/test-criteo.R`), run by `r/criteo.R` and `r/criteo_fields.R` outside the
+  targets pipeline. duckdb reads the file in place under a 4 GB memory limit.
 
 ## The README against the file
 
-Published counts come from the file, not from its README (ruling R101). The two differ by almost
-ten times on conversions.
+Published counts come from the file, not from its README. The two differ by almost ten times on
+conversions.
 
 | | README | file |
 |---|---|---|
@@ -40,7 +40,8 @@ ten times on conversions.
   `click = 1`. A conversion model over all impressions would mostly predict the click.
 - `click_pos` and `click_nb` are -1 unless `conversion = 1`. They describe the clicks of a
   conversion's journey, so they exist only with an outcome.
-- `cpo` is set on every row, not only on attributed conversions.
+- `cpo` is set on every row, not only on attributed conversions: all 16,468,027 rows, the 15,661,831
+  rows without a conversion included (`fields.json`).
 - `attribution` is 1 only on converting rows: the advertiser gave that conversion to the network
   that served the ads. 236,331 of the 435,810 conversion ids (54.2%) have it.
 - A `conversion_id` can appear under more than one user (2,910 ids). A journey is therefore the pair
@@ -48,14 +49,14 @@ ten times on conversions.
   carry both values across their users, which reads as ids reused by different conversions.
 - `time_since_last_click` is the time since the user's previous click on the same campaign: it
   equals that gap on 2,740,377 of the 2,741,876 clicks (99.95%) whose previous click is in the file.
-  It is -1 on 2,639,792 of the 3,205,687 first clicks of a user on a campaign; the others carry a
-  value from a click the file does not hold. On every converting journey click after the first
+  It is -1 on 2,639,792 of the 3,205,687 first clicks of a user on a campaign; the others hold a
+  value from a click the file does not hold (`fields.json`). On every converting journey click after the first
   (367,466 rows) it equals the gap to the journey's previous click, so it is read from the past.
 - `cost` and `cpo` are transformed by the publisher, not real prices, and the data are sub-sampled.
 
 ## How each check reads the file
 
-**Propensity (ruling R102).** P(conversion | click) on the 5,947,563 clicked rows. Features: `cat1`
+**Propensity.** P(conversion | click) on the 5,947,563 clicked rows. Features: `cat1`
 to `cat9` hashed into 2^18 buckets, log(1 + time since the last click) with a flag for -1, and
 log(cost). Never features: `click_pos`, `click_nb`, `conversion_timestamp`, `conversion_id`,
 `attribution`, `cpo`, `campaign`, `uid` (a test fails if one gets in). Before use, both numeric
@@ -76,7 +77,7 @@ feature. The reliability table shows the rest: after recalibration the lowest te
 reads 3.0% against 3.1% observed, the highest tenth 47.3% against 52.4%. 13.4% of the test users
 also click in fit campaigns. The run peaked at 5.7 GB of memory.
 
-**Credit within display (ruling R103).** Last click against position-based credit (40/20/40: first
+**Credit within display.** Last click against position-based credit (40/20/40: first
 and last click 0.4 each, the middle clicks share 0.2; two clicks 50/50; one click takes all), on
 complete journeys only: as many rows as `click_nb`, positions 0 to `click_nb` - 1 present once each.
 362,504 of the 438,730 journeys are complete; 76,226 (17.4%) are left out. Of the complete ones,
@@ -90,7 +91,7 @@ position-based gives 38.4% and 24.9%. The advertiser's own attribution gave 54.2
 conversion ids to this network (53.9% of complete journeys); the data are sub-sampled, so the share
 describes this sample, not the network's traffic. Results in `credit.json`.
 
-**Privacy (ruling R104).** The released figure is conversions (journeys) per campaign. A campaign
+**Privacy.** The released figure is conversions (journeys) per campaign. A campaign
 with fewer than 50 converting users is suppressed (k counts people); the others get Laplace noise of
 scale 1/epsilon, sensitivity 1 per count, rounded and floored at 0, 200 seeded draws per epsilon.
 k = 50 suppresses 156 of the 675 campaigns, 5,028 converting users and 5,594 of the 438,730

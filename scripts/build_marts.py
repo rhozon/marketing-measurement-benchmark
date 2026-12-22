@@ -8,12 +8,12 @@ Usage (from the repo root):
 The careful arm writes the schemas staging, intermediate and marts of the DuckDB
 file. `--careless` sets the dbt var `careless`: dedup, the unit fix and the
 timezone fix are skipped, and the same models are written under `careless_*`
-schemas of the same file, so both arms sit side by side (Task 11). The careless
+schemas of the same file, so both arms sit side by side. The careless
 arm has no `journeys` mart, which does not depend on those fixes.
 
 `--mapping` is the campaign-to-channel file (columns `campaign_id`, `channel`) that gives the
 channel of the search and display campaigns, which the exports do not say. It comes from the
-classification (rules or embeddings, Task 8) or, for the oracle arm,
+classification (rules or embeddings) or, for the oracle arm,
 `_oracle/oracle_channel_mapping.csv`; `--mapping-arm` names the source (default `unspecified`).
 
 The build is a full refresh unless `--incremental` is given, which loads only the batches whose

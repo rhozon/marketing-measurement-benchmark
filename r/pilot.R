@@ -1,11 +1,11 @@
-# Pilot gate (spec 9 step 1, criteria as read by ruling R13).
+# Pilot gate (spec 9 step 1, with its criteria as the study read them).
 #
 # Usage, after `python -X utf8 -m scripts.pilot_world --reps 20` in the repo root
 # and `Rscript placebo_check.R`:
 #   cd r && Rscript pilot.R [--bayes-reps N] [--root DIR] [--worlds DIR] [--sets K]
 #                           [--parallel-chains N]
 #
-# Fourth run (ruling R20), the last pilot run. As the third run (ruling R19),
+# Fourth run, the last pilot run. As the third run,
 # except that M6's iROAS priors apply to the model's iROAS over each
 # experiment's own cells and weeks (the rep's treated UFs, channel off in the
 # test weeks, lift counted in those cells, over the spend removed) and every
@@ -14,8 +14,8 @@
 # the third run, and the M4 timing is the third run's (--root must hold its
 # m4_timing.rds, copied from $MIX_DATA/pilot/run3).
 #
-# Third run (ruling R19). The worlds, UF draws and truth are those of the
-# second run (--worlds, by default $MIX_DATA/pilot/run2, ruling R17): the two
+# Third run. The worlds, UF draws and truth are those of the
+# second run (--worlds, by default $MIX_DATA/pilot/run2): the two
 # geo tests (brand search off and social off, the same 6 UFs and 6 weeks) and
 # the rule that draws their UFs for each rep are in scripts/pilot_world.py,
 # and each rep's tests are read from pilot_truth.json. M1 (log-log), G3
@@ -34,9 +34,9 @@
 # Each finished rep is saved to DIR/rep_NN/estimates.rds (--root, by default
 # $MIX_DATA/pilot/run4), so a crash loses no rep, and its stacked M3 and M6
 # fits to DIR/rep_NN/fits.rds. A Stan fit still running at FIT_TIME_LIMIT
-# (60 minutes since ruling R20) is killed by fit_mmm's watchdog; that stops the
-# run (stop rule of the brief) and is recorded in stop_rule.json, which
-# pilot.json carries; a rerun with a smaller --bayes-reps scores what was
+# (60 minutes since the fourth run) is killed by fit_mmm's watchdog; that stops the
+# run (stop rule of the plan) and is recorded in stop_rule.json, which
+# pilot.json holds; a rerun with a smaller --bayes-reps scores what was
 # finished. Writes ../results/pilot.json; the earlier runs stay in
 # ../results/pilot_run1.json, ../results/pilot_run2.json and
 # ../results/pilot_run3.json, the placebo check in ../results/pilot_placebo.json.
@@ -110,7 +110,7 @@ plan_of <- function(name, spend) list(name = name, spend = as.list(spend))
 # Stop rule of the brief: a single Stan fit over the limit stops the pilot.
 # fit_mmm's watchdog kills a fit at the limit (error class mmm_timeout); the
 # stop is recorded in stop_rule.json and the run ends. The limit is
-# FIT_TIME_LIMIT, raised from 30 to 60 minutes with the 2000 draws of R20.
+# FIT_TIME_LIMIT, raised from 30 to 60 minutes with the 2000 draws of the fourth run.
 FIT_LIMIT <- FIT_TIME_LIMIT
 stop_file <- file.path(root, "stop_rule.json")
 fit_or_stop <- function(expr, what, rep = NA) {
@@ -123,7 +123,7 @@ fit_or_stop <- function(expr, what, rep = NA) {
 }
 
 # M1, G3 and G4 of a rep, with the rep's spend removed, test UFs and last
-# click ROAS, as the second run computed them (not refitted, ruling R19).
+# click ROAS, as the second run computed them (not refitted).
 CARRIED <- c("M1", "G3", "G4")
 carried_from_run2 <- function(r) {
   prev <- readRDS(file.path(worlds, sprintf("rep_%02d", r - 1), "estimates.rds"))
@@ -156,7 +156,7 @@ run_rep <- function(r) {
     g4 <- prev$est[prev$est$method == "G4", ]
     removed <- spend_removed[g4$test_id]
     # values as in the third run (G4's lift and interval over the spend
-    # removed); since ruling R20 each row also carries its experiment's cells,
+    # removed); since the fourth run each row also holds its experiment's cells,
     # so the prior applies to the model's iROAS over those UFs and weeks
     prior <- tibble::tibble(channel = g4$channel, mean = g4$value / removed,
                             sd = (g4$hi - g4$lo) / (2 * stats::qnorm(0.975)) / removed,
@@ -207,7 +207,7 @@ run_rep <- function(r) {
 
 say("pilot gate:", n_reps, "reps,", bayes_reps, "with the Bayesian part,", n_sets, "shape sets per Stan model")
 timing_file <- file.path(root, "m4_timing.rds")
-# Fourth run: the M4 timing is the third run's (ruling R20; the time rule had
+# Fourth run: the M4 timing is the third run's (the time rule had
 # already fired), so it is read, not refitted.
 if (!file.exists(timing_file)) stop("copy the third run's m4_timing.rds to ", root)
 m4_all <- readRDS(timing_file)
@@ -236,9 +236,9 @@ iroas_of <- function(method, channel) {
 
 mean_mcse <- function(x) list(mean = mean(x), mcse = stats::sd(x) / sqrt(length(x)), n = length(x))
 
-# Task 12 failure rule, for every Stan fit (each of the K shape sets):
+# Convergence rule, for every Stan fit (each of the K shape sets):
 # rhat_max > 1.01, ESS bulk < 400 or divergences above 1% of the draws. A rep
-# with any failed fit counts as failed (ruling R19). Failed fits stay in every
+# with any failed fit counts as failed. Failed fits stay in every
 # metric here (the pilot has too few reps to drop any); counts are reported.
 bayes_out <- Filter(function(x) x$bayes, reps)
 diag_all <- do.call(rbind, lapply(bayes_out, function(x) cbind(rep = x$rep, x$diag)))
@@ -357,7 +357,7 @@ regret_diff <- c(mean_mcse(paired$regret_M6 - paired$regret_M3),
                       reps_M3_lower = sum(paired$regret_M3 < paired$regret_M6 - 1),
                       reps_equal_within_1_real = sum(abs(paired$regret_M6 - paired$regret_M3) <= 1)))
 crit4 <- regrets$M6$regret$mean < regrets$M3$regret$mean
-# Ruling R19: a fail of criterion 4 only because M6 and M3 choose the same
+# A fail of criterion 4 only because M6 and M3 choose the same
 # allocation (every channel's spend within 0.5% in every rep) is a finding.
 same_plan <- vapply(bayes_out, function(x) {
   s3 <- unlist(x$plans[[which(vapply(x$plans, `[[`, "", "name") == "M3")]]$spend)
@@ -377,9 +377,9 @@ per_rep <- lapply(reps, function(x) {
 })
 
 result <- list(
-  gate = "pilot, spec 9 step 1 as read by ruling R13",
-  run = paste("fourth run (ruling R20): M6 iROAS priors on each experiment's own cells and weeks, 2000 draws per chain;",
-              "fixed shape grid ranked on held-out weeks, top sets stacked (ruling R19); worlds and draws of run 2"),
+  gate = "pilot, spec 9 step 1, with its criteria as the study read them",
+  run = paste("fourth run: M6 iROAS priors on each experiment's own cells and weeks, 2000 draws per chain;",
+              "fixed shape grid ranked on held-out weeks, top sets stacked; worlds and draws of run 2"),
   reps = n_reps, bayes_reps = bayes_reps,
   design = design,
   truth = list(iroas = truth$iroas, geo_lift = truth$geo_lift),
@@ -444,5 +444,5 @@ jsonlite::write_json(result, file.path(repo, "results", "pilot.json"), auto_unbo
                      digits = NA, pretty = TRUE, na = "null")
 say("gate", if (result$gate_pass) "PASSES" else "FAILS", ": naive", crit1, "social", crit2,
     "brand", crit3, "regret", crit4, if (crit4_tie_only) "(same allocation)" else "",
-    "; M6 fits failing Task 12:", result$convergence$M6$n_fits_failed_task12_rule,
+    "; M6 fits failing the convergence rule:", result$convergence$M6$n_fits_failed_task12_rule,
     if (file.exists(stop_file)) "; stop rule hit" else "")

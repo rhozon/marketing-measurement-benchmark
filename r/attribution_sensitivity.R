@@ -1,4 +1,4 @@
-# Re-anchored sensitivity of A6, A7 and A8 (ruling R61), raw estimates only (no privacy release).
+# Re-anchored sensitivity of A6, A7 and A8, raw estimates only (no privacy release).
 #
 # The main results keep the window-end convention: every open (non-converting) journey ends on
 # day 92, so its 30-day lookback sits in December, the TV peak, while converting journeys end at
@@ -171,7 +171,7 @@ check <- if (nrow(we)) max(abs(we$value - mr$value[match(key(we), key(mr))])) el
 log_step("window-end A6 and A7 recomputed vs estimates.json: max abs difference %.3g", check)
 
 jsonlite::write_json(list(
-  ruling = "R61", note = paste(
+  note = paste(
     "Sensitivity of A6, A7 and A8 to the end day of the open (non-converting) journeys, raw estimates only.",
     "window_end: the main convention, open journeys end on day 92 (the extract date).",
     "reanchored: each open journey ends at a seeded day drawn from the converting journeys' end days",

@@ -1,4 +1,4 @@
-# Task 15: the app export (R/export.R). The JavaScript side (app/core.js) is
+# The app export (R/export.R). The JavaScript side (app/core.js) is
 # checked against R by tests/js/parity.test.js on fixtures from r/export_app.R.
 
 # A fit with brand queries, a prior-only affiliate and two shape sets (the

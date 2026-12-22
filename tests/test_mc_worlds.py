@@ -1,6 +1,6 @@
-"""Monte Carlo worlds (Task 12): the per-rep re-draw of the geo tests under the
-Task 5 rule (ruling R18), its cross-language contract with R's allocate_strata,
-the truth_e4 duplicate guard (carries 4) and --resume."""
+"""Monte Carlo worlds: the per-rep re-draw of the geo tests under the
+design rule, its cross-language contract with R's allocate_strata,
+the truth_e4 duplicate guard and --resume."""
 import copy
 import json
 
@@ -17,7 +17,7 @@ ADJ = mc.load_adjacency()
 
 
 def test_allocate_strata_pins_the_cross_language_cases():
-    # the same two cases test-perf.R pins for R's allocate_strata (carries 5)
+    # the same two cases test-perf.R pins for R's allocate_strata
     assert mc.allocate_strata({1: 9, 2: 9, 3: 8}, 6) == {1: 2, 2: 2, 3: 2}
     assert mc.allocate_strata({1: 9, 2: 9, 3: 7}, 10) == {1: 4, 2: 3, 3: 3}
     assert mc.allocate_strata({1: 9, 2: 9, 3: 7}, 2) == {1: 1, 2: 1, 3: 0}
@@ -66,7 +66,7 @@ def test_draws_are_seeded_and_differ_across_reps():
 
 
 def test_shocks_come_from_the_yaml_rule():
-    # carries 6: the shock table is read from the design passed in, never a hard-coded copy
+    # the shock table is read from the design passed in, never a hard-coded copy
     design = copy.deepcopy(DESIGN)
     design["rule"]["shock_exclusions"]["shocks"].append({"uf": "MG", "from": "2024-01-01", "to": "2024-02-01"})
     for r in range(5):
@@ -78,7 +78,7 @@ def test_shocks_come_from_the_yaml_rule():
 
 
 def test_yaml_buffer_of_t3_is_not_the_rule():
-    # carries 7: experiments.yaml lists world-v1's drawn buffer for T3; the rule's fixed buffer is
+    # experiments.yaml lists world-v1's drawn buffer for T3; the rule's fixed buffer is
     # empty, so a rep's buffer is only the neighbours of its own treated UFs
     yaml_buffer = set(DESIGN["tests"][2]["buffer"])
     assert yaml_buffer
@@ -87,18 +87,18 @@ def test_yaml_buffer_of_t3_is_not_the_rule():
 
 
 def test_small_scenario_has_no_geo_tests():
-    # ruling R86: a 5-UF advertiser cannot meet the Task 5 rule, so scenario f runs no geo tests
+    # a 5-UF advertiser cannot meet the design rule, so scenario f runs no geo tests
     cfg_f = load_config(ROOT / "configs" / "world.yaml", "f")
     assert mc.rep_tests("f", DESIGN, cfg_f, mc.rep_seed(0), ADJ) == []
-    assert "Task 5 rule" in mc.NO_GEO_TESTS["f"]
-    # the rule itself still refuses 5 UFs: no scenario loses its tests without a ruling
+    assert "design rule" in mc.NO_GEO_TESTS["f"]
+    # the rule itself still refuses 5 UFs: no scenario loses its tests without a decision
     with pytest.raises(ValueError, match="cannot run here"):
         mc.draw_design(DESIGN, cfg_f, mc.rep_seed(0), ADJ)
     assert [t["test_id"] for t in mc.rep_tests("a", DESIGN, CFG_A, mc.rep_seed(0), ADJ)] == ["T1", "T2", "T3"]
 
 
 def test_e4_guard_rejects_duplicate_test_ids():
-    # carries 4: mixsim's truth_e4 applies a test twice when base already holds it (frozen, R44)
+    # mixsim's truth_e4 applies a test twice when base already holds it (frozen)
     t = GeoTest("T2", "social", ["AC"], "2024-08-05", "2024-09-23", 1.5)
     u = GeoTest("T3", "tv", ["AL"], "2024-10-07", "2024-11-11", 0.0)
     mc.check_e4_tests(Interventions(), [t, u])

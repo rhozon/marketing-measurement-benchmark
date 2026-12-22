@@ -1,4 +1,4 @@
-"""Embed the campaign names of the raw exports and write `campaign_emb.parquet` (Task 8).
+"""Embed the campaign names of the raw exports and write `campaign_emb.parquet`.
 
 Usage (from the repo root):
     python -X utf8 scripts/embed_campaigns.py [--raw <dir>] [--out <parquet>]

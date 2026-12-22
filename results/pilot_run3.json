@@ -1,6 +1,6 @@
 {
-  "gate": "pilot, spec 9 step 1 as read by ruling R13",
-  "run": "third run, fixed shape grid ranked on held-out weeks, top sets stacked (ruling R19); worlds and draws of run 2",
+  "gate": "pilot, spec 9 step 1, with its criteria as the study read them",
+  "run": "third run, fixed shape grid ranked on held-out weeks, top sets stacked; worlds and draws of run 2",
   "reps": 20,
   "bayes_reps": 10,
   "design": {

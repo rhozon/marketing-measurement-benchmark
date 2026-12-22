@@ -1,6 +1,6 @@
 {
-  "gate": "pilot, spec 9 step 1 as read by ruling R13",
-  "run": "second run, UFs drawn per rep (ruling R17)",
+  "gate": "pilot, spec 9 step 1, with its criteria as the study read them",
+  "run": "second run, UFs drawn per rep",
   "reps": 20,
   "bayes_reps": 10,
   "design": {

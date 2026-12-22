@@ -33,7 +33,7 @@ No UF-month is NaN. Weekly values come from monotone cubic interpolation at mid-
 
 RS activity 2759 index: April 2024 = 91.454, June 2024 = 125.116, ratio 1.368. This is
 above the 1.30 threshold of `test_rs_flood_shock_present`, so the data are untouched and
-the threshold stays at 1.30 (ruling R1 not triggered).
+the threshold stays at 1.30 (had the ratio been lower, the threshold would have moved down to it, never the data).
 
 ## UF adjacency
 
@@ -46,7 +46,7 @@ the threshold stays at 1.30 (ruling R1 not triggered).
 for 20 November from 2024, Easter-based dates). Black Friday is the Friday after the fourth
 Thursday of November; Mother's Day the second Sunday of May.
 
-## Criteo Attribution Modeling for Bidding dataset (Task 14)
+## Criteo Attribution Modeling for Bidding dataset
 
 - Page: https://ailab.criteo.com/criteo-attribution-modeling-bidding-dataset/ (Criteo AI Lab).
 - Link on that page: `http://go.criteo.net/criteo-research-attribution-dataset.zip`. It redirects to
@@ -59,7 +59,7 @@ Thursday of November; Mother's Day the second Sunday of May.
   only derived summaries may be published, with attribution and the same licence terms.
 - Citation: Diemert, Meynet, Galland, Lefortier (2017), "Attribution Modeling Increases Efficiency of
   Bidding in Display Advertising", AdKDD and TargetAd, KDD 2017 (arXiv 1707.06409).
-- Stored in `$MIX_DATA/criteo/` (default `C:/Users/rodri/data/marketing-measurement/criteo/`).
+- Stored in `$MIX_DATA/criteo/` (default `~/data/marketing-measurement/criteo/`).
 
 | File | Bytes | sha256 |
 |---|---|---|

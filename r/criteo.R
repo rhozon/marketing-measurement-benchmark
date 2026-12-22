@@ -1,4 +1,4 @@
-# Real data of Task 14 (spec 6.6; rulings R101 to R105): the public Criteo attribution dataset
+# Real data (spec 6.6): the public Criteo attribution dataset
 # (Diemert, Meynet, Galland and Lefortier 2017; CC BY-NC-SA 4.0), run outside the targets pipeline,
 # like r/mc.R. The code is in mixfit (R/criteo.R), tested on a fixture built by code
 # (tests/testthat/test-criteo.R): no row of the file enters the repo.
@@ -8,14 +8,14 @@
 #
 # Reads <data>/criteo_attribution_dataset.tsv in place with duckdb under a 4 GB memory limit.
 # Writes <out>, aggregates only, each file with the source, revision, licence and citation:
-#   counts.json      counts read from the file, beside the README's key figures (R101)
+#   counts.json      counts read from the file, beside the README's key figures
 #   credit.json      last click against 40/20/40 within display, by click position and click age,
-#                    on complete journeys, and the advertiser's attribution share (R103)
+#                    on complete journeys, and the advertiser's attribution share
 #   privacy.json     campaign conversions released with at least 50 converting users and Laplace
-#                    noise at epsilon Inf, 1 and 0.1, 200 draws each (R104)
+#                    noise at epsilon Inf, 1 and 0.1, 200 draws each
 #   propensity.json  P(conversion | click): leak check, campaign split 60/20/20, ridge penalty from
 #                    campaign folds, AUC and calibration before and after recalibration with
-#                    bootstrap intervals over test campaigns, reliability table (R102)
+#                    bootstrap intervals over test campaigns, reliability table
 #   meta.json        settings, run times, peak memory, package versions
 
 t_start <- proc.time()[["elapsed"]]
@@ -51,7 +51,7 @@ HASH_BITS <- 18
 N_FOLDS <- 5
 NLAMBDA <- 30
 README <- list(impressions = "16.5M", conversions = "45K", campaigns = "700", days = 30,
-               note = "key figures printed in the dataset's README.md; the file does not match them (ruling R101)")
+               note = "key figures printed in the dataset's README.md; the file does not match them")
 
 log_step <- function(...) message(sprintf("[%6.0f s] ", proc.time()[["elapsed"]] - t_start), sprintf(...))
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
@@ -70,10 +70,10 @@ timed <- function(name, expr) {
 
 con <- criteo_connect(FILE, memory_limit = MEMORY_LIMIT, threads = THREADS)
 
-# ---- counts (R101)
+# ---- counts
 counts <- timed("counts", criteo_counts(con))
 write_json(list(
-  ruling = "R101: published counts come from the file, not from its README",
+  rule = "published counts come from the file, not from its README",
   file = counts, readme = README,
   definitions = list(
     rows = "impressions (one row each)",
@@ -83,11 +83,10 @@ write_json(list(
     impression_days = "last impression timestamp minus the first, in days",
     conversion_days = "last conversion timestamp, in days from the first impression")), "counts.json")
 
-# ---- credit within display (R103)
+# ---- credit within display
 credit <- timed("credit", criteo_position_credit(con))
 cs <- attr(credit, "summary")
 write_json(list(
-  ruling = "R103",
   rules = list(last_click = "the last click of the journey takes the conversion",
                position_based = "40/20/40: first and last click 0.4 each, middle clicks share 0.2; two clicks 50/50, one click takes all (A5)"),
   journey = "a journey is the pair (conversion_id, uid); complete when its rows number click_nb, carry one click_nb and hold positions 0 to click_nb - 1 once each; only complete journeys are credited",
@@ -101,13 +100,12 @@ write_json(list(
   caveat = paste("The data are sub-sampled and anonymised by the publisher; the attribution share describes this",
                  "sample, not the network's traffic.")), "credit.json")
 
-# ---- privacy (R104)
+# ---- privacy
 privacy <- timed("privacy", criteo_privacy(con, k = K, eps = EPS, n_draws = N_DRAWS, seed = SEED, top = TOP))
 cpu <- attr(privacy, "conversions_per_user")
 rows <- as.data.frame(privacy)
 rows$epsilon <- as.character(rows$epsilon)
 write_json(list(
-  ruling = "R104",
   release = sprintf(paste("conversions (journeys) per campaign; campaigns with fewer than %d converting users are",
                           "suppressed; kept counts get Laplace noise of scale 1/epsilon (sensitivity 1 per count),",
                           "rounded and floored at 0; %d seeded draws per epsilon, draw d with seed %d + d - 1 at",
@@ -125,12 +123,11 @@ write_json(list(
                         "differentially private."), cpu$max, cpu$mean, as.integer(cpu$journeys_in_several_campaigns))),
   "privacy.json")
 
-# ---- propensity (R102)
+# ---- propensity
 prop <- timed("propensity", criteo_propensity(con, seed = SEED, hash_bits = HASH_BITS, n_folds = N_FOLDS,
                                               nlambda = NLAMBDA, n_boot = N_BOOT))
 DBI::dbDisconnect(con, shutdown = TRUE)
 write_json(list(
-  ruling = "R102",
   model = paste("P(conversion | click) on clicked rows (no unclicked impression converts): ridge logistic",
                 "(glmnet, alpha 0) on cat1 to cat9 hashed into 2^18 buckets, log(1 + time since the last click)",
                 "with a missing flag, and log(cost), the last two only if the leak check clears them"),

@@ -1,4 +1,4 @@
-# Geo-test design on pre-period data (Task 5, rulings R5, R30, R31): UF
+# Geo-test design on pre-period data: UF
 # groups, the seeded stratified draw, placebo null SD, power and MDE.
 
 # 20 UFs on a 4 x 5 grid, 104 weekly rows from 2022-01-03 (the pre-period),

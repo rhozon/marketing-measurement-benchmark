@@ -1,4 +1,4 @@
--- Campaign to channel, from a mapping file: classification rules or embeddings (Task 8), or the oracle
+-- Campaign to channel, from a mapping file: classification rules or embeddings, or the oracle
 -- labels. Only the search and display campaigns need it; the rest are ignored. The arm names the source.
 select
     campaign_id,

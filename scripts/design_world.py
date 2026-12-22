@@ -1,4 +1,4 @@
-"""Design world of the geo tests of world-v1 (Task 5, ruling R5).
+"""Design world of the geo tests of world-v1.
 
 Usage (from the repo root):
     python -X utf8 -m scripts.design_world [--out DIR]
@@ -12,7 +12,7 @@ geo test running) and writes its observed panel cut to the weeks before
   internet share (IBGE), which r/design_tests.R groups the UFs by;
 - world.json: scenario, seed and the cut.
 No row from 2024 on is written, so the design never sees a test week. The
-canonical world of Task 6 uses the same seed, and its weeks before the first
+canonical world of scripts/truth.py uses the same seed, and its weeks before the first
 test are the same as these (common random numbers).
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 {
   "source_commit": "b7c34f3",
-  "note": "M5 and M6 with affiliate driven by its portal clicks (ruling R72), kept as the page finding that an exposure regressor also follows demand: clicks come mostly from members already in market, so the models credit affiliate with demand. Superseded by ruling R73 (affiliate prior only in M5 and M6).",
+  "note": "M5 and M6 with affiliate driven by its portal clicks, kept as the page finding that an exposure regressor also follows demand: clicks come mostly from members already in market, so the models credit affiliate with demand. Superseded by the main fits, where affiliate enters M5 and M6 through a prior only.",
   "affiliate_estimates": [
     {
       "method": "M5",
@@ -142,7 +142,7 @@
       "value": 138.034201019544,
       "lo": 133.775116101439,
       "hi": 142.018803937547,
-      "note": "iROAS 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign (ruling R69)",
+      "note": "iROAS 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign",
       "arm": "embed_reviewed"
     },
     {
@@ -153,7 +153,7 @@
       "value": 234.097866309358,
       "lo": 225.554505636589,
       "hi": 242.330063769661,
-      "note": "mROAS: 10% more buying in every week; sales and spend 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign (ruling R69)",
+      "note": "mROAS: 10% more buying in every week; sales and spend 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign",
       "arm": "embed_reviewed"
     },
     {
@@ -164,7 +164,7 @@
       "value": 138.034201019544,
       "lo": 133.775116101439,
       "hi": 142.018803937547,
-      "note": "iROAS 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign (ruling R69)",
+      "note": "iROAS 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign",
       "arm": "oracle"
     },
     {
@@ -175,7 +175,7 @@
       "value": 234.097866309358,
       "lo": 225.554505636589,
       "hi": 242.330063769661,
-      "note": "mROAS: 10% more buying in every week; sales and spend 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign (ruling R69)",
+      "note": "mROAS: 10% more buying in every week; sales and spend 2024-01-01 to 2024-12-30; reuses M5 careful: the mapping equals the oracle mapping campaign by campaign",
       "arm": "oracle"
     }
   ],
@@ -351,7 +351,7 @@
       "model_incr_hi": 2909536590.72339
     }
   ],
-  "regret_note": "regret against O5, the E6 oracle plan, evaluated on E6's reps and base (T1 to T3) with common random numbers; spend_total is realised 2025 spend (R26, R42); incremental margin = margin_rate x (incremental sales - the current plan's) - (realised spend - the current plan's) (R71); model_incr: M6's posterior of each plan's incremental sales over its reference year",
+  "regret_note": "regret against O5, the E6 oracle plan, evaluated on E6's reps and base (T1 to T3) with common random numbers; spend_total is realised 2025 spend; incremental margin = margin_rate x (incremental sales - the current plan's) - (realised spend - the current plan's); model_incr: M6's posterior of each plan's incremental sales over its reference year",
   "f2_scores": [
     {
       "plan": "current",

@@ -1,4 +1,4 @@
-{# Geo test panel (Task 10): one row per test, UF in an arm and week, with the period of the test. #}
+{# Geo test panel: one row per test, UF in an arm and week, with the period of the test. #}
 {% set all_channels = ['tv', 'video', 'social', 'retarget', 'search_generic', 'search_brand', 'affiliate'] %}
 select
     t.test_id,

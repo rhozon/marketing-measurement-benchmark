@@ -967,7 +967,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -981,7 +981,7 @@
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -995,7 +995,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1009,7 +1009,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1023,7 +1023,7 @@
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1037,7 +1037,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1051,7 +1051,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1065,7 +1065,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1079,7 +1079,7 @@
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1093,7 +1093,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1107,7 +1107,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1121,7 +1121,7 @@
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1135,7 +1135,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1149,7 +1149,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1163,7 +1163,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1177,7 +1177,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1191,7 +1191,7 @@
       "mcse_coverage": 0.353553390593274,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1205,7 +1205,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1219,7 +1219,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1233,7 +1233,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1247,7 +1247,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1261,7 +1261,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1275,7 +1275,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M4",
@@ -1289,7 +1289,7 @@
       "mcse_coverage": 0,
       "n_ok": 2,
       "n_failed": 0,
-      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+      "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
     },
     {
       "method": "M5",
@@ -2773,7 +2773,7 @@
     }
   ],
   "flagged": {
-    "label": "FLAGGED (ruling R85): scores every Bayesian fit, those that broke the failure rule included; the main table (perf) keeps the spec rule. criterion and margins per stacked fit in `criteria` (rhat_over = rhat - 1.01, ess_under = 400 - bulk ESS, divergent_over = divergent share - 0.01; positive breaks the rule)",
+    "label": "FLAGGED: scores every Bayesian fit, those that broke the failure rule included; the main table (perf) keeps the spec rule. criterion and margins per stacked fit in `criteria` (rhat_over = rhat - 1.01, ess_under = 400 - bulk ESS, divergent_over = divergent share - 0.01; positive breaks the rule)",
     "perf": [
       {
         "method": "M4",
@@ -2787,7 +2787,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2801,7 +2801,7 @@
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2815,7 +2815,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2829,7 +2829,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2843,7 +2843,7 @@
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2857,7 +2857,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2871,7 +2871,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2885,7 +2885,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2899,7 +2899,7 @@
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2913,7 +2913,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2927,7 +2927,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2941,7 +2941,7 @@
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2955,7 +2955,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2969,7 +2969,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2983,7 +2983,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -2997,7 +2997,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3011,7 +3011,7 @@
         "mcse_coverage": 0.353553390593274,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3025,7 +3025,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3039,7 +3039,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3053,7 +3053,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3067,7 +3067,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3081,7 +3081,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3095,7 +3095,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M4",
@@ -3109,7 +3109,7 @@
         "mcse_coverage": 0,
         "n_ok": 2,
         "n_failed": 0,
-        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (ruling R84 runs M5 and M6 only), not a Monte Carlo estimate"
+        "note": "indicative (quick run, 2 reps): M4 has only the quick run's reps (the full run fits M5 and M6 only), not a Monte Carlo estimate"
       },
       {
         "method": "M5",
@@ -4768,7 +4768,7 @@
     ]
   },
   "indicative": {
-    "M4": "M4 has only the quick run's reps (ruling R84 runs M5 and M6 only): indicative, not a Monte Carlo estimate"
+    "M4": "M4 has only the quick run's reps (the full run fits M5 and M6 only): indicative, not a Monte Carlo estimate"
   },
   "bayes": {
     "M4": {
@@ -11160,5 +11160,5 @@
       "mb": 61.383075
     }
   ],
-  "notes": ["E4_iroas of the geo methods divides the lift by the observed spend changed (R64); the truth divides the true lift by the true spend changed, so T3's switch-off carries the 18 to 22% gap of Task 10's carries", "n = 100 reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f (rulings R87, R90); the Bayesian reps are in reps_by_method (rulings R84, R89, R91)", "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)", "n_failed counts reps whose fit failed or broke the Task 12 rule in any stacked fit (ruling R19), and reps with no estimate where the truth exists; they stay out of bias and coverage (Review Focus 3)", "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests (ruling R18)", "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share (ruling R56)", "the marts use the oracle campaign mapping in every rep: the oracle arm (ruling R48). The Monte Carlo measures estimator error; classification error is measured on world-v1 (Tasks 8 and 11)", "journeys: 200,000 people per rep (plan choice), attribution's observed arm only (Task 9)"]
+  "notes": ["E4_iroas of the geo methods divides the lift by the observed spend changed; the truth divides the true lift by the true spend changed, so T3's switch-off shows the 18 to 22% gap between observed and true spend changed found by the geo analysis", "n = 100 reps scored: the fast part ran 100 reps on scenarios a to c and the equal count that fit the 12 h mark on d to f; the Bayesian reps are in reps_by_method", "perf after Morris, White and Crowther (2019): bias, RMSE, coverage and width of the 95% interval over the reps that gave an estimate; mcse_bias = sd(error) / sqrt(n_ok), mcse_coverage = sqrt(p (1 - p) / n)", "n_failed counts reps whose fit failed or broke the convergence rule in any stacked fit, and reps with no estimate where the truth exists; they stay out of bias and coverage", "each rep is scored against its own truth: truth by intervention at the rep's seed (common random numbers), with the rep's re-drawn geo tests", "E5_share has no coverage: a bootstrap interval of attribution credit is not an interval of E5's share", "the marts use the oracle campaign mapping in every rep: the oracle arm. The Monte Carlo measures estimator error; classification error is measured on world-v1 only", "journeys: 200,000 people per rep (plan choice), attribution's observed arm only"]
 }

@@ -1,4 +1,4 @@
-"""Worlds and truth for the pilot gate (spec 9 step 1, ruling R13).
+"""Worlds and truth for the pilot gate (spec 9 step 1).
 
 Usage (from the repo root):
     python -X utf8 -m scripts.pilot_world --reps 20 [--seed 31000] [--jobs 4]
@@ -18,13 +18,13 @@ Test design. Both tests of a rep switch a channel off (scale 0) in the same
   from Black Friday and Christmas, after the Mother's Day and RS flood months,
   with no calendar event in the six weeks or the week after, and 132 weeks of
   history before the test.
-- UFs, drawn per rep (ruling R17, written before any estimate of the second
+- UFs, drawn per rep (written before any estimate of the second
   run): the pool is the UFs ranked 7 to 21 of 27 by online population
   (population x internet share), RS removed whatever its rank; each rep draws 6
   of them without replacement from its own stream ("geo_draw", keyed by the
   rep seed as every draw of the world), drawing again until the 6 cover at
   least 4 of the 5 regions.
-- RS is neither treated nor a donor: the Task 5 rule keeps RS out of any test
+- RS is neither treated nor a donor: the geo-test design rule keeps RS out of any test
   that overlaps May to August 2024 (the floods). Donors are every UF that is
   not drawn, RS excepted.
 - The first run used one fixed set for every rep, CE, PB, PA, GO, ES and SC
@@ -54,7 +54,7 @@ RUN1_UFS = ["CE", "PB", "PA", "GO", "ES", "SC"]   # first run, fixed for every r
 TEST_WEEKS = ("2024-07-15", "2024-08-19")
 TEST_CHANNELS = (("T1_search_brand_off", "search_brand"), ("T2_social_off", "social"))
 POOL_RANKS = (7, 21)       # by online population, 1 = largest
-EXCLUDED_UFS = ("RS",)     # out of treated and donors (Task 5 rule, floods)
+EXCLUDED_UFS = ("RS",)     # out of treated and donors (design rule, floods)
 N_TEST_UFS = 6
 MIN_REGIONS = 4
 IROAS_WINDOW = ("2024-01-01", "2024-12-30")

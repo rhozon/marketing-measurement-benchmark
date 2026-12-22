@@ -1,5 +1,5 @@
-"""Full world (Task 4): seven channels, traps, journeys, ghost holdout, messy
-campaign names and scenarios a to f, plus the pilot regression of ruling R24."""
+"""Full world: seven channels, traps, journeys, ghost holdout, messy
+campaign names and scenarios a to f, plus the pilot regression."""
 import copy
 import hashlib
 import itertools
@@ -30,8 +30,8 @@ CHANNELS = ["tv", "video", "social", "retarget", "search_generic", "search_brand
 PLANNED = ["tv", "video", "social", "retarget", "search_generic"]     # bought from a budget
 JOURNEY_PEOPLE = 400_000
 
-# Ruling R24: digests of the pilot frames computed with the code of commit 1a72778,
-# before any Task 4 change (scratch script, same _digest as below).
+# Digests of the pilot frames computed with the code of commit 1a72778,
+# before the full world was added (scratch script, same _digest as below).
 PILOT_DIGESTS = {
     "panel_7": "89d89ab31b330e5d45ad3eccf89877ca5a394cdc4c8d5bf716271ae53f866a67",
     "hidden_7": "c7626c607eb06cd30bdaa7f779363dbaa2ef65cf4d37835221452c88c350670c",
@@ -78,8 +78,8 @@ def jworld():
 
 
 def test_pilot_world_unchanged():
-    """Ruling R24: the pilot scenario reproduces the panel, hidden state and
-    expected orders it gave before Task 4, with and without interventions."""
+    """The pilot scenario reproduces the panel, hidden state and
+    expected orders it gave before the full world was added, with and without interventions."""
     cfg = load_config(CONFIG, "pilot")
     w = simulate(cfg, 7)
     geo = GeoTest("T2", "social", ["CE", "PB", "PA", "GO", "ES", "SC"], "2024-07-15", "2024-08-19", 0.0)
@@ -144,7 +144,7 @@ def test_unknown_config_keys_raise(tmp_path):
 
 
 def test_journeys_aggregate_to_panel(jworld):
-    """Spec 3.3, ruling R4: Q4 2024 journey sales scaled by population / sample
+    """Spec 3.3: Q4 2024 journey sales scaled by population / sample
     match the panel sales of each UF-week within Monte Carlo error: at least 98%
     of the full weeks inside the journey window within 3 standard errors, all
     within 5. The error adds the journey sample's and the panel's own Poisson
@@ -201,8 +201,8 @@ def _hill_max_rel_error(x: np.ndarray, y: np.ndarray) -> float:
 def _e3_hill_errors(channels: tuple[str, ...]) -> dict[str, float]:
     """Static E3 curve of each channel (expected 2024 sales with its spend scaled
     from 0 to 2 in every week, common random numbers, minus the sales at 0) and
-    the largest relative error of the best Hill curve through it. Recorded only
-    (ruling R25): over spend scale the response is near Hill."""
+    the largest relative error of the best Hill curve through it. Recorded only:
+    over spend scale the response is near Hill."""
     depth = promo_depth(simulate(CFG, SEED).panel)
     xs = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
     out = {}
@@ -229,7 +229,7 @@ IN_FORM_KERNELS = {
 def _adstock_hill_misfit(x: np.ndarray, y: np.ndarray, burn: int = 13) -> float:
     """Relative RMSE (RMSE / mean of y) of the best least-squares fit
     y ~ beta x Hill(geometric adstock of x; decay, half-saturation, slope),
-    as in the pilot's off-form test (Task 2)."""
+    as in the pilot's off-form test."""
     xs = x / x.mean()
 
     def fit(theta):
@@ -273,7 +273,7 @@ def _off_form_misfits(panel: pd.DataFrame, cfg: dict) -> dict[str, float]:
 
 
 def test_aggregate_shape_not_hill(world):
-    """Spec 3.4 under rulings R15 and R25: the departures from geometric adstock
+    """Spec 3.4: the departures from geometric adstock
     + Hill are in time (gamma kernels, tv spillover, brand memory), not in the
     shape over spend scale. On the full world, adstock + Hill fitted to the
     noiseless weekly contribution of tv, video and social misfits at least 5
@@ -310,7 +310,7 @@ def test_spillover_lifts_neighbors():
 
 
 def test_signal_loss_schedule(jworld):
-    """Ruling R16: the untracked share rises linearly by week from 0.25 (first
+    """The untracked share rises linearly by week from 0.25 (first
     week of 2022) to 0.55 (last week of 2024) and is flat in 2025; it is higher
     for tv, video and social than for search. The journeys follow it."""
     weeks = pd.date_range(*ALL_WEEKS, freq="7D")
@@ -437,7 +437,7 @@ def test_observed_allowlist_and_oracle_journeys(jworld, tmp_path):
 @pytest.mark.slow
 def test_full_world_runtime(capsys):
     """Seconds for one full world (panel only) and with Monte Carlo sized
-    journeys (200,000 people); printed for the ledger."""
+    journeys (200,000 people); printed for the runtime notes."""
     t0 = time.perf_counter()
     simulate(CFG, SEED)
     panel_s = time.perf_counter() - t0

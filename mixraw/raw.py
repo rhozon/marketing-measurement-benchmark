@@ -23,7 +23,7 @@ Defects, each injected at `RATE` of the rows unless noted:
 - `cents_vs_reais`: the whole affiliate export reports the commission in
   centavos (`unit` = centavos), the others in reais;
 - `utc_shift`: a UF-week of the ERP exported with UTC timestamps (`Z`) where the
-  rest carries -03:00, which moves evening sales to the next day and, on
+  rest holds -03:00, which moves evening sales to the next day and, on
   Sundays, the next week;
 - `tracking_break`: two UFs, three weeks, the platform conversions fall to 5% of
   their value while the ERP does not (fixed count, not a rate);

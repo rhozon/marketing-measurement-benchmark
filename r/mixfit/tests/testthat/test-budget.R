@@ -78,7 +78,7 @@ test_that("test_fast_optimizer_matches_reference_optimizer", {
   total <- sum(plan_now)
   fast <- optimize_budget(bf$fit, plan_now, total, n_draws = 100, engine = "fast")
   slow <- optimize_budget(bf$fit, plan_now, total, n_draws = 100, engine = "reference")
-  # stated tolerance (ruling R69): every channel within 1% of the total, value within 0.01%
+  # stated tolerance: every channel within 1% of the total, value within 0.01%
   expect_lt(max(abs(fast$spend - slow$spend)) / total, 0.01)
   expect_equal(attr(fast, "value"), attr(slow, "value"), tolerance = 1e-4)
 })
@@ -135,7 +135,7 @@ test_that("test_plan_multipliers_read_nominal_plans_at_the_bought_channels_growt
 })
 
 test_that("test_optimizer_keeps_prior_only_channel_and_its_budget", {
-  # ruling R73: affiliate is out of the model's equations but in the plan, with a linear prior term
+  # affiliate is out of the model's equations but in the plan, with a linear prior term
   panel <- affiliate_panel()
   fit <- fake_fit(panel, spec = mmm_spec(hier = TRUE, prior_only = "affiliate"))
   now <- c(tv = 1.2e7, social = 6e6, affiliate = 4e6)
@@ -148,5 +148,5 @@ test_that("test_optimizer_keeps_prior_only_channel_and_its_budget", {
   expect_error(optimize_budget(fit, now[1:2], sum(now[1:2]), n_draws = 50), "every channel")
   k <- plan_multipliers(fit, now)
   expect_named(k, c("tv", "social", "affiliate"))
-  expect_equal(k[["affiliate"]], stats::median(k[c("tv", "social")]))    # nominal plan (R26)
+  expect_equal(k[["affiliate"]], stats::median(k[c("tv", "social")]))    # nominal plan
 })

@@ -1,4 +1,4 @@
-"""Truth by intervention of a frozen world (spec 3.6, Task 6): the canonical
+"""Truth by intervention of a frozen world (spec 3.6): the canonical
 observed world, E1 to E7 and the manifest.
 
 Usage (from the repo root):
@@ -10,17 +10,18 @@ For world-v1 it writes:
   $MIX_DATA/world-v1/a/rep_0: panel, campaigns, journeys and the oracle
   journeys_full (World.write), controls.parquet (public data) and world.json
   (scenario, seed, geo tests; scripts/eval_plans.py reads it). Every
-  single-world result of Tasks 7 to 11 uses this world.
+  single-world result (marts, classification, attribution, geo, MMM) uses this world.
 - results/truth/world-v1/E1.json ... E7.json: truth records with the keys
   estimand, quantity, channel, test_id, horizon, plan, mult, week, value, mcse,
   rep0, note (null where a key does not apply). `value` is the mean over
   --reps worlds (seeds 20261216, 20261217, ...) and `mcse` its Monte Carlo
   standard error; `rep0` is the canonical world's own value. A ratio below the
-  R$ 1,000 spend floor is null with note "spend too small" (ruling R36).
+  R$ 1,000 spend floor is null with note "spend too small".
 - results/truth/world-v1/manifest.json: sha256 of mixsim/*.py,
   configs/world.yaml and configs/experiments.yaml (LF line endings, as
-  committed), the conventions, the canonical world's panel digest, E6's
-  starts and the runtimes.
+  committed), the conventions, the canonical world's folder (relative to
+  $MIX_DATA, so no local path is committed) and panel digest, E6's starts
+  and the runtimes.
 Each estimand's file is written as soon as it is done; --resume keeps the
 files already written (E7 reads the oracle plan from E6.json).
 """
@@ -66,7 +67,7 @@ CONFIG = ROOT / "configs" / "world.yaml"
 WORLDS = {"world-v1": {"scenario": "a", "seed": 20261216, "experiments": EXPERIMENTS}}
 KEYS = ["estimand", "quantity", "channel", "test_id", "horizon", "plan", "mult", "week", "value", "mcse", "rep0",
         "note"]
-TV_MIN = 0.0     # ruling R41: no tv floor beyond the +-30% rule
+TV_MIN = 0.0     # no tv floor beyond the +-30% rule
 # (quantity, value column, mcse column, rep0 column, note column) of each estimand's table
 LAYOUT = {
     "E1": [("iroas", "iroas", "mcse", "rep0", "note"), ("incr_sales", "incr_sales", "incr_sales_mcse", None, None),
@@ -164,6 +165,15 @@ def panel_digest(frame: pd.DataFrame) -> str:
     return h.hexdigest()
 
 
+def data_relative(path: Path) -> str:
+    """The path relative to $MIX_DATA, with forward slashes, so the committed manifest holds no
+    local folder; a path outside $MIX_DATA is kept as given."""
+    try:
+        return Path(path).resolve().relative_to(Path(MIX_DATA).resolve()).as_posix()
+    except ValueError:
+        return Path(path).as_posix()
+
+
 def write_world(outdir: Path, name: str, cfg: dict, seed: int, iv: Interventions) -> dict:
     """Simulate and write the canonical world; returns what the manifest records."""
     t0 = time.perf_counter()
@@ -174,7 +184,7 @@ def write_world(outdir: Path, name: str, cfg: dict, seed: int, iv: Interventions
             "geo_tests": [asdict(t) for t in iv.geo_tests], "journey_people": iv.journey_people}
     (outdir / "world.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     obs = world.observed()
-    return {"path": str(outdir), "seed": seed, "journey_people": iv.journey_people,
+    return {"path": data_relative(outdir), "seed": seed, "journey_people": iv.journey_people,
             "panel_rows": len(obs.panel), "panel_digest": panel_digest(obs.panel),
             "journey_rows_observed": obs.journeys.num_rows, "journey_rows_full": world.journeys.num_rows,
             "seconds": round(time.perf_counter() - t0, 1)}

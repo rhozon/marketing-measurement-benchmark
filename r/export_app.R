@@ -1,5 +1,5 @@
-# Task 15: the browser app's data (spec section 7). Reads the fits from the targets store with
-# targets::tar_read (never tar_make: the store stays current) and the results JSON of Tasks 5 to 14;
+# The browser app's data (spec section 7). Reads the fits from the targets store with
+# targets::tar_read (never tar_make: the store stays current) and the results JSON under results/;
 # the code is in mixfit (R/export.R), tested in tests/testthat/test-export.R.
 #
 # Usage (from r/, the store as r/_targets.yaml names it):

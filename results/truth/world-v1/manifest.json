@@ -92,7 +92,7 @@
     "E7": 12.2
   },
   "canonical_world": {
-    "path": "C:\\Users\\rodri\\data\\marketing-measurement\\world-v1\\a\\rep_0",
+    "path": "world-v1/a/rep_0",
     "seed": 20261216,
     "journey_people": 2000000,
     "panel_rows": 5643,

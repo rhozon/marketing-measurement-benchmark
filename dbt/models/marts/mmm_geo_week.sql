@@ -1,4 +1,4 @@
-{# UF-week panel for the MMM (Tasks 8 and 11): the observed panel's columns, the public controls, the
+{# UF-week panel for the MMM (and the classification check): the observed panel's columns, the public controls, the
    tracking flag and the bot rows re-estimated. Platform conversions are NULL in a flagged week;
    platform_conv_total keeps the total as exported, for the reconciliation. #}
 {% set priced = ['video', 'social', 'retarget', 'search_generic', 'search_brand'] %}

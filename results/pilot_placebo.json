@@ -1,5 +1,5 @@
 {
-  "check": "placebo on the no-test worlds, ruling R17",
+  "check": "placebo on the no-test worlds, before the second pilot run",
   "limit": 0.2,
   "reps": 20,
   "fixed_ufs": ["CE", "PB", "PA", "GO", "ES", "SC"],

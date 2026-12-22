@@ -2,7 +2,7 @@
 
 It never reads the oracle: the true channel is not in it. The export says only what the platform
 can hold (a search export holds brand and generic search, a display export holds video and
-retarget), which the classification may use (ruling R52).
+retarget), which the classification may use.
 """
 from __future__ import annotations
 

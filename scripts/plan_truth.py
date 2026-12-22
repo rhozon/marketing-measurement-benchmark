@@ -1,5 +1,5 @@
-"""Task 11 bridge to the generator, through mixsim's existing API (nothing
-under mixsim/ or configs/ changes, ruling R44):
+"""Bridge from the R optimizers to the generator, through mixsim's existing API (nothing
+under mixsim/ or configs/ changes):
 
     python -X utf8 -m scripts.plan_truth bounds  --out bounds.json
     python -X utf8 -m scripts.plan_truth eval    --plans plans.json --out truth.json [--reps 20]
@@ -7,14 +7,14 @@ under mixsim/ or configs/ changes, ruling R44):
     python -X utf8 -m scripts.plan_truth checkin --channel tv --ufs "AL AM ..." --start 2025-01-06
                                                  --end 2025-02-24 --out <dir>
 
-bounds: the constraint set of 2025 plans (scripts/eval_plans.py plan_bounds,
-rulings R41 and R43) and the team's 2025 plan, for the R optimizers.
+bounds: the constraint set of 2025 plans (scripts/eval_plans.py plan_bounds)
+and the team's 2025 plan, for the R optimizers.
 
 eval: true incremental 2025 sales of each plan (plans.json in the format of
 scripts/eval_plans.py) averaged over the same reps and base as E6 of the
 truth (world-v1: seeds 20261216 to 20261235, the three 2024 geo tests on),
 with common random numbers, by scripts/eval_plans.py's evaluate; realised
-spend beside it (ruling R26). Regret against E6 is then like for like.
+spend beside it. Regret against E6 is then like for like.
 
 e7: expected national sales of each 2025 week under each plan (mixsim's
 truth_e7, the E7 of the truth for plans other than current and oracle).

@@ -1,4 +1,4 @@
-"""The 2025 plan constraint set (rulings R41, R43) and eval_plans' check of the
+"""The 2025 plan constraint set and eval_plans' check of the
 brand search cap before the generator runs."""
 import json
 import math
@@ -51,7 +51,7 @@ def test_plan_bounds_are_the_constraint_set():
         upper = plan_cap(CFG, c) if c == "search_brand" else 1.30 * cur[c]
         assert b["upper"] == pytest.approx(upper)
     assert bounds["search_brand"]["upper"] == pytest.approx(1.25 * cur["search_brand"])
-    assert bounds["tv"]["lower"] == pytest.approx(26.208e6)    # R$ 26.21 mi floor (R41)
+    assert bounds["tv"]["lower"] == pytest.approx(26.208e6)    # R$ 26.21 mi floor
     # the same set E6 of world-v1 was solved on
     if E6.exists():
         recs = json.loads(E6.read_text(encoding="utf-8"))

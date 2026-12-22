@@ -1,5 +1,5 @@
 {{ config(materialized='incremental', incremental_strategy='append') }}
--- ERP sales, hourly by UF. `ts` carries its offset: -03:00 (Brasilia) or Z (UTC).
+-- ERP sales, hourly by UF. `ts` holds its offset: -03:00 (Brasilia) or Z (UTC).
 select
     ts as ts_raw,
     cast(ts as timestamptz) as ts_utc,

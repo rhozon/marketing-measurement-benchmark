@@ -1,8 +1,8 @@
-"""Task 13: the weekly Airflow DAG (dags/weekly_mix.py).
+"""The weekly Airflow DAG (dags/weekly_mix.py).
 
 With airflow importable (the CI job that installs it), the DAG folder is loaded by a DagBag,
 which must report no import error, and the task order is read from the parsed DAG. Without
-airflow (this laptop: Airflow does not run natively on Windows, ruling R96), the same interface
+airflow (this laptop: Airflow does not run natively on Windows), the same interface
 is checked on the file's syntax tree: the dag_id, the five task ids, the chain
 ingest >> dbt_build >> anomalies >> tar_make >> report, and tar_make as a BashOperator running
 Rscript -e "targets::tar_make()".
@@ -96,6 +96,6 @@ def _check_dagbag() -> None:
 def test_dag_imports_and_order():
     assert DAG_FILE.exists(), DAG_FILE
     if importlib.util.find_spec("airflow") is None:
-        _check_structure(DAG_FILE)       # this laptop (ruling R96)
+        _check_structure(DAG_FILE)       # this laptop
     else:
         _check_dagbag()                  # the CI job with airflow installed

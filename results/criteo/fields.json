@@ -1,0 +1,32 @@
+{
+  "source": {
+    "dataset": "Criteo Attribution Modeling for Bidding Dataset",
+    "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset",
+    "revision": "904188a63cbad78bee43cd26ff5ee4ac77903986",
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
+    "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
+  },
+  "counts": {
+    "rows": 16468027,
+    "cpo_set": 16468027,
+    "rows_without_conversion": 15661831,
+    "cpo_set_without_conversion": 15661831,
+    "clicks": 5947563,
+    "clicks_with_previous": 2741876,
+    "equals_gap": 2740377,
+    "first_clicks": 3205687,
+    "first_minus_one": 2639792
+  },
+  "definitions": {
+    "cpo_set": "rows whose cpo is not missing and not negative",
+    "cpo_set_without_conversion": "the same among rows with conversion = 0",
+    "clicks_with_previous": "clicked rows whose user has an earlier click on the same campaign in the file",
+    "equals_gap": "of those, rows whose time_since_last_click equals the time since that earlier click",
+    "first_clicks": "a user's first click on a campaign in the file",
+    "first_minus_one": "of those, rows whose time_since_last_click is -1; the others carry a time from a click the file does not hold"
+  },
+  "seconds": 48.6,
+  "r": "R version 4.4.1 (2024-06-14 ucrt)",
+  "duckdb": "1.5.2"
+}
