@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Marketing Spend Really Buys</title>
+<link rel="stylesheet" href="sim.css">
+<style>
+  body { font-family: 'Source Sans 3', system-ui, sans-serif; max-width: 980px; margin: 0 auto; padding: 1rem; color: #111827; }
+  h1 { font-size: 1.6rem; margin: .4rem 0; }
+  .mmb-banner { border-left: 4px solid #c2410c; padding: .5rem .8rem; background: rgba(194,65,12,.06); font-size: .92rem; }
+  .mmb-lang { font-size: .85rem; }
+</style>
+<script>
+  if (/[?&]lang=pt/.test(location.search)) document.documentElement.lang = 'pt-BR';
+</script>
+</head>
+<body>
+<p class="mmb-lang"><a href="?lang=en">English</a> | <a href="?lang=pt">Português</a></p>
+<h1 data-en="What Marketing Spend Really Buys" data-pt="O que o gasto em marketing de fato compra"></h1>
+<p class="mmb-banner"
+   data-en="The company, its channels, spend and customers are simulated, with a known truth. The IBGE anchors (population, retail demand) are real."
+   data-pt="A empresa, os canais, o gasto e os clientes são simulados, com gabarito conhecido. As âncoras do IBGE (população, demanda do varejo) são reais."></p>
+<div id="mmb-app" data-src="data.json"></div>
+<script>
+  (function () {
+    var pt = document.documentElement.lang.indexOf('pt') === 0;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (e) {
+      e.textContent = e.getAttribute(pt ? 'data-pt' : 'data-en');
+    });
+    if (pt) document.title = 'O que o gasto em marketing de fato compra';
+  })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="core.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>
