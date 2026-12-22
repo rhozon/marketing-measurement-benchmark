@@ -1,0 +1,86 @@
+{
+  "source": {
+    "dataset": "Criteo Attribution Modeling for Bidding Dataset",
+    "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset",
+    "revision": "904188a63cbad78bee43cd26ff5ee4ac77903986",
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
+    "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
+  },
+  "ruling": "R104",
+  "release": "conversions (journeys) per campaign; campaigns with fewer than 50 converting users are suppressed; kept counts get Laplace noise of scale 1/epsilon (sensitivity 1 per count), rounded and floored at 0; 200 seeded draws per epsilon, draw d with seed 20261222 + d - 1 at every epsilon",
+  "measures": {
+    "spearman": "rank correlation of released and raw counts over the kept campaigns",
+    "top_overlap": "share of the raw top 20 campaigns (all campaigns) found in the released top 20",
+    "mare": "median absolute relative error of the released counts over the kept campaigns",
+    "q05_q95": "5% and 95% of the draws; the plain column is their mean"
+  },
+  "rows": [
+    {
+      "epsilon": "Inf",
+      "k": 50,
+      "campaigns": 675,
+      "campaigns_suppressed": 156,
+      "users_suppressed": 5028,
+      "conversions": 438730,
+      "conversions_suppressed": 5594,
+      "conversions_suppressed_share": 0.0127504387664395,
+      "spearman": 1,
+      "spearman_q05": 1,
+      "spearman_q95": 1,
+      "top_overlap": 1,
+      "top_overlap_q05": 1,
+      "top_overlap_q95": 1,
+      "mare": 0,
+      "mare_q05": 0,
+      "mare_q95": 0,
+      "n_draws": 200
+    },
+    {
+      "epsilon": "1",
+      "k": 50,
+      "campaigns": 675,
+      "campaigns_suppressed": 156,
+      "users_suppressed": 5028,
+      "conversions": 438730,
+      "conversions_suppressed": 5594,
+      "conversions_suppressed_share": 0.0127504387664395,
+      "spearman": 0.999872850800158,
+      "spearman_q05": 0.999837743064594,
+      "spearman_q95": 0.999902637046207,
+      "top_overlap": 1,
+      "top_overlap_q05": 1,
+      "top_overlap_q95": 1,
+      "mare": 0.00140534819783233,
+      "mare_q05": 0.000979775259571399,
+      "mare_q95": 0.00189035916824197,
+      "n_draws": 200
+    },
+    {
+      "epsilon": "0.1",
+      "k": 50,
+      "campaigns": 675,
+      "campaigns_suppressed": 156,
+      "users_suppressed": 5028,
+      "conversions": 438730,
+      "conversions_suppressed": 5594,
+      "conversions_suppressed_share": 0.0127504387664395,
+      "spearman": 0.99262407497428,
+      "spearman_q05": 0.9908900180644,
+      "spearman_q95": 0.994317978945871,
+      "top_overlap": 1,
+      "top_overlap_q05": 1,
+      "top_overlap_q95": 1,
+      "mare": 0.0248683779628027,
+      "mare_q05": 0.0214391649078775,
+      "mare_q95": 0.028400180261379,
+      "n_draws": 200
+    }
+  ],
+  "conversions_per_user": {
+    "max": 2.0323273547417,
+    "mean": 1.15323367097602,
+    "journeys_in_several_campaigns": 0
+  },
+  "limit": "Sensitivity 1 assumes one conversion per user and campaign. A converting user has up to 2.03 conversions on average in one campaign (1.15 over campaigns), and 0 journeys count in more than one campaign; protecting a user rather than a conversion would need a smaller epsilon per count. The k threshold is applied to true counts and is not itself differentially private."
+}

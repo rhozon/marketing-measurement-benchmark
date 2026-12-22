@@ -1,0 +1,150 @@
+{
+  "source": {
+    "dataset": "Criteo Attribution Modeling for Bidding Dataset",
+    "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset",
+    "revision": "904188a63cbad78bee43cd26ff5ee4ac77903986",
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
+    "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
+  },
+  "ruling": "R103",
+  "rules": {
+    "last_click": "the last click of the journey takes the conversion",
+    "position_based": "40/20/40: first and last click 0.4 each, middle clicks share 0.2; two clicks 50/50, one click takes all (A5)"
+  },
+  "journey": "a journey is the pair (conversion_id, uid); complete when its rows number click_nb, carry one click_nb and hold positions 0 to click_nb - 1 once each; only complete journeys are credited",
+  "age": "time from the click to the conversion",
+  "share": "credit over complete journeys",
+  "rows": [
+    {
+      "view": "position",
+      "group": "single",
+      "rule": "last_click",
+      "credit": 260774,
+      "share": 0.719368613863571
+    },
+    {
+      "view": "position",
+      "group": "first",
+      "rule": "last_click",
+      "credit": 0,
+      "share": 0
+    },
+    {
+      "view": "position",
+      "group": "middle",
+      "rule": "last_click",
+      "credit": 0,
+      "share": 0
+    },
+    {
+      "view": "position",
+      "group": "last",
+      "rule": "last_click",
+      "credit": 101730,
+      "share": 0.280631386136429
+    },
+    {
+      "view": "position",
+      "group": "single",
+      "rule": "position_based",
+      "credit": 260774,
+      "share": 0.719368613863571
+    },
+    {
+      "view": "position",
+      "group": "first",
+      "rule": "position_based",
+      "credit": 46220.8,
+      "share": 0.127504248228985
+    },
+    {
+      "view": "position",
+      "group": "middle",
+      "rule": "position_based",
+      "credit": 9288.4,
+      "share": 0.0256228896784587
+    },
+    {
+      "view": "position",
+      "group": "last",
+      "rule": "position_based",
+      "credit": 46220.8,
+      "share": 0.127504248228985
+    },
+    {
+      "view": "age",
+      "group": "under 1 hour",
+      "rule": "last_click",
+      "credit": 156002,
+      "share": 0.430345596186525
+    },
+    {
+      "view": "age",
+      "group": "1 to 24 hours",
+      "rule": "last_click",
+      "credit": 49875,
+      "share": 0.137584688720676
+    },
+    {
+      "view": "age",
+      "group": "1 to 7 days",
+      "rule": "last_click",
+      "credit": 80716,
+      "share": 0.222662370622117
+    },
+    {
+      "view": "age",
+      "group": "over 7 days",
+      "rule": "last_click",
+      "credit": 75911,
+      "share": 0.209407344470682
+    },
+    {
+      "view": "age",
+      "group": "under 1 hour",
+      "rule": "position_based",
+      "credit": 139304.301335376,
+      "share": 0.38428348745221
+    },
+    {
+      "view": "age",
+      "group": "1 to 24 hours",
+      "rule": "position_based",
+      "credit": 46305.6279553231,
+      "share": 0.12773825379947
+    },
+    {
+      "view": "age",
+      "group": "1 to 7 days",
+      "rule": "position_based",
+      "credit": 86642.2694100083,
+      "share": 0.239010519635668
+    },
+    {
+      "view": "age",
+      "group": "over 7 days",
+      "rule": "position_based",
+      "credit": 90251.8012992926,
+      "share": 0.248967739112651
+    }
+  ],
+  "summary": {
+    "journeys": 438730,
+    "conversion_ids": 435810,
+    "complete_journeys": 362504,
+    "incomplete_journeys": 76226,
+    "incomplete_share": 0.173742392815627,
+    "complete_conversion_rows": 600145,
+    "complete_multi_click": 101730,
+    "complete_multi_click_across_campaigns": 0,
+    "journeys_across_campaigns": 0,
+    "attributed_conversion_ids": 236331,
+    "attributed_share": 0.542279892613754,
+    "attributed_share_complete": 0.539039569218547,
+    "conversion_ids_mixed_attribution": 1484,
+    "position": [0.4, 0.2, 0.4]
+  },
+  "finding": "0 of the 101730 complete journeys with two or more clicks span more than one campaign, so the credit rule cannot move a conversion between campaigns here; the rules differ only in which click, and how old a click, takes the credit",
+  "caveat": "The data are sub-sampled and anonymised by the publisher; the attribution share describes this sample, not the network's traffic."
+}

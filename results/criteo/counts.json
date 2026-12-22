@@ -1,0 +1,40 @@
+{
+  "source": {
+    "dataset": "Criteo Attribution Modeling for Bidding Dataset",
+    "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset",
+    "revision": "904188a63cbad78bee43cd26ff5ee4ac77903986",
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
+    "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
+  },
+  "ruling": "R101: published counts come from the file, not from its README",
+  "file": {
+    "rows": 16468027,
+    "campaigns": 675,
+    "users": 6142256,
+    "clicks": 5947563,
+    "conversion_rows": 806196,
+    "conversion_ids": 435810,
+    "attributed_conversion_ids": 236331,
+    "conversions_without_click": 0,
+    "impression_days": 30.9166550925926,
+    "conversion_days": 60.9130555555556,
+    "journeys": 438730,
+    "conversion_ids_under_several_users": 2910
+  },
+  "readme": {
+    "impressions": "16.5M",
+    "conversions": "45K",
+    "campaigns": "700",
+    "days": 30,
+    "note": "key figures printed in the dataset's README.md; the file does not match them (ruling R101)"
+  },
+  "definitions": {
+    "rows": "impressions (one row each)",
+    "journeys": "pairs (conversion_id, uid): conversion ids repeat across users",
+    "attributed_conversion_ids": "conversion ids with attribution = 1 on a row: the advertiser gave the conversion to this network",
+    "conversions_without_click": "rows with conversion = 1 and click = 0",
+    "impression_days": "last impression timestamp minus the first, in days",
+    "conversion_days": "last conversion timestamp, in days from the first impression"
+  }
+}

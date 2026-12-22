@@ -1,0 +1,38 @@
+{
+  "source": {
+    "dataset": "Criteo Attribution Modeling for Bidding Dataset",
+    "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset",
+    "revision": "904188a63cbad78bee43cd26ff5ee4ac77903986",
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
+    "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
+  },
+  "seed": 20261222,
+  "duckdb": {
+    "memory_limit": "4GB",
+    "threads": 4
+  },
+  "k": 50,
+  "epsilons": ["Inf", "1", "0.1"],
+  "n_draws": 200,
+  "top": 20,
+  "n_boot": 200,
+  "hash_bits": 18,
+  "n_folds": 5,
+  "nlambda": 30,
+  "seconds": {
+    "counts": 17.3,
+    "credit": 46.8,
+    "privacy": 22,
+    "propensity": 4996
+  },
+  "total_seconds": 5104.5,
+  "peak_working_set_gb": 5.68,
+  "r": "R version 4.4.1 (2024-06-14 ucrt)",
+  "packages": {
+    "duckdb": "1.5.2",
+    "glmnet": "4.1.10",
+    "Matrix": "1.7.0",
+    "digest": "0.6.39"
+  }
+}

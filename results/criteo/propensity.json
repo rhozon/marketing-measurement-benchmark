@@ -1,0 +1,226 @@
+{
+  "source": {
+    "dataset": "Criteo Attribution Modeling for Bidding Dataset",
+    "url": "https://huggingface.co/datasets/criteo/criteo-attribution-dataset",
+    "revision": "904188a63cbad78bee43cd26ff5ee4ac77903986",
+    "licence": "CC BY-NC-SA 4.0",
+    "citation": "Diemert, E., Meynet, J., Galland, P. and Lefortier, D. (2017). Attribution Modeling Increases Efficiency of Bidding in Display Advertising. AdKDD and TargetAd Workshop, KDD 2017. arXiv:1707.06409.",
+    "note": "Derived aggregates only; no row of the file is published. Same licence terms apply."
+  },
+  "ruling": "R102",
+  "model": "P(conversion | click) on clicked rows (no unclicked impression converts): ridge logistic (glmnet, alpha 0) on cat1 to cat9 hashed into 2^18 buckets, log(1 + time since the last click) with a missing flag, and log(cost), the last two only if the leak check clears them",
+  "barred": ["click_pos", "click_nb", "conversion_timestamp", "conversion_id", "attribution", "cpo", "campaign", "uid"],
+  "split": "campaigns split 60/20/20 into fit, recalibration and test parts, seeded; no campaign in two parts",
+  "penalty": "lambda.min of the binomial deviance over 5 campaign folds inside the fit part, each fold fitted at the penalties of the path on every fit click (criteo_cv_ridge)",
+  "recalibration": "logistic: intercept and slope on logit p, fitted on the recalibration part",
+  "recalibration_fit": "intercept and slope on logit p",
+  "calibration": "slope of logit P(y) on logit p; intercept with the slope fixed at 1 (Van Calster et al. 2019)",
+  "intervals": "95%, 200 bootstrap draws of the test campaigns",
+  "auc": 0.796408310176616,
+  "calibration_slope": 1.33217359127846,
+  "calibration_intercept": 0.143245072778218,
+  "recalibrated": {
+    "auc": 0.796408310176616,
+    "calibration_slope": 1.06187859370871,
+    "calibration_intercept": 0.173057401554426,
+    "map": {
+      "intercept": 0.425074271967446,
+      "slope": 1.25454416274248
+    }
+  },
+  "measures": [
+    {
+      "stage": "raw",
+      "measure": "auc",
+      "value": 0.796408310176616,
+      "lo": 0.753396293763041,
+      "hi": 0.834414074562584,
+      "n_valid": 200
+    },
+    {
+      "stage": "raw",
+      "measure": "calibration_slope",
+      "value": 1.33217359127846,
+      "lo": 1.07126908826837,
+      "hi": 1.50509128125064,
+      "n_valid": 200
+    },
+    {
+      "stage": "raw",
+      "measure": "calibration_intercept",
+      "value": 0.143245072778218,
+      "lo": -0.0627549686277811,
+      "hi": 0.298113296327445,
+      "n_valid": 200
+    },
+    {
+      "stage": "recalibrated",
+      "measure": "auc",
+      "value": 0.796408310176616,
+      "lo": 0.753396293763041,
+      "hi": 0.834414074562584,
+      "n_valid": 200
+    },
+    {
+      "stage": "recalibrated",
+      "measure": "calibration_slope",
+      "value": 1.06187859370871,
+      "lo": 0.853911022093107,
+      "hi": 1.19971167691734,
+      "n_valid": 200
+    },
+    {
+      "stage": "recalibrated",
+      "measure": "calibration_intercept",
+      "value": 0.173057401554426,
+      "lo": -0.0195562208970409,
+      "hi": 0.307097300234679,
+      "n_valid": 200
+    }
+  ],
+  "reliability": [
+    {
+      "bin": 1,
+      "n": 157149,
+      "conversions": 4815,
+      "mean_predicted": 0.0424606151059218,
+      "mean_recalibrated": 0.029984635932603,
+      "observed": 0.0306397113567379
+    },
+    {
+      "bin": 2,
+      "n": 157148,
+      "conversions": 5802,
+      "mean_predicted": 0.0569489683169537,
+      "mean_recalibrated": 0.043272020080823,
+      "observed": 0.0369206098709497
+    },
+    {
+      "bin": 3,
+      "n": 157149,
+      "conversions": 7116,
+      "mean_predicted": 0.0649112964059954,
+      "mean_recalibrated": 0.0511068531232828,
+      "observed": 0.0452818662543192
+    },
+    {
+      "bin": 4,
+      "n": 157148,
+      "conversions": 8406,
+      "mean_predicted": 0.0721362873493385,
+      "mean_recalibrated": 0.0584536672650032,
+      "observed": 0.0534909766589457
+    },
+    {
+      "bin": 5,
+      "n": 157149,
+      "conversions": 9935,
+      "mean_predicted": 0.0797562058194316,
+      "mean_recalibrated": 0.0664241381592408,
+      "observed": 0.0632202559354497
+    },
+    {
+      "bin": 6,
+      "n": 157148,
+      "conversions": 12147,
+      "mean_predicted": 0.0887929327763326,
+      "mean_recalibrated": 0.0761473130836118,
+      "observed": 0.0772965612034515
+    },
+    {
+      "bin": 7,
+      "n": 157148,
+      "conversions": 15143,
+      "mean_predicted": 0.101250741113472,
+      "mean_recalibrated": 0.0899899276914454,
+      "observed": 0.0963613918089955
+    },
+    {
+      "bin": 8,
+      "n": 157149,
+      "conversions": 24328,
+      "mean_predicted": 0.125430844544934,
+      "mean_recalibrated": 0.118168789613598,
+      "observed": 0.154808493849786
+    },
+    {
+      "bin": 9,
+      "n": 157148,
+      "conversions": 45438,
+      "mean_predicted": 0.194372273790049,
+      "mean_recalibrated": 0.204923571048194,
+      "observed": 0.28914144627994
+    },
+    {
+      "bin": 10,
+      "n": 157149,
+      "conversions": 82397,
+      "mean_predicted": 0.402251708294612,
+      "mean_recalibrated": 0.473244476533324,
+      "observed": 0.524324049150806
+    }
+  ],
+  "sizes": [
+    {
+      "part": "fit",
+      "campaigns": 405,
+      "clicks": 3140986,
+      "conversions": 468430,
+      "users": 1574685
+    },
+    {
+      "part": "recal",
+      "campaigns": 135,
+      "clicks": 1235092,
+      "conversions": 122239,
+      "users": 672505
+    },
+    {
+      "part": "test",
+      "campaigns": 135,
+      "clicks": 1571485,
+      "conversions": 215527,
+      "users": 797213
+    }
+  ],
+  "n_fit_used": 3140986,
+  "fit_sample": "every click of the fit campaigns",
+  "test_users_in_fit": 0.133998065761597,
+  "lambda": {
+    "min": 0.0990498721794492,
+    "one_se": 0.352840198202007,
+    "used": "lambda.min",
+    "n_lambda": 30,
+    "at_path_end": false,
+    "at_path_start": false,
+    "n_folds": 5,
+    "cv_deviance_at_min": 0.683088469139235,
+    "cv_deviance_largest_lambda": 0.842894461735165
+  },
+  "features": ["cat1", "cat2", "cat3", "cat4", "cat5", "cat6", "cat7", "cat8", "cat9", "time_since_last_click", "cost"],
+  "leak_check": [
+    {
+      "feature": "time_since_last_click",
+      "auc_alone": 0.6025499278885,
+      "missing_conv": 0.303140923547128,
+      "missing_noconv": 0.466121169720037,
+      "past_consistent": 1,
+      "equals_time_to_conversion": 4.62794029957014e-05,
+      "leaks": false,
+      "note": "kept: read from the past (set and at most the gap to the previous journey click on 100% of 367466 journey clicks after the first, equal to it on 100%); equals the time to the conversion on 0.00463% of converting clicks; missing on 30.3% of converting and 46.6% of other clicks; alone AUC 0.603"
+    },
+    {
+      "feature": "cost",
+      "auc_alone": 0.652847060606148,
+      "missing_conv": null,
+      "missing_noconv": null,
+      "past_consistent": null,
+      "equals_time_to_conversion": null,
+      "leaks": false,
+      "note": "kept: the price of the display, set at the auction before the click; alone AUC 0.653"
+    }
+  ],
+  "hash_bits": 18,
+  "columns": 41151,
+  "seed": 20261222
+}
