@@ -252,7 +252,7 @@ test_that("test_fit_estimates_of_failed_fit_gives_na_rows_for_every_estimand", {
   expect_false("E4" %in% fit_estimates(g, panel, "careful", tests)$estimand)
 })
 
-test_that("test_fit_failed_follows_the_task12_rule_over_every_stacked_fit", {
+test_that("test_fit_failed_follows_the_convergence_rule_over_every_stacked_fit", {
   stack <- tibble::tibble(set = 1:2, label = c("a", "b"), weight = c(0.6, 0.4), rhat_max = c(1.005, 1.004),
                           ess_bulk_min = c(900, 850), n_divergent = c(0L, 0L), n_draws = 8000L,
                           n_max_treedepth = 0L, pareto_k_over_0.7 = c(0L, 3L), seconds = c(500, 600))

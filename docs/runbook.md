@@ -1,6 +1,6 @@
 # Runbook of the weekly run
 
-This page says how the weekly marketing mix run works, how to run it with and without Airflow, how to read its monitor, how fits are tracked in MLflow and what continuous integration checks. Spec section 6.4 asks for these pieces.
+This page says how the weekly marketing mix run works, how to run it with and without Airflow, how to read its monitor, how fits are tracked in MLflow and what continuous integration checks.
 
 ## The weekly DAG
 
@@ -22,11 +22,11 @@ Targets also tracks the mixfit package (`imports = "mixfit"` in `_targets.R`), s
 
 ### Leave MIX_DATA unset for targets
 
-Run `tar_make()` and `tar_outdated()` with `MIX_DATA` unset, so `_targets.R` takes its default path (`data/marketing-measurement` under the user's home folder). The stored world path is a string built from that default, and targets compares strings, not folders. Setting `MIX_DATA` by hand, even to the same folder written another way (other slashes, another drive letter case), changes that string and marks about 70 targets outdated: about 18 hours of refits on the study's laptop. Before any `tar_make()`, run `tar_outdated()` with `MIX_DATA` unset; on the committed state it prints `character(0)`. The Python scripts and the steps below may use `MIX_DATA` as usual: only the targets store cares how the path is spelled.
+Run `tar_make()` and `tar_outdated()` with `MIX_DATA` unset, so `_targets.R` takes its default path (`data/marketing-measurement` under the user's home folder). The stored world path is a string built from that default, and targets compares strings, not folders. Setting `MIX_DATA` by hand, even to the same folder written another way (other slashes, another drive letter case), changes that string and marks about 70 targets outdated: about 18 hours of refits on the study's laptop. Before any `tar_make()`, run `tar_outdated()` with `MIX_DATA` unset; on the committed state it prints `character(0)`. The Python scripts and the other steps below may use `MIX_DATA` as usual: only the targets store cares how the path is spelled.
 
 ### Running without Airflow
 
-Airflow does not run on Windows, which is where the study runs. There the five steps are run by hand in the same order, from the repo root with a Python 3.12 virtual environment that has the repo installed:
+Airflow does not run on Windows, which is where the study runs. There the five steps are run by hand in the same order, from the repo root with a Python 3.12 virtual environment that has the repo installed, in a shell where `MIX_DATA` is exported for the other steps; `env -u MIX_DATA` drops it for the tar_make line alone:
 
 ```
 python -X utf8 scripts/make_raw.py --world $MIX_DATA/world-v1/a/rep_0 --out $MIX_DATA/world-v1/a/raw
@@ -34,9 +34,11 @@ python -X utf8 scripts/build_marts.py --raw $MIX_DATA/world-v1/a/raw --duckdb $M
 python -X utf8 scripts/build_marts.py --raw $MIX_DATA/world-v1/a/raw --duckdb $MIX_DATA/world-v1/a/mixmarts.duckdb --world $MIX_DATA/world-v1/a/rep_0 --mapping $MIX_DATA/world-v1/a/_oracle/oracle_channel_mapping.csv --mapping-arm oracle --careless
 cd r
 MIX_DUCKDB=$MIX_DATA/world-v1/a/mixmarts.duckdb Rscript -e "testthat::test_local('mixfit', filter = '^anomaly$', stop_on_failure = TRUE)"
-Rscript -e "targets::tar_make()"
+env -u MIX_DATA Rscript -e "targets::tar_make()"
 Rscript -e "pkgload::load_all('mixfit', quiet = TRUE); run_summary(file.path(Sys.getenv('MIX_DATA'), 'reports', 'weekly_mix.json'))"
 ```
+
+Do not name the DuckDB file `marts.duckdb`: DuckDB makes the file name a catalog, which clashes with the schema `marts`. `--careless` writes the same models under `careless_*` schemas of the same file, without the deduplication, the unit fix and the time zone fix, so both arms sit side by side; the careless arm has no `journeys` mart. Each build is a full refresh unless `--incremental` is given, which loads only the batches whose `loaded_at` is newer than what staging already has (late restatements); a regenerated raw folder needs the full refresh.
 
 On Linux with Airflow, put `dags/` in the DAG folder (or point `AIRFLOW__CORE__DAGS_FOLDER` at it), set the three variables on the worker and give the worker R 4.4 with the renv library and CmdStan 2.40. `airflow dags test weekly_mix` runs one pass without the scheduler.
 
@@ -48,11 +50,11 @@ Two functions in `r/mixfit/R/monitor.R` watch the run.
 
 `monitor_intervals(fc, actual, level = 0.90, k = 3)` compares each observed week of sales with the forecast interval of the given level. It reads the columns `lo<p>` and `hi<p>` of the forecast, with p equal to 100 times the level, and stops if the forecast has no such interval. Only weeks that are both forecast and observed are read, in week order, and a week whose sales equal a bound counts as inside. A week raises an alert when it ends a run of at least k consecutive weeks outside, so the third week outside in a row raises the first alert with the default k and every further week of the same run keeps it raised. One week inside ends the run.
 
-Spec section 6.4 names the 90% interval. The pipeline's forecasts carry 80% and 95% intervals only (`FORECAST_COLUMNS` in `forecast.R`), so `run_summary()` monitors at 0.80 and 0.95. A forecast that adds `lo90` and `hi90` can be monitored at 0.90 without changing the function.
+The monitor was designed around the 90% interval. The pipeline's forecasts carry 80% and 95% intervals only (`FORECAST_COLUMNS` in `forecast.R`), so `run_summary()` monitors at 0.80 and 0.95. A forecast that adds `lo90` and `hi90` can be monitored at 0.90 without changing the function.
 
 `param_drift(old, new)` measures how far each parameter moved between two fits: the change of its posterior mean in posterior standard deviations of the old fit. It takes fits or data frames of draws, compares the columns both have and leaves out the draw indices. A parameter that is constant in the old fit, such as a fixed media shape, gets 0 when it did not change and NA when it did, since there is no spread to scale by. A shift of about 2 or more is worth a look before the new fit replaces the champion.
 
-The summary written against the current store (rerun on 2026-12-22, after the fits were rebuilt) reads the F1 forecast of the M6 fit for 2025 against the year's sales. The sales fell inside the 80% interval in 26 of 52 weeks and inside the 95% interval in 38 of them, and the monitor raised alerts in nine weeks at 80% and in one week at 95%. The forecast intervals are too narrow for that year. The shares match the coverage scored for the same forecast in `results/forecast/scores.json` (0.50 and 0.73), so the monitor and the scores agree.
+The summary written against the current store on 2026-12-22 at 17:03 UTC (106 targets, none errored, the last built at 04:23 UTC that day, after the fits were rebuilt) reads the F1 forecast of the M6 fit for 2025 against the year's sales. The sales fell inside the 80% interval in 26 of 52 weeks and inside the 95% interval in 38 of them, and the monitor raised alerts in nine weeks at 80% and in one week at 95%. The forecast intervals are too narrow for that year. The shares match the coverage scored for the same forecast in `results/forecast/scores.json` (0.50 and 0.73), so the monitor and the scores agree.
 
 ## MLflow tracking
 

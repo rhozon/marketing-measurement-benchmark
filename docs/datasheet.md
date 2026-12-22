@@ -18,7 +18,7 @@ Format after Gebru et al. (2021), "Datasheets for datasets". It covers the simul
 - **Raw exports.** Seven exports as an analyst receives them (search, social, display, affiliate daily by UF and campaign; TV GRP weekly; ERP sales hourly; web analytics daily) plus a finance invoice, with planted field defects: duplicated spend rows, commission in centavos, UTC timestamps in a UF-week, a tracking break, bot clicks, misspelt campaign names and late restatements (`mixraw/raw.py`).
 - **Hidden state.** Base demand, competitor promotions, brand memory, the true campaign labels, per-person response parameters and untracked journey rows. `World.observed()` drops them; no estimator reads them. The one exception is `journeys_full.parquet`, the oracle view used only for the attribution arm without tracking loss, labelled so in code.
 - **Truth.** E1 to E7 (`results/truth/world-v1/`), each the mean of 20 worlds (seeds listed in the manifest) with common random numbers, with its Monte Carlo standard error.
-- **Sample, not population.** World-v1 is one draw (seed 20261216). The Monte Carlo draws 100 reps per scenario (92 in d to f), 200,000 journey people each, seed 31120000 + rep.
+- **Sample, not population.** World-v1 is one draw (seed 20261216). The Monte Carlo drew 100 reps in scenarios a to e and 92 in f, 200,000 journey people each, seed 31120000 + rep; d and e are scored on reps 0 to 91 like f, so d to f are scored on 92 reps and a to c on 100 (`results/mc/<s>.json`, `n` and `reps`; `docs/mc-runtime.md`, fast stream).
 - **Personal or sensitive data.** None. No person in the data exists. The real inputs are public aggregates by UF.
 
 ## What is real

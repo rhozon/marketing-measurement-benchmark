@@ -32,7 +32,7 @@ What to check before a marketing mix model fit is used for a budget. Each item s
 
 ## 5. Decision
 
-- [ ] **Plans stay inside limits the business can run.** Here: every channel within 30% of its current spend, brand search below its cap.
+- [ ] **Plans stay inside limits the business can run.** Here: every channel within 30% of the team's 2025 plan for it (its 2024 budget grown to 2025), brand search below its cap.
 - [ ] **The plan is chosen with its uncertainty.** A plan on a low percentile of the posterior gives up little when the model is right and loses less when it is wrong. World-v1: the plan on M6's 20th percentile had a regret of R$ 37.98 mi against R$ 39.94 mi for M6's mean.
 - [ ] **The next experiment is chosen for the decision.** Value of information of candidate tests, not the channel with the widest interval. World-v1: M6 ranked an affiliate test and a social test first; run in the world, they cut the regret by R$ 4.98 mi and R$ 5.65 mi, and a TV test by R$ 0.18 mi.
 - [ ] **The forecast's intervals are checked before they are promised.** World-v1: M6's 80% interval held 50% of 2025's weeks.

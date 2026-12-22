@@ -49,8 +49,8 @@ conversions.
   carry both values across their users, which reads as ids reused by different conversions.
 - `time_since_last_click` is the time since the user's previous click on the same campaign: it
   equals that gap on 2,740,377 of the 2,741,876 clicks (99.95%) whose previous click is in the file.
-  It is -1 on 2,639,792 of the 3,205,687 first clicks of a user on a campaign; the others hold a
-  value from a click the file does not hold (`fields.json`). On every converting journey click after the first
+  It is -1 on 2,639,792 of the 3,205,687 first clicks of a user on a campaign; the other 565,895
+  show a gap to an earlier click that is not in the file (`fields.json`). On every converting journey click after the first
   (367,466 rows) it equals the gap to the journey's previous click, so it is read from the past.
 - `cost` and `cpo` are transformed by the publisher, not real prices, and the data are sub-sampled.
 

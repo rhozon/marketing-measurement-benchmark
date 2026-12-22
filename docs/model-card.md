@@ -24,7 +24,7 @@ Format after Mitchell et al. (2019), "Model cards for model reporting". Every nu
 ## Factors
 
 - **Data quality arm.** Careful marts (dbt with every fix) against careless marts, where the deduplication, the centavos-to-reais fix and the time zone fix are skipped (`scripts/build_marts.py --careless`).
-- **Campaign mapping arm.** True channel labels against labels from rules on names, text embeddings, the platform prior only, and embeddings with a hand review.
+- **Campaign mapping arm.** True channel labels against labels from rules on names, text embeddings, the platform prior only, and embeddings checked by a simulated reviewer (perfect: it gives the true label to every campaign in its queue).
 - **Channel.** Seven channels with very different spend patterns; affiliate spend is a commission on attributed sales, so it follows demand.
 - **Scenario** (Monte Carlo): base, spend planned from the forecast, high collinearity, heavy tracking loss, response outside the model's shape, a 5-UF advertiser.
 
@@ -54,16 +54,16 @@ True 2024 iROAS and the model's (mean and 95% interval; `results/mmm/estimates.j
 | channel | truth | M1 (naive) | M5 | M6 |
 |---|---|---|---|---|
 | tv | 4.04 | 0.15 (-0.75, 1.06) | 3.97 (3.35, 4.62) | 1.19 (0.91, 1.47) |
-| video | 6.93 | 0.89 | 3.32 (1.75, 4.99) | 4.70 (3.17, 6.28) |
-| social | 7.17 | 2.64 | 6.05 (-1.79, 14.81) | 7.65 (0.09, 16.39) |
+| video | 6.93 | 0.89 (-2.11, 3.90) | 3.32 (1.75, 4.99) | 4.70 (3.17, 6.28) |
+| social | 7.17 | 2.64 (-3.21, 8.50) | 6.05 (-1.79, 14.81) | 7.65 (0.09, 16.39) |
 | retarget | 10.95 | 11.43 (0.01, 22.85) | 21.18 (9.64, 32.07) | 20.83 (9.60, 31.95) |
-| search_generic | 5.69 | 5.51 | 1.09 (0.13, 3.61) | 1.11 |
+| search_generic | 5.69 | 5.51 (-4.17, 15.18) | 1.09 (0.13, 3.61) | 1.11 (0.13, 3.63) |
 | search_brand | 0.32 | 29.05 (13.21, 44.89) | 1.86 (0.15, 7.58) | 6.69 (0.46, 15.68) |
-| affiliate | 2.01 | 141.11 (127.45, 154.77) | 1.65 (0.14, 7.07), prior only | 1.65, prior only |
+| affiliate | 2.01 | 141.11 (127.45, 154.77) | 1.65 (0.14, 7.07), prior only | 1.65 (0.15, 7.37), prior only |
 
 - **Coverage of E1** (`results/mmm/coverage.json`): M1 3 of 7, M4 2 of 7, M5 5 of 7, M6 3 of 7; M5 on careless marts 2 of 7; M5 with rules 4 of 7, embeddings 3 of 7, embeddings reviewed 5 of 7, platform prior only 3 of 5.
 - **Mapping arms move TV.** M5's TV iROAS is 3.97 with the true labels, 5.94 with rules and 5.91 with embeddings.
-- **Fit checks** (`results/mmm/validation.json`, `results/mmm/sbc.json`): M5 R-hat at most 1.013, smallest bulk ESS 304, 7 divergent transitions in 16,000 draws; M6 1.009, 311 and 1. In each, one of the two shape sets misses the failure rule on bulk ESS and holds a stacking weight below 0.001. Posterior predictive 90% intervals hold 89.8% (M5) and 91.1% (M6) of the fit weeks. No chain was replaced in any committed fit. Simulation-based calibration of the same Stan program, on a small one-UF, two-channel set-up with 8 checked parameters (`sbc_spec()` in `r/mixfit/R/validate.R`), passes: 100 simulations, smallest uniformity p-value 0.154 against a threshold of 0.01 over 8, 0.00125.
+- **Fit checks** (`results/mmm/validation.json`, `results/mmm/sbc.json`): M5 R-hat at most 1.013, smallest bulk ESS 304, 7 divergent transitions in 16,000 draws; M6 1.009, 311 and 1. In each, one of the two shape sets breaks the failure rule and has a stacking weight below 0.001: in M5 on both R-hat (1.0134) and bulk ESS (304), in M6 on bulk ESS (311) alone. Posterior predictive 90% intervals hold 89.8% (M5) and 91.1% (M6) of the fit weeks. No chain was replaced in any committed fit. Simulation-based calibration of the same Stan program, on a small one-UF, two-channel set-up with 8 checked parameters (`sbc_spec()` in `r/mixfit/R/validate.R`), passes: 100 simulations, smallest uniformity p-value 0.154 against a threshold of 0.01 over 8, 0.00125.
 - **Budget** (`results/budget/metrics.json`): regret against the oracle plan's R$ 641.99 mi of true 2025 incremental sales is R$ 59.27 mi (9.23%) for the plan on M5's mean, R$ 39.94 mi (6.22%) on M6's mean and R$ 37.98 mi (5.92%) on M6's 20th percentile; the current plan's is R$ 61.65 mi (9.60%).
 - **Forecast** (`results/forecast/scores.json`): M6's 2025 forecast has a MASE of 0.341 and a MAPE of 2.9%, but its 80% interval holds 50% of the weeks and its 95% interval 73%.
 - **Monte Carlo** (`results/mc/a.json`, `results/mc/f.json`): in scenario a, 4 reps of M5 and of M6, 3 of each failed, so 1 is scored; in f, 8 reps of M5, 7 scored. Too few to estimate coverage.
@@ -72,7 +72,7 @@ True 2024 iROAS and the model's (mean and 95% interval; `results/mmm/estimates.j
 
 - The data are simulated and hold no person. The real inputs are public IBGE aggregates by UF.
 - The risk is misuse: reading a simulated iROAS as evidence about a real channel. Every document opens with the simulated-data statement for that reason.
-- A model like this can steer spend away from regions. Here plans are kept within 30% of the current spend per channel; no regional fairness rule is applied.
+- A model like this can steer spend away from regions. Here each channel of a plan is kept within 30% of the team's 2025 plan for it (its 2024 budget grown to 2025); no regional fairness rule is applied.
 
 ## Caveats and recommendations
 

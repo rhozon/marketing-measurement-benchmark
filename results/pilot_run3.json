@@ -1,5 +1,5 @@
 {
-  "gate": "pilot, spec 9 step 1, with its criteria as the study read them",
+  "gate": "pilot, with its criteria as the study read them",
   "run": "third run, fixed shape grid ranked on held-out weeks, top sets stacked; worlds and draws of run 2",
   "reps": 20,
   "bayes_reps": 10,
@@ -321,7 +321,7 @@
     "M3": {
       "n_reps": 10,
       "n_fits": 20,
-      "n_fits_failed_task12_rule": 5,
+      "n_fits_failed_convergence_rule": 5,
       "n_rhat_over_1.01": 5,
       "n_ess_below_400": 3,
       "n_with_divergences": 7,
@@ -335,7 +335,7 @@
     "M6": {
       "n_reps": 10,
       "n_fits": 20,
-      "n_fits_failed_task12_rule": 10,
+      "n_fits_failed_convergence_rule": 10,
       "n_rhat_over_1.01": 6,
       "n_ess_below_400": 8,
       "n_with_divergences": 8,

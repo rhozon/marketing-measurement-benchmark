@@ -1,5 +1,5 @@
 {
-  "gate": "pilot, spec 9 step 1, with its criteria as the study read them",
+  "gate": "pilot, with its criteria as the study read them",
   "run": "second run, UFs drawn per rep",
   "reps": 20,
   "bayes_reps": 10,
@@ -318,7 +318,7 @@
   "convergence": {
     "M3": {
       "n_fits": 10,
-      "n_failed_task12_rule": 6,
+      "n_failed_convergence_rule": 6,
       "n_rhat_over_1.01": 5,
       "n_ess_below_400": 6,
       "n_with_divergences": 3,
@@ -326,7 +326,7 @@
     },
     "M6": {
       "n_fits": 10,
-      "n_failed_task12_rule": 10,
+      "n_failed_convergence_rule": 10,
       "n_rhat_over_1.01": 10,
       "n_ess_below_400": 10,
       "n_with_divergences": 10,

@@ -1,6 +1,6 @@
 # Monte Carlo runtime
 
-The quick run of Step 5 measured scenario a with 5 reps and 2 Bayesian reps on the laptop the study runs on (Intel Core 7 150U, 10 cores and 12 threads, 31.7 GB RAM, shared with other work). This page projects the full run from those timings, under the time rule of spec section 5, which the pilot's timings had triggered: the Bayesian MMM runs 10 reps on scenarios a, b, e and f only, and the fast methods run 100 reps on all six scenarios. The projection fired the stop rule; the study then cut the run to fit 12 hours ("Proposed cuts" and the decisions after it), and the last section measures the full run as it ran.
+A quick run measured scenario a with 5 reps and 2 Bayesian reps on the laptop the study runs on (Intel Core 7 150U, 10 cores and 12 threads, 31.7 GB RAM, shared with other work). This page projects the full run from those timings, under the study's time rule, which the pilot's timings had triggered: the Bayesian MMM runs 10 reps on scenarios a, b, e and f only, and the fast methods run 100 reps on all six scenarios. The projection fired the stop rule; the study then cut the run to fit 12 hours ("Proposed cuts" and the decisions after it), and the last section measures the full run as it ran.
 
 Commands of the quick run, on 2026-12-20:
 
@@ -190,14 +190,14 @@ The order changed twice while the stream ran, both times at a rep boundary and w
 
 The fast methods have no failed rep. With 92 to 100 reps, their coverage MCSE is at most 0.052 (at coverage near 0.5) and about 0.022 at 0.95. Each row of `perf` has its own `mcse_bias` and `mcse_coverage`.
 
-The Bayesian rows are thin. In the main table (spec rule), M5 and M6 on a rest on 1 rep each (rep 3), so they have no MCSE: both are NA below 2 reps. f's M5 rests on 7 reps, with a coverage MCSE up to 0.19.
+The Bayesian rows are thin. In the main table, which leaves failed fits out, M5 and M6 on a rest on 1 rep each (rep 3), so they have no MCSE: both are NA below 2 reps. f's M5 rests on 7 reps, with a coverage MCSE up to 0.19.
 
 The flagged table scores every fit. It has 4 reps for M5 and M6 on a (coverage MCSE up to 0.25), 2 for M4 (up to 0.35) and 8 for f's M5 (up to 0.18). Read from it:
 
 - **M6 against M5 coverage:** equal on every channel and estimand except search_brand (M6 0 of 4, M5 1 of 4) and tv's E1 total (M6 2 of 4, M5 1 of 4). At an MCSE of 0.22 to 0.25, 4 reps cannot tell the two apart.
 - **M6 on search_brand:** it misses in 4 of 4 reps on E1 short13, E1 total, E2 and E4 iROAS, every time above the truth. For example, E1 short13 runs 6.9 to 15.2 against a truth of 0.31 to 0.32.
 
-Three of a's four M5 and M6 fits failed the rule, by the margins of the quick run. a rep 3 passed both. f's one failure (rep 7) is not marginal: rhat 1.086 and bulk ESS 34 in the set that holds all the stacking weight.
+Three of a's four M5 and M6 fits failed the rule, by the margins of the quick run. a rep 3 passed both. f's one failure (rep 7) is not marginal: rhat 1.086 and bulk ESS 34 in the set that gets all the stacking weight.
 
 These Bayesian fits predate the change that made a seeded fit repeat its draws by running Pathfinder's initial-value paths on one thread and reading each path's draws by its path id; a rerun of these reps would not draw the same values.
 

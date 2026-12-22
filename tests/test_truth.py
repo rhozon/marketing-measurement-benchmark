@@ -215,6 +215,24 @@ def test_expected_panel_is_one_run_of_the_world(canon):
 
 # ---------------------------------------------------------------- interventions the truth relies on
 
+def test_data_relative_inside_and_outside_mix_data(tmp_path, monkeypatch):
+    """The manifest's world path: relative to $MIX_DATA with forward slashes when the world is
+    inside it, kept as given (forward slashes) when it is not."""
+    import scripts.truth as st
+
+    data = tmp_path / "data"
+    monkeypatch.setattr(st, "MIX_DATA", data)
+    inside = data / "world-v1" / "a" / "rep_0"
+    assert st.data_relative(inside) == "world-v1/a/rep_0"
+    assert st.data_relative(str(inside)) == "world-v1/a/rep_0"
+    assert st.data_relative(data) == "."
+    outside = tmp_path / "elsewhere" / "rep_0"
+    assert st.data_relative(outside) == outside.as_posix()
+    assert "\\" not in st.data_relative(outside)
+    sibling = tmp_path / "data-old" / "rep_0"             # shares the prefix, not the folder
+    assert st.data_relative(sibling) == sibling.as_posix()
+
+
 def test_bad_interventions_raise():
     """Dates are week Mondays with start on or before end, scales are at least
     0, and brand search's ad cannot show on more than every brand query: none of

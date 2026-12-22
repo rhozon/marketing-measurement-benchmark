@@ -1,4 +1,4 @@
-# Pilot gate (spec 9 step 1, with its criteria as the study read them).
+# Pilot gate (with its criteria as the study read them).
 #
 # Usage, after `python -X utf8 -m scripts.pilot_world --reps 20` in the repo root
 # and `Rscript placebo_check.R`:
@@ -251,7 +251,7 @@ diag_all$failed <- vapply(seq_len(nrow(diag_all)), function(i) {
 not_converged <- function(method) {
   f <- fits_all[fits_all$method == method, ]
   d <- diag_all[diag_all$method == method, ]
-  list(n_reps = nrow(d), n_fits = nrow(f), n_fits_failed_task12_rule = sum(f$failed),
+  list(n_reps = nrow(d), n_fits = nrow(f), n_fits_failed_convergence_rule = sum(f$failed),
        n_rhat_over_1.01 = sum(f$rhat_max > 1.01), n_ess_below_400 = sum(f$ess_bulk_min < 400),
        n_with_divergences = sum(f$n_divergent > 0),
        n_over_1pct_divergences = sum(f$n_divergent > 0.01 * f$n_draws),
@@ -378,7 +378,7 @@ per_rep <- lapply(reps, function(x) {
 })
 
 result <- list(
-  gate = "pilot, spec 9 step 1, with its criteria as the study read them",
+  gate = "pilot, with its criteria as the study read them",
   run = paste("fourth run: M6 iROAS priors on each experiment's own cells and weeks, 2000 draws per chain;",
               "fixed shape grid ranked on held-out weeks, top sets stacked; worlds and draws of run 2"),
   reps = n_reps, bayes_reps = bayes_reps,
@@ -445,5 +445,5 @@ jsonlite::write_json(result, file.path(repo, "results", "pilot.json"), auto_unbo
                      digits = NA, pretty = TRUE, na = "null")
 say("gate", if (result$gate_pass) "PASSES" else "FAILS", ": naive", crit1, "social", crit2,
     "brand", crit3, "regret", crit4, if (crit4_tie_only) "(same allocation)" else "",
-    "; M6 fits failing the convergence rule:", result$convergence$M6$n_fits_failed_task12_rule,
+    "; M6 fits failing the convergence rule:", result$convergence$M6$n_fits_failed_convergence_rule,
     if (file.exists(stop_file)) "; stop rule hit" else "")

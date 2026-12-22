@@ -1,4 +1,4 @@
-"""Worlds and truth for the pilot gate (spec 9 step 1).
+"""Worlds and truth for the pilot gate.
 
 Usage (from the repo root):
     python -X utf8 -m scripts.pilot_world --reps 20 [--seed 31000] [--jobs 4]

@@ -25,7 +25,7 @@ def test_allocate_strata_pins_the_cross_language_cases():
         mc.allocate_strata({1: 2, 2: 2}, 5)
 
 
-def test_draws_follow_the_task5_rule():
+def test_draws_follow_the_design_rule():
     rule = DESIGN["rule"]
     for r in range(20):
         tests = mc.draw_design(DESIGN, CFG_A, mc.rep_seed(r), ADJ)

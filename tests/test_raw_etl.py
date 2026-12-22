@@ -69,7 +69,7 @@ def tiny_journeys(path: Path) -> None:
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
-    base = tmp_path_factory.mktemp("task7")
+    base = tmp_path_factory.mktemp("raw_etl")
     world = small_world()
     raw = base / "raw"
     log = write_raw(world, raw, SEED, careful_truth=True)
