@@ -31,18 +31,21 @@ PLANNED = ["tv", "video", "social", "retarget", "search_generic"]     # bought f
 JOURNEY_PEOPLE = 400_000
 
 # Digests of the pilot frames computed with the code of commit 1a72778,
-# before the full world was added (scratch script, same _digest as below).
+# before the full world was added; restated at 10 significant digits from frames
+# whose exact digests still matched that commit.
 PILOT_DIGESTS = {
-    "panel_7": "89d89ab31b330e5d45ad3eccf89877ca5a394cdc4c8d5bf716271ae53f866a67",
-    "hidden_7": "c7626c607eb06cd30bdaa7f779363dbaa2ef65cf4d37835221452c88c350670c",
-    "panel_31000_geo": "829c483fce0ee2516aef62e4f49b40ca19ca94214213b42d9bf6243ed5953b82",
-    "expected_orders_7_tv_off": "08ad81d28a29ae702f1302fbc4f42326c50079292d0523dd47ec06d66cabd9d1",
-    "expected_orders_7_plan": "38dc9afcfbadccc51e84e5f296c840e4d80206356e30b54d973ba843916173df",
+    "panel_7": "055420bc369b234965c29727552adb7dbc0e2a8a3cb0b52815c6fb7d1ba97cd4",
+    "hidden_7": "8b47ffa9b5d8b661e8e47f1afa75ff671d6e342da2247d51b6ba752e355bd995",
+    "panel_31000_geo": "d48a45b004ebdb0a830712242e449631eaa9f3912759386649a6e0407fa87c0d",
+    "expected_orders_7_tv_off": "e3a8a75af58fab0cefc591b7deaa08f9344117032a889f17d3defe2088bf7014",
+    "expected_orders_7_plan": "10b585b599cd885a8c74b383eac41f52ac102a80e68cb32a0b8a1d118b9adbb6",
 }
 
 
 def _digest(frame: pd.DataFrame) -> str:
-    """sha256 over column names and raw column values, in column order."""
+    """sha256 over column names and column values, in column order. Floats are
+    kept to 10 significant digits: the maths libraries of Windows and Linux
+    differ in the last bit (relative difference below 1e-15)."""
     h = hashlib.sha256()
     for col in frame.columns:
         h.update(col.encode())
@@ -50,6 +53,8 @@ def _digest(frame: pd.DataFrame) -> str:
         if v.dtype == object:
             h.update("\x1f".join(map(str, v)).encode())
         else:
+            if v.dtype.kind == "f":
+                v = np.array([float(f"{x:.9e}") for x in v]) + 0.0
             h.update(np.ascontiguousarray(v).tobytes())
     return h.hexdigest()
 

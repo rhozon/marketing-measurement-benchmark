@@ -51,6 +51,7 @@ jobs:
     runs-on: ubuntu-24.04    # noble, the release of the binary package repository below
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      RENV_PATHS_ROOT: /home/runner/.renv
       RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/noble/latest
       CMDSTAN_VERSION: "2.40.0"
       MIX_SLOW: "1"
@@ -68,9 +69,27 @@ jobs:
           sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev \
             libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev \
             libgit2-dev libglpk-dev libgmp-dev libudunits2-dev libnode-dev cmake
-      - uses: r-lib/actions/setup-renv@v2
+      - name: Cache the renv library
+        uses: actions/cache@v4
         with:
-          working-directory: r
+          path: ~/.renv
+          key: renv-noble-${{ hashFiles('r/renv.lock') }}
+      - name: Restore the renv library
+        # Newer releases of Boom, BoomSpikeSlab and bsts ask for R 4.5, so the locked versions are no longer in
+        # the latest repository: they come, one by one, from its snapshot of a date when they were current.
+        working-directory: r
+        run: |
+          Rscript -e "renv::restore(exclude = c('Boom', 'BoomSpikeSlab', 'bsts', 'CausalImpact'), prompt = FALSE)"
+          export RENV_CONFIG_REPOS_OVERRIDE=https://packagemanager.posit.co/cran/__linux__/noble/2025-08-01
+          for p in Boom@0.9.15 BoomSpikeSlab@1.2.6 bsts@0.9.10; do
+            Rscript -e "renv::install('$p', prompt = FALSE)"
+          done
+          export RENV_CONFIG_REPOS_OVERRIDE=https://packagemanager.posit.co/cran/__linux__/noble/latest
+          Rscript -e "renv::install('CausalImpact@1.4.1', prompt = FALSE); library(CausalImpact)"
+          # prophet (used by Robyn) comes as a binary linked to a libtbb.so that the runner lacks: built from source.
+          export RENV_CONFIG_REPOS_OVERRIDE=https://packagemanager.posit.co/cran/latest
+          Rscript -e "if (!requireNamespace('prophet', quietly = TRUE)) renv::install('prophet@1.1.7', type = 'source', rebuild = TRUE, prompt = FALSE)"
+          Rscript -e "library(Robyn)"
       - name: Cache CmdStan
         id: cmdstan-cache
         uses: actions/cache@v4

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import inspect
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,7 +77,10 @@ def _dagbag():
         from airflow.dag_processing.dagbag import DagBag
     except ImportError:
         from airflow.models.dagbag import DagBag
-    return DagBag(dag_folder=str(DAG_FILE.parent), include_examples=False)
+    # Airflow 3.4 dropped include_examples; there the setting core.load_examples decides (off in CI).
+    known = inspect.signature(DagBag.__init__).parameters
+    extra = {"include_examples": False} if "include_examples" in known else {}
+    return DagBag(dag_folder=str(DAG_FILE.parent), **extra)
 
 
 def _check_dagbag() -> None:
