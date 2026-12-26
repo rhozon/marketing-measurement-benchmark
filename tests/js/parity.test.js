@@ -214,3 +214,36 @@ test('quality tab: simulated reviewer, and refits told as a property of the pipe
     assert.deepEqual(strings.filter((x) => RX.test(x)), [], f + ' implies a human reviewer');
   }
 });
+
+// The heavy arm loses 70% of purchases, not of touches: its target is the untracked share of purchases,
+// and the share of journey rows it drops is much higher.
+test('heavy loss is told in purchases, the unit it is defined in', () => {
+  const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'attribution', 'meta.json'), 'utf8'));
+  const design = meta.arms.heavy.design;
+  assert.equal(design.target, 'purchases');
+  assert.ok(Math.abs(design.untracked_purchases - D.attribution.heavy_loss) < 0.001, 'untracked purchases ' + design.untracked_purchases);
+  assert.ok(design.untracked_rows > 0.8, 'untracked rows ' + design.untracked_rows);
+  const [pt, en] = texts('heavy');
+  assert.equal(en, 'Heavy ({h}% of purchases untracked)');
+  assert.equal(pt, 'Pesada ({h}% das compras sem rastreio)');
+});
+
+// Coverage is judged against the standard error at the nominal level, so 7 of 7 is not off a nominal 95%
+// (its own estimated standard error is 0), while 0 of 7 and 60 of 100 are.
+test('coverage colour uses the standard error at the nominal level', () => {
+  assert.equal(MMB.coverageOk(1, 7), true);
+  assert.equal(MMB.coverageOk(0, 7), false);
+  assert.equal(MMB.coverageOk(0.92, 100), true);
+  assert.equal(MMB.coverageOk(0.60, 100), false);
+  assert.equal(MMB.coverageOk(null, 0), false);
+  const src = fs.readFileSync(path.join(ROOT, 'app', 'sim.js'), 'utf8');
+  assert.match(src, /coverageOk\(r\.coverage, r\.n_ok\)/);
+  const [pt, en] = texts('sayMc');
+  assert.match(en, /standard error of a true 95% coverage over the reps scored/);
+  assert.match(pt, /erro padrão de uma cobertura verdadeira de 95% nas réplicas avaliadas/);
+});
+
+test('the TV note of the geo tab is placed once', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app', 'sim.js'), 'utf8');
+  assert.equal((src.match(/tvText/g) || []).length, 2, 'one definition and one use');
+});

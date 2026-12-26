@@ -14,6 +14,13 @@ The DAG `weekly_mix` lives in `dags/weekly_mix.py`. It runs on Mondays at 09:00 
 
 The DAG reads three environment variables on the worker. `MIX_DATA` is the folder of the data the steps write (default `~/data/marketing-measurement`). `MIX_REPO` is the checkout (default: the folder above `dags/`). `MIX_PYTHON` is a Python with the repo installed (default `python`). Every task also gets `MIX_DATA` and `MIX_DUCKDB` in its environment.
 
+### Before the first run: use a folder of its own
+
+- **The DAG sets `MIX_DATA` for every task, tar_make included.** That conflicts with the rule below to leave it unset: on the folder that holds the study's store, a path written another way marks about 70 targets outdated.
+- **ingest and dbt_build overwrite the canonical files.** They rewrite `world-v1/a/raw` and `world-v1/a/mixmarts.duckdb` in place, and the new marts file sends tar_make into the full refit, which then rewrites `results/` in the checkout. The same steps run by hand do the same.
+
+To try the DAG, use a separate checkout and a separate `MIX_DATA` folder, with its own targets store and its own copy of the world (`world-v1/a/rep_0`).
+
 ### What a rebuild costs
 
 The targets pipeline tracks the marts as a file target (`marts_file`), so it refits whatever depends on them when the file changes. A dbt rebuild writes a new DuckDB file, and that is enough to make targets refit every MMM, which took about 6.9 hours of fits by the seconds `results/mmm/meta.json` held before the fits were rebuilt on the current fitting code, plus the origin, check-in and prior fits. The seconds now in `results/mmm/meta.json` come from that rebuild, which shared the laptop with other jobs, so they are not a measure of that cost. A weekly run on new data pays that once a week by design.
@@ -22,7 +29,7 @@ Targets also tracks the mixfit package (`imports = "mixfit"` in `_targets.R`), s
 
 ### Leave MIX_DATA unset for targets
 
-Run `tar_make()` and `tar_outdated()` with `MIX_DATA` unset, so `_targets.R` takes its default path (`data/marketing-measurement` under the user's home folder). The stored world path is a string built from that default, and targets compares strings, not folders. Setting `MIX_DATA` by hand, even to the same folder written another way (other slashes, another drive letter case), changes that string and marks about 70 targets outdated: about 18 hours of refits on the study's laptop. Before any `tar_make()`, run `tar_outdated()` with `MIX_DATA` unset; on the committed state it prints `character(0)`. The Python scripts and the other steps below may use `MIX_DATA` as usual: only the targets store cares how the path is spelled.
+Run `tar_make()` and `tar_outdated()` with `MIX_DATA` unset, so `_targets.R` takes its default path (`data/marketing-measurement` under the user's home folder). The stored world path is a string built from that default, and targets compares strings, not folders. Setting `MIX_DATA` by hand, even to the same folder written another way (other slashes, another drive letter case), changes that string and marks about 70 targets outdated: about 18 hours of refits on the study's laptop. Before any `tar_make()`, run `tar_outdated()` with `MIX_DATA` unset; with the store that built the committed results it prints `character(0)`, and in a fresh clone, whose store is empty, it lists every target. The Python scripts and the other steps below may use `MIX_DATA` as usual: only the targets store cares how the path is spelled. `MIX_PYTHON` has the same trap: `_targets.R` keeps it as a string, so on the study's laptop it stays unset too, and elsewhere it is set once and never respelled (the same interpreter written with backslashes marks 47 targets outdated on the study's store).
 
 ### Running without Airflow
 

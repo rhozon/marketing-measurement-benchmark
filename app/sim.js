@@ -62,7 +62,7 @@
     hEst: ['Método', 'Teste', 'Efeito (R$)', 'Intervalo', 'iROAS', 'Efeito verdadeiro', 'iROAS verdadeiro', 'Cobre'],
     sayEst: 'Estimativas dos testes de 2024 no ajuste principal (T1 sem máscara, T2 com máscara, T3 com máscara e buffer) contra o gabarito.',
     yes: 'sim', no: 'não',
-    arm: 'Perda de sinal', arms: { none: 'Nenhuma (todo toque visto)', observed: 'A observada', heavy: 'Pesada ({h}% dos toques perdidos)' },
+    arm: 'Perda de sinal', arms: { none: 'Nenhuma (todo toque visto)', observed: 'A observada', heavy: 'Pesada ({h}% das compras sem rastreio)' },
     privacy: 'Privacidade', priv: { raw: 'Contagens brutas', 'eps=Inf': 'k = 50, sem ruído', 'eps=1': 'k = 50, ε = 1', 'eps=0.1': 'k = 50, ε = 0,1' },
     axShare: 'Parcela (%)', truthShare: 'Gabarito (E5)',
     hAttr: ['Método', 'Erro absoluto médio das parcelas', 'Spearman com o gabarito', 'Crédito total'],
@@ -75,7 +75,7 @@
     sayClass: 'iROAS do M5 quando o canal de cada campanha vem de regras nos nomes, de embeddings de texto, só da priori da plataforma, de embeddings conferidos por um revisor simulado, que dá o rótulo certo a toda campanha da fila, ou dos rótulos verdadeiros. Ajustado de novo com o mesmo dado e a mesma semente, cada braço repete os sorteios, a menos que se troque uma cadeia da primeira etapa, o que os diagnósticos sinalizam. O modelo de cada braço empilha duas formas de curva que preveem igualmente bem as semanas fora da amostra; nos braços de embeddings e de priori, as duas formas dão iROAS que diferem em até um quarto (embeddings) e dois quintos (priori), então pesa qual forma o empilhamento favorece. Escolher entre formas igualmente boas é frágil: leia as diferenças entre esses braços com isso em mente.',
     scen: 'Cenário', estimand: 'Estimando', all: 'Todos', flagged: 'Tabela sinalizada (todo ajuste bayesiano conta)',
     hMc: ['Método', 'Estimando', 'Canal', 'Viés', 'EP de MC do viés', 'Cobertura', 'EP de MC da cobertura', 'REQM', 'Réplicas com nota', 'Réplicas que falharam'],
-    sayMc: 'Viés, REQM e cobertura sobre as réplicas de cada cenário, como em Morris, White and Crowther (2019). EP de MC é o erro de Monte Carlo da própria medida. Réplicas que falharam quebraram a regra de convergência ou não deram estimativa e ficam fora do viés e da cobertura. Cobertura em verde fica a até dois EP de MC do nível nominal.',
+    sayMc: 'Viés, REQM e cobertura sobre as réplicas de cada cenário, como em Morris, White and Crowther (2019). EP de MC é o erro de Monte Carlo da própria medida. Réplicas que falharam quebraram a regra de convergência ou não deram estimativa e ficam fora do viés e da cobertura. Cobertura em verde fica a até duas vezes o erro padrão de uma cobertura verdadeira de 95% nas réplicas avaliadas; com poucas réplicas a faixa é larga.',
     notesH: 'Como o Monte Carlo foi rodado', mcNone: 'Este cenário não tem tabela sinalizada.',
     scenarios: { a: 'a: base', b: 'b: verba planejada pela previsão de venda', c: 'c: colinearidade alta, tudo ligado junto',
       d: 'd: perda de sinal forte e ruído de privacidade', e: 'e: resposta fora da forma dos modelos (limiar de alcance, sinergia forte entre TV e busca)',
@@ -170,7 +170,7 @@
     hEst: ['Method', 'Test', 'Lift (R$)', 'Interval', 'iROAS', 'True lift', 'True iROAS', 'Covers'],
     sayEst: 'Estimates of the 2024 tests in the main setting (T1 unmasked, T2 masked, T3 masked with a buffer) against the truth.',
     yes: 'yes', no: 'no',
-    arm: 'Signal loss', arms: { none: 'None (every touch seen)', observed: 'As observed', heavy: 'Heavy ({h}% of touches lost)' },
+    arm: 'Signal loss', arms: { none: 'None (every touch seen)', observed: 'As observed', heavy: 'Heavy ({h}% of purchases untracked)' },
     privacy: 'Privacy', priv: { raw: 'Raw counts', 'eps=Inf': 'k = 50, no noise', 'eps=1': 'k = 50, ε = 1', 'eps=0.1': 'k = 50, ε = 0.1' },
     axShare: 'Share (%)', truthShare: 'Truth (E5)',
     hAttr: ['Method', 'Mean absolute error of shares', 'Spearman with the truth', 'Total credit'],
@@ -183,7 +183,7 @@
     sayClass: 'M5\'s iROAS when each campaign\'s channel comes from rules on its name, text embeddings, the platform prior only, embeddings checked by a simulated reviewer that gives the true label to every queued campaign, or the true labels. Fitted again with the same data and seed, each arm repeats its draws unless a first-stage chain is replaced, which the diagnostics flag. Each arm\'s model stacks two curve shapes that predict held-out weeks equally well; for the embedding and prior arms the two shapes give iROAS up to a quarter (embeddings) and two fifths (prior) apart, so which shape the stacking favours matters. Choosing between equally good shapes is fragile: read differences between those arms with that in mind.',
     scen: 'Scenario', estimand: 'Estimand', all: 'All', flagged: 'Flagged table (every Bayesian fit counts)',
     hMc: ['Method', 'Estimand', 'Channel', 'Bias', 'MC SE of bias', 'Coverage', 'MC SE of coverage', 'RMSE', 'Reps scored', 'Reps failed'],
-    sayMc: 'Bias, RMSE and coverage over the reps of each scenario, after Morris, White and Crowther (2019). MC SE is the Monte Carlo error of the measure itself. Failed reps broke the convergence rule or gave no estimate and stay out of bias and coverage. Coverage in green is within two MC SE of the nominal level.',
+    sayMc: 'Bias, RMSE and coverage over the reps of each scenario, after Morris, White and Crowther (2019). MC SE is the Monte Carlo error of the measure itself. Failed reps broke the convergence rule or gave no estimate and stay out of bias and coverage. Coverage in green is within twice the standard error of a true 95% coverage over the reps scored; with few reps that range is wide.',
     notesH: 'How the Monte Carlo was run', mcNone: 'This scenario has no flagged table.',
     scenarios: { a: 'a: base', b: 'b: spend planned from the sales forecast', c: 'c: high collinearity, everything moving together',
       d: 'd: heavy signal loss and privacy noise', e: 'e: response outside the models\' shape (reach threshold, strong TV and search synergy)',
@@ -352,7 +352,7 @@
         [T.cards[5], money(total())]]));
       m1note.style.display = st.model === 'M1' ? '' : 'none';
       msg.textContent = st.msg;
-      ch.data.datasets[1].data = chans.map(function (c) { return st.plan[c] / 1e6; }); ch.update();
+      if (ch) { ch.data.datasets[1].data = chans.map(function (c) { return st.plan[c] / 1e6; }); ch.update(); }
       truthOut.style.display = st.truth ? '' : 'none';
       if (st.truth) {
         var t = K.truthFor(st.plan, D.marked), o5 = D.marked.filter(function (m) { return m.name === 'O5'; })[0];
@@ -506,7 +506,6 @@
       d: T.est[tvn.design_method] || tvn.design_method, g: T.est[tvn.grid_method] || tvn.grid_method });
     say(pane, fill(T.sayGeo, { n: nf(G.n_sim), a: nf(G.alpha, 2) }));
     say(pane, T.sayUnits);
-    note(pane, tvText);
     pane.appendChild(el('h4', null, esc(T.tabs[2] + ' 2024')));
     pane.appendChild(table(T.hTests, G.tests.map(function (t) {
       return [esc(t.test_id), esc(T.ch[t.channel]), esc(t.scale === 0 ? T.off : fill(T.up, { x: pct(t.scale - 1) })), nf(t.weeks), nf(t.n_treat),
@@ -633,7 +632,7 @@
       else {
         if (st.flagged) out.appendChild(el('p', 'mmb-note', esc(T.flaggedNote)));
         out.appendChild(table(T.hMc, rows(src).filter(function (r) { return st.est === 'all' || r.estimand === st.est; }).map(function (r) {
-          var nominal = 0.95, ok = r.coverage !== null && Math.abs(r.coverage - nominal) <= 2 * (r.mcse_coverage || 0);
+          var ok = K.coverageOk(r.coverage, r.n_ok);
           var cov = r.coverage === null ? NA : '<span style="color:' + (ok ? COL.ok : COL.bad) + '">' + pct(r.coverage) + '</span>';
           return [esc(r.method), esc(T.estimands[r.estimand] || r.estimand), esc(T.ch[r.channel] || r.channel || ''), nf(r.bias, 2), nf(r.mcse_bias, 2), cov,
             r.coverage === null ? NA : pct(r.mcse_coverage), nf(r.rmse, 2), nf(r.n_ok), nf(r.n_failed)];

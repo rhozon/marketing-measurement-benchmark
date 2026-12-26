@@ -445,6 +445,14 @@
     return { plan: plan, mult: multOf(best.s), value: best.v, valueCurrent: fg(cur, false).v, iterations: iters };
   }
 
+  // ---------------------------------------------------------------- coverage of the Monte Carlo
+  // True when a coverage over n scored reps is within two standard errors of the nominal 95%. The error
+  // is the one of a true 95% coverage: the one estimated from the reps is 0 at 0% and 100% covered.
+  function coverageOk(cov, n) {
+    if (typeof cov !== 'number' || !(n > 0)) return false;
+    return Math.abs(cov - 0.95) <= 2 * Math.sqrt(0.95 * 0.05 / n);
+  }
+
   // ---------------------------------------------------------------- truth of the marked plans
   // The marked plan (current, O1 to O5) equal to `plan`, channel by channel within `tol` (relative), or
   // null: the truth exists only for the marked plans and is never interpolated.
@@ -462,7 +470,7 @@
   }
 
   var api = { response: response, optimize: optimize, power: power, mde: mde, clampPlan: clampPlan, box: box,
-    project: project, objective: objective, planMult: planMult, truthFor: truthFor, mean: mean, quantile: quantile,
+    project: project, objective: objective, planMult: planMult, truthFor: truthFor, coverageOk: coverageOk, mean: mean, quantile: quantile,
     pnorm: pnorm, qnorm: qnorm, prepare: prepare, REGIONS: REGIONS };
   glob.MMB = api;
 })(this);

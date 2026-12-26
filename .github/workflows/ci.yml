@@ -48,7 +48,7 @@ jobs:
 
   r:
     name: R (testthat, statistical tests at 3 reps)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04    # noble, the release of the binary package repository below
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/noble/latest
