@@ -327,9 +327,11 @@ test_that("test_watchdog_stops_long_fit", {
   skip_if_no_cmdstan()
   sim <- sim_own_form()
   t0 <- proc.time()[["elapsed"]]
+  # 100000 draws, so that no machine finishes before the limit: with 4000 a
+  # fast one sampled them all in under 5 s. The watchdog stops it either way.
   # cmdstanr may also warn that no chain finished, depending on when the
   # watchdog kills CmdStan: the warning is expected, the error is the test
-  expect_error(suppressWarnings(fit_mmm(sim$panel, mmm_spec(), chains = 2, sampling = 4000, threads = 1,
+  expect_error(suppressWarnings(fit_mmm(sim$panel, mmm_spec(), chains = 2, sampling = 100000, threads = 1,
                                         seed = 3, fit_end = max(sim$panel$week), time_limit = 5)),
                class = "mmm_timeout")
   expect_lt(proc.time()[["elapsed"]] - t0, 60)
