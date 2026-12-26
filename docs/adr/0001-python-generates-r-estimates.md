@@ -16,7 +16,7 @@ A hard rule of the study is that hidden state never reaches an estimator. A lang
 
 ## Consequences
 
-- An estimator cannot read hidden state by accident: `World.observed()` drops it from the observed files. Two exceptions are deliberate and named in code. The canonical marts are built with the true campaign-to-channel mapping (mapping arm `oracle`), so the MMMs and the scale of the ghost-ads holdout (A9) use true campaign labels. `journeys_full.parquet`, the oracle view of the journeys, is read by the attribution arms without tracking loss and with heavy loss.
+- An estimator cannot read hidden state by accident: `World.observed()` drops it from the observed files. Two exceptions are deliberate and named in code. The canonical marts are built with the true campaign-to-channel mapping (mapping arm `oracle`), so the MMMs, the geo analyses and the scale of the ghost-ads holdout (A9) use true campaign labels. `journeys_full.parquet`, the oracle view of the journeys, is read by the attribution arms without tracking loss and with heavy loss.
 - Two environments must be kept: a Python 3.12 virtual environment and an R 4.4.1 renv library with CmdStan. CI installs both.
 - Plan evaluation costs a process call per batch of plans; it is small next to the fits.
 - Each side has its own tests (`tests/` with pytest, `r/mixfit/tests/testthat/`), and a third suite (`tests/js/`) checks that the browser app's JavaScript gives the values R computed.
