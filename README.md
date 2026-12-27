@@ -106,12 +106,12 @@ export MIX_PYTHON=$(python -c "import sys; print(sys.executable)")      # that e
 
 | Suite | Command | Result |
 |---|---|---|
-| Python | `python -X utf8 -m pytest -v -m "not slow"` | 93 tests: 92 passed, the one slow test deselected (14 min 39 s); drop `-m "not slow"` to run it too |
-| R, without slow tests | in `r/`: `Rscript -e "testthat::test_local('mixfit')"` | 183 tests, 1,203 expectations, 0 failed; 5 skipped: the 3 slow tests, the marts check without `MIX_DUCKDB`, the MLflow check without `MLFLOW_TRACKING_URI` (39 min) |
-| R, with slow tests | the same with `MIX_SLOW=1` and `MIX_DUCKDB` set to the world-v1 marts | 183 tests, 1,221 expectations, 0 failed; 1 skipped (the MLflow check); 10 package warnings (66 min) |
-| JavaScript | `node --test tests/js/` | 13 passed (10 s) |
+| Python | `python -X utf8 -m pytest -v -m "not slow"` | 110 tests, one of them slow and left out here (drop `-m "not slow"` to run it too). In CI on 2026-12-27: 102 passed, and the 7 that need the world-v1 files were skipped (they pass on the study's laptop) |
+| R, without slow tests | in `r/`: `Rscript -e "testthat::test_local('mixfit')"` | 211 tests; 5 are skipped: the 3 slow tests, the marts check without `MIX_DUCKDB`, the MLflow check without `MLFLOW_TRACKING_URI` |
+| R, with slow tests | the same with `MIX_SLOW=1` and `MIX_DUCKDB` set to the world-v1 marts | 211 tests. In CI on 2026-12-27, with the statistical tests at 3 reps: 1,348 expectations, 0 failed; 3 skipped (the marts check, the MLflow check and the Robyn one, which needs nevergrad) |
+| JavaScript | `node --test tests/js/` | 17 passed |
 
-In all, 289 tests: 93 in Python, 183 in R, 13 in JavaScript. The R suites report 0 failed while no first-stage chain is replaced in the seeded refits of `test_seeded_fit_reproduces_its_draws`. A replaced chain, which the diagnostics flag as `n_chains_replaced` and a busy machine makes more likely, fails that test: on 2026-12-22, run while the Python suite was running, it failed 3 expectations, and run alone it passed.
+In all, 338 tests: 110 in Python, 211 in R, 17 in JavaScript. The R suites report 0 failed while no first-stage chain is replaced in the seeded refits of `test_seeded_fit_reproduces_its_draws`. A replaced chain, which the diagnostics flag as `n_chains_replaced` and a busy machine makes more likely, fails that test: on 2026-12-22, run while the Python suite was running, it failed 3 expectations, and run alone it passed.
 
 CI (`.github/workflows/ci.yml`) runs the non-slow Python suite, the dbt build on a tiny world, the Airflow DagBag import, and the R suite with slow tests at 3 reps.
 
