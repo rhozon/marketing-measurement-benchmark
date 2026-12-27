@@ -9,15 +9,17 @@
 #' holidays (Brazil); promotion depth as context. `iterations` x `trials`
 #' models; the first Pareto front on (nrmse, decomp.rssd) is kept, and the
 #' front model nearest the origin of the two criteria, each scaled to [0, 1]
-#' over the front, is the selected one. `python`: the virtual environment with
-#' nevergrad. `seed` seeds Robyn's R side and, through numpy, nevergrad:
-#' Robyn passes it to numpy only as an integer, so it is made
-#' one here, and reticulate::py_set_seed seeds Python's own generators too.
+#' over the front, is the selected one. `python`: the folder of the virtual
+#' environment with nevergrad, always given by the caller. `seed` seeds
+#' Robyn's R side and, through numpy, nevergrad: Robyn passes it to numpy
+#' only as an integer, so it is made one here, and reticulate::py_set_seed
+#' seeds Python's own generators too.
 #' Returns an `mmm_fit` of type "robyn": each front model's
 #' hyperparameters and coefficients, the data, and a check that the
 #' transformations re-done here give Robyn's decomposition.
 fit_robyn <- function(panel, fit_end = FIT_END, iterations = 2000, trials = 5, cores = 4, seed = 1,
-                      python = "C:/Users/rodri/venvs/mix312") {
+                      python) {
+  if (missing(python)) stop("fit_robyn needs `python`: the folder of the virtual environment with nevergrad")
   t0 <- proc.time()[["elapsed"]]
   reticulate::use_virtualenv(python, required = TRUE)
   seed <- as.integer(seed)

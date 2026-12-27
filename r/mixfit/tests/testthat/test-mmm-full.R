@@ -349,6 +349,10 @@ test_that("test_sbc_ranks_uniform", {
   expect_true(all(p$p_value > 0.01 / nrow(p)), info = paste(p$variable, signif(p$p_value, 3), collapse = "; "))
 })
 
+test_that("test_robyn_asks_for_its_python_environment", {
+  expect_error(fit_robyn(fake_panel()), "needs `python`")
+})
+
 test_that("test_robyn_selects_the_same_model_twice", {
   skip_if_not(Sys.getenv("MIX_SLOW") == "1", "slow: set MIX_SLOW=1")
   skip_if_not_installed("Robyn")

@@ -23,7 +23,7 @@
         "rhat_max": null,
         "ess_bulk_min": null,
         "n_divergent": null,
-        "seconds": 3308.91,
+        "seconds": 2435.01,
         "n_models": 10000,
         "n_front": 37,
         "decomp_check": 0
