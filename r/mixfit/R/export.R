@@ -59,7 +59,8 @@ APP_TILES <- data.frame(
 #' with_reference(fit_M6)) as the targets store holds them (fit_M1, ref_M5,
 #' ref_M6); `panel`: the careful mart; `results`, `public`: the repo folders
 #' read (results JSON, pop_uf.csv). Writes `out` (JSON: NA, NaN and Inf as
-#' null) and `sample_out` (CSV) and returns the exported list invisibly, with
+#' null; no time of writing, so the same inputs give the same bytes) and
+#' `sample_out` (CSV) and returns the exported list invisibly, with
 #' attribute `fits_used` (`fits`, for app_fixtures).
 export_app <- function(out = "app/data.json", fits, panel, results = "results", public = "public",
                        sample_out = file.path(dirname(out), "sample-52w.csv"), n_draws = 400, seed = 31L) {
@@ -82,8 +83,7 @@ export_app <- function(out = "app/data.json", fits, panel, results = "results", 
     M6 = app_round(app_kernel_model(ref6, k, regions, n_draws = n_draws), APP_DIGITS_KERNEL))
   truth_dir <- file.path(results, "truth", "world-v1")
   x <- list(
-    meta = list(world = "world-v1", scenario = "a", written = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
-                n_draws = n_draws, reference_weeks = format(range(ref_weeks)),
+    meta = list(world = "world-v1", scenario = "a", n_draws = n_draws, reference_weeks = format(range(ref_weeks)),
                 units = "R$ of the simulated world; plans in the team's plan units",
                 simulated = paste("the company, channels, spend and customers are simulated; the IBGE anchors",
                                   "(population, retail demand) are real")),
@@ -91,7 +91,7 @@ export_app <- function(out = "app/data.json", fits, panel, results = "results", 
     plan = app_plan(current, proposal),
     spend_share = app_spend_share(panel, channels, regions),
     models = models,
-    marked = app_marked(rd("budget", "plans.json"), rd("budget", "truth_eval.json"), rd("budget", "metrics.json")),
+    marked = app_marked(plans, rd("budget", "truth_eval.json"), rd("budget", "metrics.json")),
     truth_curves = app_truth_curves(jsonlite::read_json(file.path(truth_dir, "E3.json"), simplifyVector = TRUE)),
     channel_view = app_channel_view(rd("mmm", "scores.json"), rd("mmm", "curves.json"),
                                     jsonlite::read_json(file.path(truth_dir, "E1.json"), simplifyVector = TRUE),

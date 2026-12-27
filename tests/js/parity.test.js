@@ -68,7 +68,7 @@ test('optimize within 0.5% of R objective', () => {
     }
     assert.ok(Math.abs(js.value - o.value) <= 0.005 * Math.abs(o.value),
       tag + ': JS objective ' + js.value + ' vs R ' + o.value);
-    assert.ok(js.value >= js.valueCurrent - 1e-6 * Math.abs(js.valueCurrent), tag + ' not below the scaled current plan');
+    assert.ok(js.value >= js.valueCurrent - 1e-6 * Math.abs(js.valueCurrent), tag + ' not below the current plan');
   }
 });
 
@@ -107,17 +107,20 @@ test('clampPlan respects ±30% and tv minimum', () => {
 
 test('truth shown only for marked plans', () => {
   const names = D.marked.map((m) => m.name);
+  const box = MMB.box(D.plan.current, D.plan.max_change, D.plan.tv_min, D.plan.cap);
   for (const want of ['current', 'O1', 'O2', 'O3', 'O4', 'O5']) assert.ok(names.includes(want), want + ' not marked');
   for (const m of D.marked) {
     const t = MMB.truthFor(m.spend, D.marked);
     assert.ok(t !== null, m.name + ' has no truth');
     assert.equal(t.incr_true, m.incr_true);
     assert.ok(Number.isFinite(t.incr_true) && t.incr_true > 0);
+    // the page clamps a marked plan to the box before it looks for its truth
+    const shown = MMB.truthFor(MMB.clampPlan(m.spend, box), D.marked);
+    assert.ok(shown !== null && shown.name === m.name, m.name + ' loses its truth in the plan box');
   }
   // any other plan has no truth: a slider nudge, or the optimizer at another total
   const nudged = Object.assign({}, D.plan.current, { tv: D.plan.current.tv * 1.01 });
   assert.equal(MMB.truthFor(nudged, D.marked), null);
-  const box = MMB.box(D.plan.current, D.plan.max_change, D.plan.tv_min, D.plan.cap);
   const js = MMB.optimize(D.models.M5, { current: D.plan.current, total: 0.95 * D.plan.total, lower: box.lower,
     upper: box.upper, objective: 'mean' });
   assert.equal(MMB.truthFor(js.plan, D.marked), null);
@@ -133,14 +136,14 @@ test('geo power and MDE match R', () => {
 });
 
 // Published text holds no internal process labels (decision or step numbers, review names), in English
-// or Portuguese: every string literal of the page scripts, and the page itself.
+// or Portuguese: the whole text of the page and its scripts (quoted, template and concatenated strings,
+// comments too), with strings joined by + read as one.
 test('no internal labels in the published app text', () => {
   const RX = /ruling|\bR\d{2,3}\b|Task \d|Tasks \d|Review Focus|carries|ledger|controller|decis[aã]o R|decis[oõ]es R|Tarefas? \d|reajuste/i;
   for (const f of ['sim.js', 'core.js', 'index.html']) {
     const src = fs.readFileSync(path.join(ROOT, 'app', f), 'utf8');
-    const strings = f === 'index.html' ? [src] : (src.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g) || []);
-    const hits = strings.filter((x) => RX.test(x));
-    assert.deepEqual(hits, [], f + ' holds internal labels');
+    const lines = src.replace(/(['"`])\s*\+\s*(['"`])/g, '').split('\n');
+    assert.deepEqual(lines.filter((x) => RX.test(x)), [], f + ' holds internal labels');
   }
 });
 

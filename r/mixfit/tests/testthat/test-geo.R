@@ -268,3 +268,15 @@ test_that("test_off_test_counterfactual_spend", {
   toy$spend <- toy$spend[!toy$spend$uf %in% toy$test$controls, ]
   expect_error(geo_spend_changed(toy$spend, toy$test), "control")
 })
+
+test_that("the gap of G3 to G6 is their estimate, and a spend increase has a positive lift", {
+  toy <- geo_lift_toy(1000, scale = 1.5)
+  g <- geo_series(toy$panel, toy$test)
+  for (m in c("G3", "G4", "G5", "G6")) {
+    est <- geo_estimators()[[m]](toy$panel, toy$test)$value
+    expect_lt(abs(est / 1000 - 1), 0.15, label = m)
+    gap <- geo_gap(g, m)
+    expect_length(gap, length(g$weeks))
+    expect_equal(gap_to_lift(g, sum(gap[g$post])), est, tolerance = 1e-3, label = paste(m, "gap"))
+  }
+})

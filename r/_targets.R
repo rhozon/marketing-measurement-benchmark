@@ -229,7 +229,9 @@ coverage_table <- function(scores) {
 
 # E1 (fit window 2024), E2, and for hierarchical Stan fits the model's iROAS over each 2024
 # test's cells (E4 analogue), with the data arm: mixfit::fit_estimates (R/perf.R), the
-# tested copy the Monte Carlo uses too, failure-safe for E4.
+# tested copy the Monte Carlo uses too, failure-safe for E4. targets does not follow a call
+# written with mixfit::, so after a change to fit_estimates or to what it calls, look at
+# `estimates` and `fit_M5_arm` by hand: tar_outdated() does not list them.
 
 curve_summary <- function(fit, panel, arm) {
   cv <- mmm_curve(fit, panel, GRID)
@@ -480,7 +482,9 @@ c(
   tar_target(coverage_json, write_out(list(coverage = coverage,
                                            note = paste("share of E1 and E2 intervals (95%) covering the truth, with and",
                                                         "without affiliate, whose M5 and M6 rows are its lognormal(0, 1)",
-                                                        "prior (ruling R73); NA estimates left out")),
+                                                        "prior (ruling R73); NA estimates left out. M2's lo and hi are",
+                                                        "the range over its Pareto-front models, not a confidence",
+                                                        "interval, so its rows are not the coverage of a 95% interval")),
                                       "mmm", "coverage.json"), format = "file"),
 
   # validation
@@ -588,12 +592,14 @@ c(
     pv <- plan_values(ref_M6, plans, current, k6)
     m <- merge(m, pv, by = "plan", sort = FALSE)
     e6 <- truth$E6[truth$E6$quantity == "incr_sales", ]
-    list(metrics = m, e6_incr_sales = stats::setNames(e6$value, e6$plan),
+    # lists, not named vectors: write_json would write a named vector without its names
+    by_channel <- lapply(roas_lc[c("roas", "conversions", "q4_spend")], as.list)
+    list(metrics = m, e6_incr_sales = as.list(stats::setNames(e6$value, e6$plan)),
          note = paste("regret against O5, the E6 oracle plan, evaluated on E6's reps and base (T1 to T3) with common",
                       "random numbers; spend_total is realised 2025 spend (R26, R42); incremental margin =",
                       "margin_rate x (incremental sales - the current plan's) - (realised spend - the current plan's)",
                       "(R71); model_incr: M6's posterior of each plan's incremental sales over its reference year"),
-         roas_lc = roas_lc, k_M5 = as.list(k5), k_M6 = as.list(k6),
+         roas_lc = utils::modifyList(roas_lc, by_channel), k_M5 = as.list(k5), k_M6 = as.list(k6),
          optimizer = lapply(list(O2 = plan_O2, O3 = plan_O3, O4 = plan_O4, O3_reach = plan_O3_reach),
                             function(p) list(value = attr(p, "value"), value_current = attr(p, "value_current"),
                                              mult = as.list(attr(p, "mult")))))

@@ -4,7 +4,7 @@ Usage (from the repo root):
     python -X utf8 -m scripts.pilot_world --reps 20 [--seed 31000] [--jobs 4]
 
 Each rep is one seed of the pilot world, written three times under
-$MIX_DATA/pilot/rep_NN/: `base` (no test, the history the MMMs fit), and one
+$MIX_DATA/pilot/run2/rep_NN/ (--out changes the folder): `base` (no test, the history the MMMs fit), and one
 world per geo test, `T1_search_brand_off` and `T2_social_off`. Every world
 directory holds the observed panel.parquet and campaigns.parquet, a
 controls.parquet with public data only (the PMC 2759 demand anchor and

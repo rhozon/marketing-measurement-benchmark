@@ -62,7 +62,9 @@ log(cost). Never features: `click_pos`, `click_nb`, `conversion_timestamp`, `con
 `attribution`, `cpo`, `campaign`, `uid` (a test fails if one gets in). Before use, both numeric
 features pass a leak check: the time since the last click is read from the past (above) and matches
 the time to the conversion on 26 of the 561,805 converting clicks where it is set; alone, it ranks
-clicks with AUC 0.603 and the cost with AUC 0.653. Both are kept. Campaigns are split 60/20/20
+clicks with AUC 0.603 and the cost with AUC 0.653. Both are kept. That the cost is set at the
+auction, before the click, comes from the publisher's description of the field; the file cannot test it, so
+the check on the cost rests on its AUC alone. Campaigns are split 60/20/20
 (seeded) into fit, recalibration and test parts, so the test measures the model on campaigns it
 never saw. Ridge
 logistic regression (glmnet), penalty chosen on deviance over five campaign folds, fitted on all

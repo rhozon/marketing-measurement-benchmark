@@ -803,6 +803,7 @@ attr_precheck <- function(measures, expected, n_people, z_max = 4) {
 #' E5's total. Returns list(channels, summary).
 attr_score <- function(est, truth) {
   keys <- setdiff(names(est), c("estimand", "channel", "test_id", "value", "lo", "hi", "note"))
+  if (anyDuplicated(truth$channel)) stop("the truth has a channel more than once")
   tv <- unname(truth$value[match(ATTR_CHANNELS, truth$channel)])
   grp <- interaction(est[keys], drop = TRUE, lex.order = TRUE)
   parts <- lapply(split(est, grp), function(g) {

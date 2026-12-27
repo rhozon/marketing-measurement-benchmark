@@ -229,7 +229,12 @@ geo_one <- function(m, t, inp) {
     tibble::tibble(method = m, estimand = "E4", channel = t$channel, test_id = t$test_id, value = NA_real_,
                    lo = NA_real_, hi = NA_real_, note = paste("error:", conditionMessage(err)))
   })
-  e <- geo_with_iroas(e, geo_spend_changed(inp$spend[inp$spend$test_id == t$test_id, ], t))
+  # an error here fails this test's row, not the rep; geo_with_iroas keeps the note
+  changed <- tryCatch(geo_spend_changed(inp$spend[inp$spend$test_id == t$test_id, ], t), error = function(err) {
+    if (!any(grepl("^error:", e$note))) e$note <<- paste("error:", conditionMessage(err))
+    NA_real_
+  })
+  e <- geo_with_iroas(e, changed)
   e$pre_mask <- if (any(as.Date(unlist(t$pre_mask)) < as.Date(t$start))) "masked" else "none"
   e$buffer <- if (length(unlist(t$buffer))) "with" else "none"
   e$n_controls <- length(unlist(t$controls))

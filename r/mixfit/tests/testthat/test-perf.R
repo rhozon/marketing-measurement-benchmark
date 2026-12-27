@@ -355,3 +355,31 @@ test_that("test_mc_label_marks_only_the_named_methods_rows", {
   expect_identical(mc_label(p, list())$note, rep(NA_character_, 3))
   expect_identical(out[c("method", "estimand", "channel")], p)
 })
+
+test_that("test_fit_estimates_na_for_a_test_whose_cells_hold_too_little_spend", {
+  panel <- fake_panel(ufs = c("AA", "BB", "CC"))
+  test <- function(id, ch) list(test_id = id, channel = ch, ufs = "AA", start = as.Date("2024-03-04"),
+                                end = as.Date("2024-04-08"), scale = 0, applied = FALSE)
+  cell <- panel$uf == "AA" & panel$week >= as.Date("2024-03-04") & panel$week <= as.Date("2024-04-08")
+  panel$spend_tv[cell] <- 50                            # R$ 300 in the test's cells
+  panel$spend_social[cell] <- 1e5
+  est <- fit_estimates(fake_fit(panel), panel, "careful", list(test("TA", "tv"), test("TB", "social")))
+  e4 <- est[est$estimand == "E4", ]
+  expect_identical(e4$test_id, c("TA", "TB"))
+  expect_true(all(is.na(e4[1, c("value", "lo", "hi")])))
+  expect_identical(e4$note[1], "spend too small")
+  expect_true(is.finite(e4$value[2]))
+})
+
+test_that("test_mc_meta_writes_the_notes_of_the_committed_results", {
+  # a rescoring must not bring back other wording than the committed files hold
+  dir <- testthat::test_path("..", "..", "..", "..", "results", "mc")
+  files <- file.path(dir, paste0(letters[1:6], ".json"))
+  skip_if_not(all(file.exists(files)), "no committed Monte Carlo results")
+  for (f in files) {
+    x <- jsonlite::read_json(f, simplifyVector = TRUE)
+    m <- mc_meta(x$runtime, fast = c("A1", "A6", "A7", "A9", "G1", "G3", "G4", "M1"), bayes = c("M4", "M5", "M6"),
+                 bayes_planned = x$scenario %in% c("a", "b", "e", "f"))
+    expect_true(all(m$notes %in% x$notes), info = basename(f))
+  }
+})

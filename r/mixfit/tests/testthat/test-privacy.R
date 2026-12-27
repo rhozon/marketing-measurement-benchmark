@@ -43,11 +43,14 @@ test_that("path cells are released with k people and noisy counts", {
 
 test_that("channel credit is suppressed below k people and noised above", {
   est <- tibble::tibble(method = "A1", estimand = "E5", channel = c("tv", "social", "video"), test_id = NA_character_,
-                        value = c(120, 33.5, 4), lo = 100, hi = 140, note = "")
+                        value = c(120, 33.5, 4), lo = 100, hi = 140, note = c("last; 158 credited", "", "x"))
   people <- c(tv = 300, social = 80, video = 12)
   rel <- release_credit(est, people, k = 50, epsilon = Inf)
   expect_equal(rel$value, c(120, 33.5, 0))
-  expect_match(rel$note[3], "suppressed")
+  expect_match(rel$note[3], "^suppressed")
+  # the estimate's own note (the fit and calibration of the conversion model) stays before the release's
+  expect_match(rel$note[1], "^last; 158 credited; clean-room release, k 50")
+  expect_match(rel$note[2], "^clean-room release, k 50")
   expect_true(all(is.na(rel$lo) & is.na(rel$hi)))
   noisy <- release_credit(est, people, k = 50, epsilon = 1, seed = 5)
   expect_equal(noisy$value[3], 0)
@@ -62,4 +65,12 @@ test_that("signed credit (a conversion model's removal credit) is noised, never 
   expect_equal(release_credit(est, people, epsilon = Inf)$value, c(-40, 0.2))
   noise <- dp_counts(c(0, 0), 0.1, 3)
   expect_equal(release_credit(est, people, epsilon = 0.1, seed = 3)$value, c(-40, 0.2) + noise)
+})
+
+test_that("cells with their own count of people are kept or dropped by it, not by their counts", {
+  cells <- tibble::tibble(group = c("served", "held_out"), n = c(60, 49), purchases = c(3, 900))
+  rel <- release_cells(cells, k = 50, epsilon = Inf, counts = c("n", "purchases"))
+  expect_equal(rel$group, "served")                       # 49 person-weeks: dropped whatever its purchases
+  expect_equal(rel$n, 60)                                 # n is a released count and stays in the result
+  expect_equal(attr(rel, "suppressed"), list(cells = 1L, people = 49))
 })

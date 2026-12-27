@@ -46,8 +46,27 @@ test_that("test_predictive_sd_at_least_noise_scale", {
   noise <- fit$meta$y_scale * mean(fit$draws$sigma) * sqrt(sum(fit$meta$size^2))
   yrep <- predictive_draws(fit, 2000, seed = 2)
   expect_true(all(apply(yrep, 2, stats::sd) >= noise))
-  fc <- forecast_plan(fit, c(tv = 1.2e7, social = 6e6, search_brand = 3e6), panel, h = 52, n_draws = 2000, seed = 2)
-  expect_true(all((fc$hi95 - fc$lo95) / (2 * stats::qnorm(0.975)) >= noise))
+  # forecast_plan returns quantiles, not draws: with one draw repeated its spread is the noise alone,
+  # so its 95% width is that of the same sum of scaled Student-t draws, simulated here
+  one <- fake_fit(panel, spec = mmm_spec(hier = TRUE, controls = "pmc_demand"), n_draws = 4000, same = TRUE,
+                  fit_end = as.Date("2024-12-30"))
+  fc <- forecast_plan(one, c(tv = 1.2e7, social = 6e6, search_brand = 3e6), panel, h = 52, n_draws = 4000, seed = 2)
+  scale <- one$meta$y_scale * one$draws$sigma[1] * one$meta$size
+  t5 <- with_seed(3, matrix(stats::rt(2e5 * length(scale), df = 5), ncol = length(scale)))
+  width <- diff(stats::quantile(as.vector(t5 %*% scale), c(0.025, 0.975), names = FALSE))
+  expect_equal(mean(fc$hi95 - fc$lo95), width, tolerance = 0.02)
+  expect_true(all(abs((fc$hi95 - fc$lo95) / width - 1) < 0.15))
+})
+
+test_that("test_forecast_plan_leaves_the_callers_random_stream", {
+  panel <- fake_panel(n_weeks = 209)
+  fit <- fake_fit(panel, spec = mmm_spec(hier = TRUE, controls = c("brand_queries", "pmc_demand")),
+                  fit_end = as.Date("2024-12-30"))
+  set.seed(99)
+  before <- get(".Random.seed", globalenv())
+  f <- forecast_plan(fit, numeric(), panel, h = 13, n_draws = 50, seed = 1)
+  expect_identical(get(".Random.seed", globalenv()), before)
+  expect_identical(forecast_plan(fit, numeric(), panel, h = 13, n_draws = 50, seed = 1), f)
 })
 
 test_that("test_forecast_plan_adds_prior_only_change_against_reference", {

@@ -32,6 +32,10 @@ test_that("monitor_intervals reads only weeks observed, in week order, and needs
   expect_equal(m$alert, c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE))
   expect_error(monitor_intervals(fc[c("week", "mean", "lo80", "hi80")], actual), "lo90")
   expect_error(monitor_intervals(fc, actual, k = 0), "k")
+  expect_error(monitor_intervals(fc, actual, k = 2.5), "whole number")
+  # a week whose sales are missing is not observed yet
+  actual$sales[actual$week == fc$week[2]] <- NA
+  expect_equal(monitor_intervals(fc, actual, k = 3)$week, fc$week[c(1, 3:6)])
 })
 
 test_that("test_param_drift_zero_on_same_fit", {
@@ -56,6 +60,14 @@ test_that("param_drift measures the shift of the mean in posterior SDs of the ol
   # plain data frames of draws work too, and only the columns both hold are compared
   d2 <- param_drift(as.data.frame(old$draws)[c("sigma", "beta[1]")], as.data.frame(new$draws)[c("beta[1]")])
   expect_equal(d2$param, "beta[1]")
+})
+
+test_that("param_drift refuses fits whose channels differ: beta[k] is not the same channel in both", {
+  old <- fake_fit(fake_panel())
+  new <- old
+  new$channels <- rev(old$channels)
+  expect_gt(length(old$channels), 1)
+  expect_error(param_drift(old, new), "channels")
 })
 
 test_that("run_summary writes the targets metadata and the monitor's alerts of the stored forecast", {
@@ -151,5 +163,49 @@ test_that("test_log_fit_mlflow_writes_params_metrics_and_role", {
   expect_equal(metrics[["E1.short13.social.covered"]], 0)
   expect_equal(metrics[["E1.short13.mae"]], 0.35)
   expect_equal(metrics[["E1.short13.coverage"]], 0.5)
-  expect_error(log_fit_mlflow(fit, "x", tracking_uri = ""), "tracking URI")
+})
+
+test_that("log_fit_mlflow needs a tracking URI", {
+  expect_error(log_fit_mlflow(fake_fit(fake_panel()), "x", tracking_uri = ""), "tracking URI")
+})
+
+# A stand-in for the tracking server: `answers` maps an endpoint to its response.
+fake_mlflow <- function(answers) {
+  function(req) {
+    hit <- which(vapply(names(answers), grepl, logical(1), x = req$url, fixed = TRUE))
+    if (length(hit)) answers[[hit[1]]] else httr2::response_json(200, body = list(ok = TRUE))
+  }
+}
+
+test_that("an experiment is created only when the server says it has none", {
+  id_with <- function(answer) httr2::with_mocked_responses(
+    fake_mlflow(list("experiments/get-by-name" = answer,
+                     "experiments/create" = httr2::response_json(200, body = list(experiment_id = "7")))),
+    mlflow_experiment_id("http://mlflow.test", "x"))
+  expect_identical(id_with(httr2::response_json(200, body = list(experiment = list(experiment_id = "3")))), "3")
+  expect_identical(id_with(httr2::response_json(404, body = list(error_code = "RESOURCE_DOES_NOT_EXIST",
+                                                                 message = "no such name"))), "7")
+  expect_error(id_with(httr2::response_json(401, body = list(error_code = "UNAUTHENTICATED",
+                                                             message = "log in first"))), "HTTP 401.*log in first")
+})
+
+test_that("an error page that is not JSON still gives the HTTP status", {
+  page <- httr2::response(502, headers = "Content-Type: text/html", body = charToRaw("<html>Bad gateway</html>"))
+  expect_error(httr2::with_mocked_responses(function(req) page,
+                                            mlflow_call("http://mlflow.test", "runs/create", list(a = 1))),
+               "HTTP 502.*Bad gateway")
+})
+
+test_that("a run that cannot be closed does not hide the error that stopped it", {
+  answers <- list(
+    "experiments/get-by-name" = httr2::response_json(200, body = list(experiment = list(experiment_id = "3"))),
+    "runs/create" = httr2::response_json(200, body = list(run = list(info = list(run_id = "r1")))),
+    "runs/log-batch" = httr2::response_json(400, body = list(message = "bad param")),
+    "runs/update" = httr2::response_json(500, body = list(message = "server down")))
+  expect_warning(
+    expect_error(httr2::with_mocked_responses(fake_mlflow(answers),
+                                              log_fit_mlflow(fake_fit(fake_panel()), "x",
+                                                             tracking_uri = "http://mlflow.test")),
+                 "bad param"),
+    "r1.*not closed.*server down")
 })

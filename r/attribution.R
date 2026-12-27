@@ -21,8 +21,9 @@
 #
 # Arms: none (oracle), observed (the mart), heavy (design arm: the world's tracking rule with its
 # schedule scaled to 70% of purchases untracked). Privacy: each arm raw, then released from the clean room with at least
-# 50 people per cell and Laplace noise at epsilon Inf (no noise), 1 and 0.1; 20 noise draws per
-# level, the first is the release shown. Its interval: the release plus or minus, in quadrature,
+# 50 units per cell (journeys in the path and set cells, person-weeks in the served and held-out
+# cells, people or journeys behind a channel's credit) and Laplace noise at epsilon Inf (no noise), 1
+# and 0.1; 20 noise draws per level, the first is the release shown. Its interval: the release plus or minus, in quadrature,
 # the sampling half-width of the epsilon-Inf release and half the 2.5% to 97.5% range of the draws.
 # Scores: credit shares against E5's incremental-purchase shares and Spearman rank
 # (primary); credit rescaled to E5's total against E5 (secondary).
@@ -43,7 +44,8 @@ A8 <- list(chains = 4, iter = 1000, ratio = 4)
 FULL_WEEKS <- c("2024-10-07", "2024-12-30")        # the pre-check's whole weeks inside the window
 # MIX_ATTR_QUICK=1: a dry run on 1 person in 25 with small bootstraps, written to MIX_ATTR_OUT
 # (a scratch folder), to exercise every step before the full run. MIX_ATTR_CACHE: a folder where
-# each arm's results are saved and, on a rerun, read back instead of recomputed.
+# each arm's results are saved and, on a rerun with the same settings, events and code, read back
+# instead of recomputed.
 QUICK <- nzchar(Sys.getenv("MIX_ATTR_QUICK"))
 if (QUICK) {
   N_NOISE <- 3
@@ -120,13 +122,20 @@ cached_arms <- character()
 
 run_arm <- function(ev, arm, ghost_scale) {
   cached <- if (nzchar(cache_dir)) file.path(cache_dir, paste0("arm_", arm, ".rds")) else ""
+  key <- if (nzchar(cached)) list(seed = SEED, lookback = LOOKBACK, k = K, eps = EPS, n_noise = N_NOISE, n_boot = N_BOOT,
+                                  loss = LOSS, a8 = A8, quick = QUICK, ghost_scale = ghost_scale, events = rlang::hash(ev),
+                                  code = rlang::hash_file(file.path("mixfit", "R", c("attribution.R", "privacy.R"))))
   if (nzchar(cached) && file.exists(cached)) {
-    log_step("arm %s: read from %s", arm, cached)
-    cached_arms <<- c(cached_arms, arm)
-    return(readRDS(cached))
+    hit <- readRDS(cached)
+    if (identical(hit$key, key)) {
+      log_step("arm %s: read from %s", arm, cached)
+      cached_arms <<- c(cached_arms, arm)
+      return(hit$value)
+    }
+    log_step("arm %s: %s was made with other settings, events or code, so it is computed again", arm, cached)
   }
   out <- run_arm_once(ev, arm, ghost_scale)
-  if (nzchar(cached)) saveRDS(out, cached)
+  if (nzchar(cached)) saveRDS(list(key = key, value = out), cached)
   out
 }
 
@@ -275,8 +284,6 @@ log_step("read observed journeys: %.0f s", x$seconds)
 res_heavy$info$design$observed_untracked_rows <- 1 - nrow(ev_obs) / n_full_rows
 res_heavy$info$design$observed_untracked_purchases <- 1 - sum(ev_obs$event == "purchase") / n_full_purchases
 res_obs <- run_arm(signal_arm(NULL, ev_obs, "observed"), "observed", ghost_scale = scale_of(ev_obs))
-res_obs$info$keep <- NULL        # a field of the first run's heavy arm, kept in older caches
-res_none$info$keep <- NULL
 rm(ev_obs)
 invisible(gc())
 

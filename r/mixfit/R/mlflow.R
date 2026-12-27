@@ -15,7 +15,7 @@
 #' horizon (<estimand>.<horizon>.<channel>.<test>.error and .covered, with the channel or the
 #' test left out when the row has none, <estimand>.<horizon>.mae and .coverage). Non-finite
 #' values are left out. The run ends FINISHED, or FAILED if a call
-#' fails after it was created.
+#' fails after it was created; a run that cannot be closed gives a warning, so the first error stands.
 log_fit_mlflow <- function(fit, run_name, tracking_uri = Sys.getenv("MLFLOW_TRACKING_URI"), scores = NULL,
                            role = c("challenger", "champion"), experiment = "case31-mmm") {
   role <- match.arg(role)
@@ -26,7 +26,9 @@ log_fit_mlflow <- function(fit, run_name, tracking_uri = Sys.getenv("MLFLOW_TRAC
                                                        start_time = mlflow_now(), tags = tags))
   run_id <- run$run$info$run_id
   status <- "FAILED"
-  on.exit(mlflow_call(tracking_uri, "runs/update", list(run_id = run_id, status = status, end_time = mlflow_now())))
+  on.exit(tryCatch(
+    mlflow_call(tracking_uri, "runs/update", list(run_id = run_id, status = status, end_time = mlflow_now())),
+    error = function(e) warning("MLflow run ", run_id, " was not closed: ", conditionMessage(e), call. = FALSE)))
   params <- mlflow_pairs(fit_params(fit))
   metrics <- fit_metrics(fit, scores)
   now <- mlflow_now()
@@ -112,28 +114,38 @@ mlflow_pairs <- function(x) unname(Map(function(k, v) list(key = k, value = v), 
 
 mlflow_now <- function() round(as.numeric(Sys.time()) * 1000)
 
-# One POST to the REST API with a JSON body. Errors carry the server's message.
+# Stop on an HTTP error with the server's message: the JSON's `message`, or the start of a body
+# that is not JSON (a proxy's error page).
+mlflow_check <- function(resp, endpoint) {
+  if (httr2::resp_status(resp) < 400) return(invisible(resp))
+  text <- if (length(resp$body)) httr2::resp_body_string(resp) else ""
+  msg <- tryCatch(jsonlite::fromJSON(text, simplifyVector = FALSE)$message, error = function(e) NULL)
+  stop(sprintf("MLflow %s failed (HTTP %d): %s", endpoint, httr2::resp_status(resp),
+               if (is.null(msg)) substr(text, 1, 200) else msg), call. = FALSE)
+}
+
+# One POST to the REST API with a JSON body.
 mlflow_call <- function(uri, endpoint, body) {
   resp <- httr2::request(uri) |>
     httr2::req_url_path_append("api", "2.0", "mlflow", strsplit(endpoint, "/")[[1]]) |>
     httr2::req_body_json(body, auto_unbox = TRUE) |>
     httr2::req_error(is_error = function(resp) FALSE) |>
     httr2::req_perform()
-  out <- if (length(resp$body)) httr2::resp_body_json(resp) else list()
-  if (httr2::resp_status(resp) >= 400) {
-    stop(sprintf("MLflow %s failed (HTTP %d): %s", endpoint, httr2::resp_status(resp),
-                 if (is.null(out$message)) "" else out$message), call. = FALSE)
-  }
-  out
+  mlflow_check(resp, endpoint)
+  if (length(resp$body)) httr2::resp_body_json(resp) else list()
 }
 
-# Id of the experiment called `name`, created when the server has none.
+# Id of the experiment called `name`, created when the server says it has none (HTTP 404); any
+# other error stops.
 mlflow_experiment_id <- function(uri, name) {
   req <- httr2::request(uri) |>
     httr2::req_url_path_append("api", "2.0", "mlflow", "experiments", "get-by-name") |>
     httr2::req_url_query(experiment_name = name) |>
     httr2::req_error(is_error = function(resp) FALSE)
   resp <- httr2::req_perform(req)
-  if (httr2::resp_status(resp) == 200) return(httr2::resp_body_json(resp)$experiment$experiment_id)
-  mlflow_call(uri, "experiments/create", list(name = name))$experiment_id
+  if (httr2::resp_status(resp) == 404) {
+    return(mlflow_call(uri, "experiments/create", list(name = name))$experiment_id)
+  }
+  mlflow_check(resp, "experiments/get-by-name")
+  httr2::resp_body_json(resp)$experiment$experiment_id
 }

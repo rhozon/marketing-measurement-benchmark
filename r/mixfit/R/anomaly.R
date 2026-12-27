@@ -99,8 +99,7 @@ changepoints <- function(x, min_seg) {
   s <- stats::sd(x)
   if (s == 0) return(none)
   z <- (x - mean(x)) / s
-  cp <- suppressWarnings(changepoint::cpt.meanvar(z, method = "PELT", penalty = "MBIC",
-                                                  test.stat = "Normal", minseglen = min_seg))
+  cp <- changepoint::cpt.meanvar(z, method = "PELT", penalty = "MBIC", test.stat = "Normal", minseglen = min_seg)
   tau <- changepoint::cpts(cp)
   if (!length(tau)) return(none)
   bounds <- c(0, tau, length(z))

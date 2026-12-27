@@ -6,16 +6,20 @@
 #'
 #' `fc` is a forecast as forecast_base or forecast_plan give it (one model): `week` and the
 #' interval of `level` in the columns `lo<p>` and `hi<p>`, p = 100 x level (lo90 and hi90 for
-#' 0.90). `actual` holds `week` and `sales`. Only weeks in both are read, in week order. A week
+#' 0.90). `actual` holds `week` and `sales`. Only weeks in both are read, in week order; a week with
+#' missing sales is not observed yet and is left out. A week
 #' is `inside` when its sales lie in [lo, hi] (the bounds count as inside, as in
 #' interval_coverage); `alert` is TRUE from the k-th week of a run of consecutive weeks outside
 #' until the run ends. tibble(week, inside, alert).
 monitor_intervals <- function(fc, actual, level = 0.90, k = 3) {
-  if (!is.numeric(k) || length(k) != 1 || k < 1) stop("k must be a whole number of weeks, at least 1")
+  if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 1 || k != round(k)) {
+    stop("k must be a whole number of weeks, at least 1")
+  }
   cols <- sprintf(c("lo%d", "hi%d"), as.integer(round(100 * level)))
   missing <- setdiff(c("week", cols), names(fc))
   if (length(missing)) stop("the forecast has no ", 100 * level, "% interval: missing ", paste(missing, collapse = ", "))
   d <- merge(as.data.frame(fc)[c("week", cols)], as.data.frame(actual)[c("week", "sales")], by = "week")
+  d <- d[!is.na(d$sales), , drop = FALSE]
   d <- d[order(d$week), , drop = FALSE]
   inside <- d$sales >= d[[cols[1]]] & d$sales <= d[[cols[2]]]
   run <- integer(length(inside))                 # consecutive weeks outside, up to each week
@@ -29,8 +33,12 @@ monitor_intervals <- function(fc, actual, level = 0.90, k = 3) {
 #' `old` and `new` are fits (their `draws`) or data frames of draws; the columns both hold are
 #' compared, the draw indices (.chain, .iteration, .draw) left out. A column constant in the
 #' old fit (a fixed shape of a single shape set) has no SD to scale by: 0 when its value is
-#' unchanged, NA otherwise. tibble(param, shift_sd), in the old fit's column order.
+#' unchanged, NA otherwise. Two fits must have the same channels in the same order, since beta[k] is
+#' read by position. tibble(param, shift_sd), in the old fit's column order.
 param_drift <- function(old, new) {
+  if (inherits(old, "mmm_fit") && inherits(new, "mmm_fit") && !identical(old$channels, new$channels)) {
+    stop("the two fits have different channels, or the same in another order: their beta[k] are not comparable")
+  }
   draws <- function(x) as.data.frame(if (inherits(x, "mmm_fit")) x$draws else x, check.names = FALSE)
   a <- draws(old)
   b <- draws(new)

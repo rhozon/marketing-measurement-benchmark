@@ -91,7 +91,8 @@ test_that("classify_within_platform keeps to the channels an export can hold", {
   expect_equal(w$channel, c("search_generic", "search_brand", "video", "video"))
   expect_equal(w$conf, c(0.7, 0, 0.9, 1))
   one <- classify_within_platform(sc[1, , drop = FALSE], "tv_grp")
-  expect_equal(c(one$channel, one$conf), c("tv", "1"))
+  expect_equal(one$channel, "tv")
+  expect_equal(one$conf, 1)
 })
 
 test_that("best_single_token is an upper bound that picks one token per channel", {
@@ -138,4 +139,60 @@ test_that("best_single_token within platform can fall back to the prior", {
   fb <- best_single_token(nm, truth, platform = pf, min_docs = 2, restarts = 5, prior = prior)
   expect_gte(fb$accuracy, nofb$accuracy)
   expect_equal(fb$accuracy, 1)
+})
+
+test_that("multinom probabilities: two classes, three classes and a single new row", {
+  set.seed(4)
+  x <- cbind(PC1 = c(rnorm(15, -3), rnorm(15, 0), rnorm(15, 3)), PC2 = rnorm(45))
+  y <- rep(c("tv", "video", "social"), each = 15)
+  p3 <- fit_multinom_probs(x, y, x, 0.1)
+  expect_equal(dim(p3), c(45L, length(CLASS_CHANNELS)))
+  expect_equal(unname(rowSums(p3)), rep(1, 45))
+  expect_true(all(p3[, setdiff(CLASS_CHANNELS, y)] == 0))
+  # one new row gives that row's probabilities, with three classes and with two
+  expect_equal(unname(fit_multinom_probs(x, y, x[2, , drop = FALSE], 0.1)), unname(p3[2, , drop = FALSE]))
+  two <- y != "social"
+  p2 <- fit_multinom_probs(x[two, ], y[two], x[two, ], 0.1)
+  expect_equal(unname(p2[, "tv"] + p2[, "video"]), rep(1, 30))
+  expect_gt(mean((p2[, "tv"] > 0.5) == (y[two] == "tv")), 0.8)
+  expect_equal(unname(fit_multinom_probs(x[two, ], y[two], x[2, , drop = FALSE], 0.1)), unname(p2[2, , drop = FALSE]))
+  # a fit stopped by the iteration limit says so
+  expect_warning(fit_multinom_probs(x, y, x, 1e-6, maxit = 2), "did not converge")
+})
+
+test_that("the hand-labelled rows keep their label and the reviewer touches queued rows only", {
+  truth <- c("tv", "video", "social", "retarget", "affiliate")
+  pred <- c("video", "tv", "tv", "video", "affiliate")       # row 1 is hand-labelled, 2 to 4 are wrong
+  conf <- c(0.1, 0.5, 0.95, NA, 0.9)
+  m <- embed_mappings(truth, pred, conf, train = 1, threshold = 0.8)
+  expect_equal(m$embed, c("tv", "tv", "tv", "video", "affiliate"))
+  # row 2 (0.5) and row 4 (no confidence) are queued and corrected; row 3, wrong but sure, stays wrong
+  expect_equal(m$embed_reviewed, c("tv", "video", "tv", "retarget", "affiliate"))
+})
+
+test_that("the classifiers leave the caller's random stream as it was", {
+  nm <- c(paste0("aa_x", 1:6), paste0("bb_y", 1:6))
+  truth <- rep(c("tv", "video"), each = 6)
+  set.seed(1)
+  before <- .Random.seed
+  stratified_split(truth, 0.5, seed = 2)
+  best_single_token(nm, truth, min_docs = 2, restarts = 2, seed = 2)
+  expect_identical(.Random.seed, before)
+})
+
+test_that("best_single_token within platform needs no token for an export that holds one channel", {
+  nm <- c("aa_x", "aa_y", "zz_x", "zz_y")
+  truth <- c("search_brand", "search_brand", "tv", "tv")
+  b <- best_single_token(nm, truth, platform = c("search", "search", "tv_grp", "tv_grp"), min_docs = 2, restarts = 3)
+  expect_equal(b$accuracy, 1)
+})
+
+test_that("the channels of each export are those of the Python campaign table", {
+  src <- file.path(testthat::test_path(), "..", "..", "..", "..", "mixclass", "campaigns.py")
+  skip_if_not(file.exists(src), "not in the repo checkout")
+  x <- grep('^    "[a-z_]+": \\[', readLines(src), value = TRUE)
+  quoted <- lapply(regmatches(x, gregexpr('"[a-z_]+"', x)), gsub, pattern = '"', replacement = "")
+  py <- lapply(quoted, function(q) sort(q[-1]))
+  names(py) <- vapply(quoted, `[`, "", 1)
+  expect_equal(py[order(names(py))], lapply(PLATFORM_CHANNELS, sort)[order(names(PLATFORM_CHANNELS))])
 })

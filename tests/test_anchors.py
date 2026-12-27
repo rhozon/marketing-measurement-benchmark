@@ -1,10 +1,8 @@
 import pandas as pd
 import pytest
 
-from mixsim.anchors import build_pmc, load_calendar, load_pmc, load_ufs, weekly_pmc
+from mixsim.anchors import CALENDAR_PATH, build_pmc, load_calendar, load_pmc, load_ufs, weekly_pmc
 from tests.conftest import fake_sidra_with_gap
-
-CALENDAR = "configs/calendar.yaml"
 
 
 def test_ufs_complete():
@@ -58,7 +56,7 @@ def test_fallback_without_total_is_an_error_not_nan():
 
 
 def test_calendar_events():
-    c = load_calendar(CALENDAR)
+    c = load_calendar(CALENDAR_PATH)
     assert set(c.event) == {"black_friday", "christmas", "mothers_day", "carnival", "holiday"}
     assert c.weight.gt(0).all()
     bf = c[c.event == "black_friday"].date

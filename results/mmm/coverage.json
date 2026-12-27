@@ -721,5 +721,5 @@
       "coverage": 0.5
     }
   ],
-  "note": "share of E1 and E2 intervals (95%) covering the truth, with and without affiliate, whose M5 and M6 rows are its lognormal(0, 1) prior (ruling R73); NA estimates left out"
+  "note": "share of E1 and E2 intervals (95%) covering the truth, with and without affiliate, whose M5 and M6 rows are its lognormal(0, 1) prior (ruling R73); NA estimates left out. M2's lo and hi are the range over its Pareto-front models, not a confidence interval, so its rows are not the coverage of a 95% interval"
 }

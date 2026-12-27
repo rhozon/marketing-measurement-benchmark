@@ -55,6 +55,11 @@ test_that("test_export_nan_to_null", {
   expect_false(app_nonfinite(readLines(app, warn = FALSE)))
 })
 
+test_that("test_export_carries_no_clock", {
+  # the same fits and results give the same data.json, byte for byte: no time of writing in it
+  expect_false(any(grepl("Sys\\.(time|Date)|date\\(\\)", deparse(body(export_app)))))
+})
+
 test_that("test_export_kernel_reproduces_response", {
   ef <- export_fit()
   model <- app_kernel_model(ef$fit, k = c(tv = 1.1, social = 0.9, affiliate = 1), regions = ef$regions, n_draws = 100)

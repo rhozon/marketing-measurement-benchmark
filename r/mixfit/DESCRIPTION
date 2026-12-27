@@ -36,9 +36,6 @@ Imports:
     processx,
     ps,
     quadprog,
-    reticulate,
-    Robyn,
-    SBC,
     stats,
     synthdid,
     targets,
@@ -46,8 +43,12 @@ Imports:
     tidysynth,
     tsibble,
     tools,
+    utils,
     yaml
 Suggests:
+    reticulate,
+    Robyn,
+    SBC,
     testthat (>= 3.0.0),
     withr
 Config/testthat/edition: 3

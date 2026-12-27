@@ -100,3 +100,11 @@ test_that("short panels fall back to a 13-week period and never fail", {
   found <- detect_anomalies(panel[panel$uf == "SP", ])
   expect_s3_class(found, "tbl_df")
 })
+
+test_that("a warning of the changepoint package reaches the caller", {
+  skip_if_not_installed("changepoint")
+  x <- c(rep(0, 30), rep(5, 30)) + rep(c(-0.1, 0.1, 0, 0.05), 15)
+  expect_silent(cp <- changepoints(x, 3))
+  expect_true(31 %in% cp$start)
+  expect_warning(changepoints(x, 1), "segment length")        # segments of 1 week are raised to 2
+})

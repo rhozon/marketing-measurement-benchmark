@@ -73,7 +73,7 @@ criteo_counts <- function(con, table = "criteo") {
             count(DISTINCT conversion_id) FILTER (WHERE conversion = 1 AND attribution = 1) AS attributed_conversion_ids,
             count(*) FILTER (WHERE conversion = 1 AND click = 0) AS conversions_without_click,
             (max(timestamp) - min(timestamp)) / 86400.0 AS impression_days,
-            max(conversion_timestamp) / 86400.0 AS conversion_days
+            (max(conversion_timestamp) - min(timestamp)) / 86400.0 AS conversion_days
      FROM %s", table))
   j <- DBI::dbGetQuery(con, sprintf(
     "SELECT sum(users) AS journeys, count(*) FILTER (WHERE users > 1) AS conversion_ids_under_several_users
@@ -182,7 +182,7 @@ criteo_privacy_table <- function(agg, k = 50, eps = c(Inf, 1, 0.1), n_draws = 20
   raw_top <- agg$campaign[order(-agg$conversions, agg$campaign)][seq_len(min(top, nrow(agg)))]
   kept <- k_anon(agg, k)
   sup <- attr(kept, "suppressed")
-  small <- agg$n < k
+  conv_small <- sum(agg$conversions) - sum(kept$conversions)
   one_draw <- function(e, s) {
     rel <- if (nrow(kept)) pmax(round(dp_counts(kept$conversions, e, s)), 0) else numeric(0)
     sp <- if (nrow(kept) >= 3 && stats::sd(rel) > 0 && stats::sd(kept$conversions) > 0) {
@@ -198,8 +198,8 @@ criteo_privacy_table <- function(agg, k = 50, eps = c(Inf, 1, 0.1), n_draws = 20
     s <- lapply(c("spearman", "top_overlap", "mare"), function(v) criteo_draw_summary(m[v, ]))
     tibble::tibble(epsilon = e, k = k, campaigns = nrow(agg), campaigns_suppressed = sup$cells,
                    users_suppressed = sup$people, conversions = sum(agg$conversions),
-                   conversions_suppressed = sum(agg$conversions[small]),
-                   conversions_suppressed_share = sum(agg$conversions[small]) / sum(agg$conversions),
+                   conversions_suppressed = conv_small,
+                   conversions_suppressed_share = conv_small / sum(agg$conversions),
                    spearman = s[[1]][1], spearman_q05 = s[[1]][2], spearman_q95 = s[[1]][3],
                    top_overlap = s[[2]][1], top_overlap_q05 = s[[2]][2], top_overlap_q95 = s[[2]][3],
                    mare = s[[3]][1], mare_q05 = s[[3]][2], mare_q95 = s[[3]][3], n_draws = n_draws)
@@ -371,11 +371,20 @@ criteo_logistic <- function(x, y, w = NULL, slope = TRUE, start = NULL, tol = 1e
       if (!is.finite(det(h)) || abs(det(h)) < 1e-12 * max(1, sum(v))^2) return(fail)
       solve(h, c(sum(r), sum(r * x)))
     } else sum(r) / sum(v)
+    if (!all(is.finite(step))) return(fail)
+    full <- max(abs(step))
+    lower <- FALSE
     for (half in 0:30) {
       new_dev <- dev_of(b + step)
-      if (is.finite(new_dev) && new_dev <= dev + 1e-12 * abs(dev)) break
+      if (is.finite(new_dev) && new_dev <= dev + 1e-12 * abs(dev)) {
+        lower <- TRUE
+        break
+      }
       step <- step / 2
     }
+    # no step lowers the deviance: at the minimum up to rounding when the full step was already
+    # small, else not a solution
+    if (!lower && full > sqrt(tol) * (1 + max(abs(b)))) return(fail)
     b <- b + step
     if (max(abs(step)) < tol * (1 + max(abs(b)))) return(b)
     dev <- new_dev
@@ -402,8 +411,8 @@ criteo_auc_alone <- function(x, y, missing = rep(FALSE, length(x)), bins = 20) {
 #' share of -1 (missing) among converting and other clicks. For the time since the last click, on
 #' converting journeys: `past_consistent`, the share of clicks after the first whose value is set and
 #' at most the gap to the journey's previous click (a time read from the past cannot exceed it), and
-#' `equals_time_to_conversion`, the share of converting clicks whose value is their time to the
-#' conversion. A field leaks when it alone ranks clicks with AUC of at least `max_auc_alone`, or
+#' `equals_time_to_conversion`, the share, among converting clicks where it is set, whose value is
+#' their time to the conversion. A field leaks when it alone ranks clicks with AUC of at least `max_auc_alone`, or
 #' (time since the last click) when more than `max_violations` of the journey clicks break the past
 #' or match the time to the conversion. Returns a tibble, one row per feature, with a note.
 criteo_leak_check <- function(con, table = "criteo", max_auc_alone = 0.9, max_violations = 0.01) {
@@ -432,15 +441,16 @@ criteo_leak_check <- function(con, table = "criteo", max_auc_alone = 0.9, max_vi
              if (!is.na(past_ok) && past_ok < 1 - max_violations)
                sprintf("%s of journey clicks after the first have it missing or above the gap to the previous click", pct(1 - past_ok)),
              if (!is.na(eq_ttc) && eq_ttc > max_violations)
-               sprintf("it equals the time to the conversion on %s of converting clicks", pct(eq_ttc)))
+               sprintf("it equals the time to the conversion on %s of the converting clicks where it is set", pct(eq_ttc)))
   why_c <- if (auc_c >= max_auc_alone) sprintf("alone it ranks clicks with AUC %.3f", auc_c)
   note_t <- if (length(why_t)) paste("dropped from the model:", paste(why_t, collapse = "; ")) else {
     sprintf(paste("kept: read from the past (set and at most the gap to the previous journey click on %s of",
                   "%d journey clicks after the first, equal to it on %s); equals the time to the conversion on",
-                  "%s of converting clicks; missing on %s of converting and %s of other clicks; alone AUC %.3f"),
+                  "%s of the converting clicks where it is set; missing on %s of converting and %s of other clicks; alone AUC %.3f"),
             pct(past_ok), as.integer(past$n), pct(past_eq), pct(eq_ttc), pct(mean(t_miss[y == 1])),
             pct(mean(t_miss[y == 0])), auc_t)
   }
+  # that the cost is set before the click is how the publisher describes the field, not tested here
   note_c <- if (length(why_c)) paste("dropped from the model:", why_c) else {
     sprintf("kept: the price of the display, set at the auction before the click; alone AUC %.3f", auc_c)
   }
@@ -458,11 +468,13 @@ criteo_logit <- function(p) stats::qlogis(pmin(pmax(p, 1e-10), 1 - 1e-10))
 #' slope) and `fit`, which of the two was fitted.
 criteo_recalibrate <- function(p, y) {
   l <- criteo_logit(p)
-  b <- if (stats::sd(l) > 1e-8) criteo_logistic(l, y) else c(NA, NA)
+  varies <- stats::sd(l) > 1e-8
+  b <- if (varies) criteo_logistic(l, y) else c(NA, NA)
   fit <- "intercept and slope on logit p"
   if (anyNA(b)) {
     b <- c(criteo_logistic(l, y, slope = FALSE), 1)
-    fit <- "intercept alone, slope 1: the predictions do not vary on the recalibration part"
+    fit <- paste("intercept alone, slope 1:", if (varies) "the intercept and slope fit did not converge" else
+      "the predictions do not vary on the recalibration part")
   }
   list(map = c(intercept = unname(b[1]), slope = unname(b[2])), fit = fit)
 }

@@ -6,7 +6,7 @@
 # Reads $MIX_DATA/world-v1/a/campaign_emb.parquet (campaign_id, name, platform, e000..e383) and,
 # only for the hand-labelled sample, the scoring and the simulated reviewer,
 # $MIX_DATA/world-v1/a/_oracle/oracle_campaign_labels.csv. Writes, under ../results/classify:
-#   metrics.json, review_queue.csv, mapping_{rules,embed,embed_reviewed}.csv (campaign_id, channel).
+#   metrics.json, review_queue.csv, mapping_{prior_only,rules,embed,embed_reviewed}.csv (campaign_id, channel).
 # 30% of the campaigns, stratified by export (observable, unlike the true channel) and drawn with
 # SEED, are the hand-labelled training sample; the other 70% are the scoring set. Both classifiers are scored on all channels
 # unconstrained and again within platform (the export a campaign came from limits its channels).
@@ -77,12 +77,8 @@ baseline <- list(unconstrained = bt(NULL), within_platform_no_fallback = bt(plat
                  within_platform_with_prior_fallback = bt(platform[score], prior))
 
 # ---- mappings: the most probable channel its export can hold, per campaign
-chan_embed <- ifelse(seq_len(n) %in% train, truth, arms$embed$within$channel)   # hand labels stay
-queued_embed <- !(seq_len(n) %in% train) & arms$embed$within$conf < THRESHOLD
-maps <- list(prior_only = po$channel,
-             rules = arms$rules$within$channel,
-             embed = chan_embed,
-             embed_reviewed = ifelse(queued_embed, truth, chan_embed))
+maps <- c(list(prior_only = po$channel, rules = arms$rules$within$channel),
+          embed_mappings(truth, arms$embed$within$channel, arms$embed$within$conf, train, THRESHOLD))
 wrong <- function(ch, idx) mean(ch[idx] != truth[idx])
 sd_idx <- which(platform %in% c("search", "display"))
 mapping_error <- lapply(maps, function(ch) list(all_campaigns = wrong(ch, seq_len(n)),
@@ -111,7 +107,7 @@ queue <- do.call(rbind, lapply(names(arms), function(a) {
     review_queue(d, THRESHOLD)
   }))
 }))
-queue <- queue[order(queue$arm, queue$mode, queue$conf), ]
+queue <- queue[order(queue$arm, queue$mode, queue$conf, na.last = FALSE), ]
 utils::write.csv(queue, file.path(out_dir, "review_queue.csv"), row.names = FALSE, na = "")
 
 metrics <- list(

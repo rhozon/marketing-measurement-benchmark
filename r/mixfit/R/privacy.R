@@ -1,6 +1,7 @@
 # Clean-room releases (spec 6.5). Person-level journeys stay inside the clean
-# room; what leaves is an aggregate with at least k people per cell and Laplace
-# noise on its counts (Dwork and Roth 2014). Each attribution method reads the
+# room; what leaves is an aggregate with at least k units per cell and Laplace
+# noise on its counts (Dwork and Roth 2014). The unit is what the cell's `n`
+# counts: journeys for path and channel-set cells, person-weeks for ghost cells. Each attribution method reads the
 # aggregate it needs: path cells (Markov), channel-set cells (Shapley), channel
 # credit (the rules and the conversion model), served and held-out cells (ghost
 # holdout). Noise is added with sensitivity 1 per released count: one person
@@ -49,13 +50,14 @@ k_anon <- function(agg, k = 50) {
   out
 }
 
-#' Release cells of journeys: at least k journeys per cell, noisy counts.
+#' Release cells of journeys: at least k units per cell, noisy counts.
 #'
 #' `cells` has one row per cell (a path or a channel set) and the count columns
 #' `counts` (default conversions and nulls of path cells). People per cell are
 #' the column `n` when the cells have one (ghost cells: person-weeks), else the
-#' sum of the counts. Kept counts get Laplace noise (epsilon, sensitivity 1),
-#' are rounded and floored at 0. Attribute `suppressed` as in [k_anon()].
+#' sum of the counts (path and set cells: journeys). Kept counts get Laplace noise (epsilon, sensitivity 1),
+#' are rounded and floored at 0 (a released count is not negative; the floor
+#' lifts the mean of cells whose count is small next to 1 / epsilon). Attribute `suppressed` as in [k_anon()].
 release_cells <- function(cells, k = 50, epsilon = Inf, seed = 1,
                           counts = c("total_conversions", "total_null")) {
   own_n <- "n" %in% names(cells)
@@ -78,7 +80,7 @@ release_cells <- function(cells, k = 50, epsilon = Inf, seed = 1,
 #' get Laplace noise (epsilon, sensitivity 1), not floored: credit may be signed
 #' (a conversion model's removal credit) and flooring would bias small channels
 #' upward. `lo`/`hi` become NA: the sampling interval of the raw estimate does
-#' not describe the release.
+#' not describe the release. A kept channel's own note stays before the release's.
 release_credit <- function(est, people, k = 50, epsilon = Inf, seed = 1) {
   n <- unname(people[est$channel])
   n[is.na(n)] <- 0
@@ -88,6 +90,7 @@ release_credit <- function(est, people, k = 50, epsilon = Inf, seed = 1) {
   est$lo <- NA_real_
   est$hi <- NA_real_
   tag <- sprintf("clean-room release, k %g, epsilon %s", k, format(epsilon))
-  est$note <- ifelse(small, sprintf("suppressed: %d people, fewer than %g; %s", as.integer(n), k, tag), tag)
+  est$note <- ifelse(small, sprintf("suppressed: %d people, fewer than %g; %s", as.integer(n), k, tag),
+                     ifelse(is.na(est$note) | est$note == "", tag, paste0(est$note, "; ", tag)))
   est
 }

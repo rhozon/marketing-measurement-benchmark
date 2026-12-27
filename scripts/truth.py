@@ -23,7 +23,10 @@ For world-v1 it writes:
   $MIX_DATA, so no local path is committed) and panel digest, E6's starts
   and the runtimes.
 Each estimand's file is written as soon as it is done; --resume keeps the
-files already written (E7 reads the oracle plan from E6.json).
+files already written (E7 reads the oracle plan from E6.json), and refuses to
+when the generator, the configs or --reps are not the ones the manifest
+records, since the files would then mix two versions. --skip-world keeps the
+manifest's record of the canonical world as well as the world itself.
 """
 from __future__ import annotations
 
@@ -197,6 +200,22 @@ def seconds_per_world(cfg: dict, seed: int, iv: Interventions, n: int = 3) -> fl
     return (time.perf_counter() - t0) / n
 
 
+def start_manifest(out: Path, resume: bool, n_rep: int, keep_world: bool) -> dict:
+    """What a run keeps of the manifest already in `out`: all of it on resume, only the record of
+    the canonical world when that world is not rewritten (`keep_world`). Raises ValueError when
+    resume would keep estimand files made by other code, configs or reps."""
+    path = out / "manifest.json"
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if resume:
+        kept = sorted(p.name for p in out.glob("E[1-7].json"))
+        same = old.get("sha256") == code_hashes() and old.get("n_rep") == n_rep
+        if kept and not same:
+            raise ValueError(f"--resume would keep {', '.join(kept)} of {out}, made by other code, configs or "
+                             "--reps than this run's (manifest.json, sha256 and n_rep): run without --resume")
+        return old
+    return {"canonical_world": old["canonical_world"]} if keep_world and "canonical_world" in old else {}
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description="Truth by intervention E1 to E7 of a frozen world")
     ap.add_argument("--world", required=True, choices=sorted(WORLDS))
@@ -214,7 +233,9 @@ def main(argv: list[str] | None = None) -> None:
     tests = load_experiments(spec["experiments"])
     base = Interventions(geo_tests=tests)
     man_path = out / "manifest.json"
-    man = json.loads(man_path.read_text(encoding="utf-8")) if a.resume and man_path.exists() else {}
+    world_dir = MIX_DATA / a.world / spec["scenario"] / "rep_0"
+    keep_world = a.skip_world and (world_dir / "world.json").exists()
+    man = start_manifest(out, a.resume, n, keep_world)
     man.update({
         "world": a.world, "scenario": spec["scenario"], "seed": seed, "n_rep": n, "seeds": [seed, seed + n - 1],
         "base_interventions": [asdict(t) for t in tests],
@@ -248,8 +269,7 @@ def main(argv: list[str] | None = None) -> None:
     })
     runtime = man.setdefault("runtime_s", {})
 
-    world_dir = MIX_DATA / a.world / spec["scenario"] / "rep_0"
-    if not (a.skip_world and (world_dir / "world.json").exists()):
+    if not keep_world:
         print(f"writing the canonical world to {world_dir} ...", flush=True)
         man["canonical_world"] = write_world(world_dir, a.world, cfg, seed,
                                             Interventions(geo_tests=tests, journeys=True))

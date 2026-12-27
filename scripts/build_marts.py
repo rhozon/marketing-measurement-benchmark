@@ -9,7 +9,8 @@ The careful arm writes the schemas staging, intermediate and marts of the DuckDB
 file. `--careless` sets the dbt var `careless`: dedup, the unit fix and the
 timezone fix are skipped, and the same models are written under `careless_*`
 schemas of the same file, so both arms sit side by side. The careless
-arm has no `journeys` mart, which does not depend on those fixes.
+arm has no `journeys` mart, which does not depend on those fixes, and skips the
+dbt tests tagged `careful_only`, which it would fail by design.
 
 `--mapping` is the campaign-to-channel file (columns `campaign_id`, `channel`) that gives the
 channel of the search and display campaigns, which the exports do not say. It comes from the
@@ -81,7 +82,6 @@ def build(raw: Path, duckdb: Path, careless: bool = False, world_dir: Path | Non
 
     raw, duckdb = Path(raw), Path(duckdb)
     duckdb.parent.mkdir(parents=True, exist_ok=True)
-    os.environ["MIX_DUCKDB"] = str(duckdb)
     target = Path(target_path) if target_path else duckdb.with_suffix(".dbt")
     scenario = "a"
     if world_dir and (Path(world_dir) / "world.json").exists():
@@ -101,11 +101,18 @@ def build(raw: Path, duckdb: Path, careless: bool = False, world_dir: Path | Non
         args += ["--exclude", "tag:careful_only"]
     if not incremental:
         args += ["--full-refresh"]
+    caller = os.environ.get("MIX_DUCKDB")
+    os.environ["MIX_DUCKDB"] = str(duckdb)          # dbt/profiles.yml reads it
     try:
         res = dbtRunner().invoke(args)
     finally:
+        if caller is None:
+            del os.environ["MIX_DUCKDB"]
+        else:
+            os.environ["MIX_DUCKDB"] = caller
         cleanup_connections()
         reset_adapters()
+        # dbt-duckdb (pinned in pyproject.toml) has no public call that closes its connection
         env, DuckDBConnectionManager._ENV = DuckDBConnectionManager._ENV, None
         if env is not None:         # DuckDB lets one process hold one configuration of a file
             env.close()

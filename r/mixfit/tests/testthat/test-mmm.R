@@ -411,3 +411,28 @@ test_that("test_prior_fit_ignores_the_data_and_prior_check_reports_coverage", {
     expect_lt(abs(stats::sd(l) - 1), 0.15)
   }
 })
+
+test_that("test_m6_data_hold_a_mediated_and_a_search_channels_cell_priors_together", {
+  # M6's setup in one data set: experiment priors on social (in the brand queries equation) and on
+  # search_brand (not in it), each on its own UFs and weeks, scaled by each UF's spend
+  panel <- sim_mediated()$panel
+  wk <- sort(unique(panel$week))
+  prior <- tibble::tibble(channel = c("search_brand", "social"), mean = c(1, 2), sd = c(0.5, 0.7),
+                          ufs = list(c("AA", "CC"), "BB"), start = wk[c(79, 100)], end = wk[c(84, 105)])
+  dat <- mmm_data(panel, mmm_spec(hier = TRUE, controls = "brand_queries", roi_prior = prior), fit_end = max(wk))
+  ch <- dat$meta$channels
+  so <- match("social", ch)
+  sb <- match("search_brand", ch)
+  expect_equal(dat$stan$has_prior[c(so, sb, match("tv", ch))], c(1L, 1L, 0L))
+  expect_equal(dat$stan$prior_mean[c(so, sb)], c(2, 1))            # each channel its own row's prior
+  expect_equal(dat$stan$prior_sd[c(so, sb)], c(0.7, 0.5))
+  expect_true(so %in% dat$meta$med$channels && !sb %in% dat$meta$med$channels)
+  spend_in <- function(channel, ufs, w) sum(panel[[paste0("spend_", channel)]][panel$uf %in% ufs & panel$week %in% wk[w]])
+  expect_equal(dat$stan$cell_spend[so] * dat$meta$y_scale, spend_in("social", "BB", 100:105))
+  expect_equal(dat$stan$cell_spend[sb] * dat$meta$y_scale, spend_in("search_brand", c("AA", "CC"), 79:84))
+  g_sb <- cell_gain(dat, sb, 0.5, 1, 1)
+  expect_equal(which(g_sb$gain > 0), match(c("AA", "CC"), dat$meta$ufs))
+  g_so <- cell_gain(dat, so, 0.5, 1, 1, mediated = TRUE)
+  expect_equal(unique(g_so$u), match("BB", dat$meta$ufs))
+  expect_equal(sort(unique(g_so$t)), 100:105)
+})

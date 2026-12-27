@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -7,6 +8,7 @@ import pytest
 
 from mixclass import embed_names
 from mixclass.campaigns import PLATFORMS, campaign_table
+from mixclass.embed import REVISION
 
 RAW = Path(os.environ.get("MIX_DATA", Path.home() / "data" / "marketing-measurement")) / "world-v1" / "a" / "raw"
 needs_raw = pytest.mark.skipif(not RAW.exists(), reason="world-v1 raw exports not written")
@@ -19,6 +21,18 @@ def test_embed_shape_and_norm():
     assert np.allclose(np.linalg.norm(e, axis=1), 1.0, atol=1e-4)
     assert np.allclose(e[1], e[3], atol=1e-5)          # same name, same vector
     assert not np.allclose(e[0], e[1], atol=1e-3)      # different names differ
+
+
+def test_model_revision_is_pinned_to_a_commit():
+    assert re.fullmatch(r"[0-9a-f]{40}", REVISION)
+
+
+def test_platform_channels_are_the_same_in_r():
+    """The table of what each export can hold is written twice, here and in r/mixfit/R/classify.R."""
+    src = (Path(__file__).resolve().parents[1] / "r" / "mixfit" / "R" / "classify.R").read_text(encoding="utf-8")
+    body = re.search(r"^PLATFORM_CHANNELS <- list\((.*?)^\)", src, re.S | re.M).group(1)
+    in_r = {k: re.findall(r'"(\w+)"', v) for k, v in re.findall(r'^\s*(\w+) = (c\([^)]*\)|"\w+")', body, re.M)}
+    assert in_r == PLATFORMS
 
 
 def test_embed_empty_list():

@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 MODEL = "intfloat/multilingual-e5-small"
+REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"     # the snapshot behind the committed mappings
 PREFIX = "query: "
 DIM = 384
 _model = None
@@ -13,7 +14,7 @@ def _load():
     global _model
     if _model is None:
         from sentence_transformers import SentenceTransformer
-        _model = SentenceTransformer(MODEL, device="cpu")
+        _model = SentenceTransformer(MODEL, revision=REVISION, device="cpu")
     return _model
 
 

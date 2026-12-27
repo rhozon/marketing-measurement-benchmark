@@ -36,6 +36,7 @@
 # placebo fits is saved under $MIX_DATA/design/placebos and reused by a rerun
 # with the same settings, so a crash loses no finished set.
 
+if (!dir.exists("mixfit")) stop("run this script from the r folder: cd r && Rscript design_tests.R")
 suppressPackageStartupMessages(pkgload::load_all("mixfit", quiet = TRUE))
 t_start <- Sys.time()
 args <- commandArgs(trailingOnly = TRUE)
@@ -99,6 +100,8 @@ TESTS <- list(
             exclude = character(), spill = TRUE)
 )
 
+world <- jsonlite::read_json(file.path(design_dir, "world.json"))
+stopifnot(world$seed == DESIGN_SEED, world$weeks_before == format(PRE_END))
 panel <- read_panel(design_dir)
 say("design world:", length(unique(panel$uf)), "UFs,", format(min(panel$week)), "to", format(max(panel$week)))
 channels <- panel_channels(panel)
@@ -132,7 +135,9 @@ cached <- function(name, key, expr) {
   saveRDS(list(key = key, value = value), file)
   value
 }
-panel_key <- sum(panel$sales)
+# the panel and the code that makes a placebo: a change in either makes the saved sets stale
+panel_key <- rlang::hash(list(panel, lapply(
+  list(geo_placebos, placebo_gap, draw_once, allocate_strata, geo_series, asc_fit, stream_seed, with_seed), deparse)))
 placebos_of <- function(name, rule, n, weeks, start, method, n_sim, stream) {
   key <- list(panel = panel_key, rule = rule, n = n, weeks = weeks, start = start, method = method,
               n_sim = n_sim, seed = DESIGN_SEED, stream = stream)
@@ -148,8 +153,8 @@ say("strata:", paste(groups$uf, groups$group, sep = "=", collapse = " "), "; cap
 # Why the cap: concentration. Draws of 6 UFs with and without it; the effective
 # number of treated UFs is (sum of shares)^2 / sum of squared shares.
 concentration <- function(rule, reps = 2000, n = 6L) {
-  m <- mixfit:::with_seed(mixfit:::stream_seed(DESIGN_SEED, "pool_check"), vapply(seq_len(reps), function(i) {
-    treat <- mixfit:::draw_once(rule, n)$treat
+  m <- with_seed(stream_seed(DESIGN_SEED, "pool_check"), vapply(seq_len(reps), function(i) {
+    treat <- draw_once(rule, n)$treat
     s <- rule$share[treat]
     c(n_eff = sum(s)^2 / sum(s^2), top_share = max(s) / sum(s), has_sp = as.numeric("SP" %in% treat))
   }, numeric(3)))
@@ -170,8 +175,8 @@ say("n_eff of 6 drawn UFs: with cap", round(conc$with_cap$median_n_eff, 2), "; w
 uf_match_one <- function(job, panel) {
   test <- list(test_id = "uf_match", channel = NA_character_, ufs = job$uf, start = job$start,
                end = job$start + 7 * (job$weeks - 1), scale = 0)
-  g <- mixfit:::geo_series(panel, test)
-  att <- stats::predict(suppressMessages(mixfit:::asc_fit(g)), att = TRUE)
+  g <- geo_series(panel, test)
+  att <- stats::predict(suppressMessages(asc_fit(g)), att = TRUE)
   data.frame(uf = job$uf, window = format(job$start), pre_rmspe = sqrt(mean(att[g$pre]^2)),
              post_gap = mean(att[g$post]))
 }
@@ -233,7 +238,12 @@ for (id in names(TESTS)) {
   for (n in if (is.na(t$n_treat)) N_TREAT_SCAN else t$n_treat) {
     pl <- tryCatch(placebos_of(sprintf("%s_n%02d", id, n), rule, n, t$weeks, placebo_start, METHOD, N_SIM,
                                paste0(stream, "_null")),
-                   error = function(e) { say(id, "n_treat", n, "has no valid draw:", conditionMessage(e)); NULL })
+                   error = function(e) {
+                     # only a design the rule cannot draw is skipped; any other error stops the run
+                     if (!grepl("^no draw of |UFs in the pool$", conditionMessage(e))) stop(e)
+                     say(id, "n_treat", n, "has no valid draw:", conditionMessage(e))
+                     NULL
+                   })
     if (is.null(pl)) {
       scan[[length(scan) + 1]] <- data.frame(n_treat = n, feasible = FALSE, null_sd = NA_real_, null_mean = NA_real_,
                                              null_sd_rel = NA_real_, mde = NA_real_, power = NA_real_,
@@ -327,8 +337,7 @@ ALLOCATION <- paste(
   "by proportional share alone; within a stratum uniform without replacement")
 experiments <- list(
   design_seed = as.integer(DESIGN_SEED),
-  design_world = list(scenario = "a", seed = as.integer(DESIGN_SEED), interventions = "none",
-                      weeks_before = format(PRE_END)),
+  design_world = world[c("scenario", "seed", "interventions", "weeks_before")],
   rule = list(
     strata = as.list(stats::setNames(as.integer(rule0$strata), rule0$units)),
     k = K,
@@ -346,9 +355,9 @@ experiments <- list(
       rule = paste("ruling R35: the UFs listed are in neither arm (nor in the pool) of any test whose window",
                    "overlaps or follows their shock, that is whose last day is on or after `from`; it extends",
                    "the brief's RS exclusion for T2 to T3 and to every later test, Task 12's re-draws included"),
-      shocks = lapply(seq_len(nrow(mixfit:::SHOCKS)), function(i) list(
-        uf = as.character(mixfit:::SHOCKS$uf[i]), from = format(mixfit:::SHOCKS$from[i]),
-        to = format(mixfit:::SHOCKS$to[i]), why = as.character(mixfit:::SHOCKS$why[i]), ruling = "R35"))),
+      shocks = lapply(seq_len(nrow(SHOCKS)), function(i) list(
+        uf = as.character(SHOCKS$uf[i]), from = format(SHOCKS$from[i]),
+        to = format(SHOCKS$to[i]), why = as.character(SHOCKS$why[i]), ruling = "R35"))),
     stream = paste("each test draws from stream <stream> of the seed: design_seed for world-v1;",
                    "the Monte Carlo (Task 12) re-draws per rep from the rep seed")
   ),

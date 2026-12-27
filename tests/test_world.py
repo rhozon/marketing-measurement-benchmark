@@ -16,10 +16,11 @@ from scipy.optimize import least_squares
 from scipy.signal import lfilter
 
 from mixsim.anchors import ROOT, load_ufs
+from mixsim.campaigns import HINTS, make_campaigns
 from mixsim.interventions import GeoTest, Interventions
 from mixsim.journeys import sample_sizes
 from mixsim.truth import expected_sales, promo_depth
-from mixsim.world import channel_untracked, expected_orders, load_config, simulate, untracked_share
+from mixsim.world import channel_untracked, expected_orders, load_config, simulate, stream, untracked_share
 
 CONFIG = ROOT / "configs" / "world.yaml"
 CFG = load_config(CONFIG, "a")
@@ -184,6 +185,44 @@ def test_journeys_aggregate_to_panel(jworld):
     assert abs(scaled.sum() - cells.sales.sum()) <= 3 * np.sqrt((se**2).sum())
 
 
+@pytest.mark.parametrize("scenario", ["a", "e"])
+def test_journeys_match_the_panel_by_channel(scenario):
+    """Five UFs, 60,000 people, the 12 full weeks of the journey window: impressions and clicks of
+    each channel, visits, affiliate purchases and all purchases, scaled by population over sample,
+    match the panel within 4 standard errors (people's own spread in the sample plus the panel's
+    Poisson noise). Scenario e has the reach threshold and the tv x brand search synergy."""
+    cfg = load_config(CONFIG, scenario)
+    cfg["ufs"] = ["SP", "RJ", "BA", "AC", "RS"]
+    people = 60_000
+    w = simulate(cfg, SEED, Interventions(journeys=True, journey_people=people))
+    weeks = pd.date_range("2024-10-07", "2024-12-23", freq="7D")
+    p = w.panel[w.panel.week.isin(weeks)]
+    t = w.journeys
+    t = t.filter(pc.and_(pc.greater_equal(t["ts"], weeks[0]), pc.less(t["ts"], weeks[-1] + pd.Timedelta(days=7))))
+    d = t.group_by(["person_id", "uf", "event", "channel"]).aggregate([("value", "sum"), ("value", "count")]).to_pandas()
+    d[["uf", "event", "channel"]] = d[["uf", "event", "channel"]].astype(str)
+    pop = load_ufs().set_index("uf")["pop"].loc[cfg["ufs"]]
+    n = sample_sizes(pop, people)
+
+    def z(event: str, channel: str | None, value: str, truth: float) -> float:
+        rows = (d.event == event) & (True if channel is None else d.channel == channel)
+        x = d[rows].groupby(["uf", "person_id"])[value].sum()
+        s, q = (v.groupby("uf").sum().reindex(n.index, fill_value=0.0) for v in (x, x**2))
+        return float((s @ (pop / n) - truth) / np.sqrt((q - s**2 / n) @ (pop / n) ** 2 + truth))
+
+    got = {}
+    for c in CHANNELS:
+        if f"impr_{c}" in p:
+            got["impressions", c] = z("impression", c, "value_sum", p[f"impr_{c}"].sum())
+        if f"clicks_{c}" in p:
+            got["clicks", c] = z("click", c, "value_count", p[f"clicks_{c}"].sum())
+    got["visits", "all"] = z("visit", None, "value_count", p.visits.sum())
+    got["purchases", "affiliate"] = z("purchase", "affiliate", "value_count", p.platform_conv_affiliate.sum())
+    got["purchases", "all"] = z("purchase", None, "value_count", p.orders.sum())
+    assert len(got) == 14
+    assert max(abs(v) for v in got.values()) <= 4, got
+
+
 def _hill_max_rel_error(x: np.ndarray, y: np.ndarray) -> float:
     """Best least-squares Hill curve beta x^s / (x^s + h^s) through (x, y) from
     several starts; returns its largest relative error |fit - y| / y."""
@@ -268,11 +307,12 @@ def _off_form_misfits(panel: pd.DataFrame, cfg: dict) -> dict[str, float]:
     in every week), fitted on its own bought units."""
     ufs = list(panel.uf.unique())
     rows = [ufs.index(u) for u in OFF_FORM_UFS]
-    on = expected_orders(cfg, SEED).orders.to_numpy().reshape(27, 209)
+    shape = (len(ufs), -1)
+    on = expected_orders(cfg, SEED).orders.to_numpy().reshape(shape)
     out = {}
     for c, units in UNITS.items():
-        off = expected_orders(cfg, SEED, Interventions(channel_off={c: ALL_WEEKS})).orders.to_numpy().reshape(27, 209)
-        x = panel[units].to_numpy(float).reshape(27, 209)
+        off = expected_orders(cfg, SEED, Interventions(channel_off={c: ALL_WEEKS})).orders.to_numpy().reshape(shape)
+        x = panel[units].to_numpy(float).reshape(shape)
         out[c] = float(np.mean([_adstock_hill_misfit(x[r], (on - off)[r]) for r in rows]))
     return out
 
@@ -410,6 +450,28 @@ def test_campaign_names_do_not_encode_channel(world):
     assert "channel_true" not in world.observed().campaigns.columns
 
 
+def test_no_hint_token_rule_recovers_the_channel():
+    """The same names, read by their hint tokens: neither the best single token (its campaigns to
+    their most common channel, the rest to the most common channel of all) nor all the tokens
+    together, each given its best channel with the labels in hand, comes near the true channels."""
+    camp = make_campaigns(CHANNELS, range(2022, 2026), stream(SEED, "campaigns"))
+    low = camp.name.str.lower()
+    has = {h: low.str.contains(rf"(?<![a-z0-9]){h}(?![a-z0-9])") for h in HINTS}
+    has = {h: m for h, m in has.items() if m.any()}
+    assert len(has) > 10
+
+    def top(rows) -> tuple[str, int]:
+        n = camp.channel_true[rows].value_counts()
+        return n.index[0], int(n.iloc[0])
+
+    single = {h: (top(m)[1] + top(~m)[1]) / len(camp) for h, m in has.items()}
+    assert max(single.values()) < 0.3, single
+    guess = pd.Series(top(slice(None))[0], index=camp.index)
+    for h, m in has.items():
+        guess[m] = top(m)[0]
+    assert (guess == camp.channel_true).mean() < 0.4
+
+
 def test_observed_allowlist_and_oracle_journeys(jworld, tmp_path):
     """Hidden state never reaches an estimator: observed() keeps an allowlist of
     panel columns and only the tracked journey rows; write() adds the oracle
@@ -440,15 +502,14 @@ def test_observed_allowlist_and_oracle_journeys(jworld, tmp_path):
 
 
 @pytest.mark.slow
-def test_full_world_runtime(capsys):
+def test_full_world_runtime():
     """Seconds for one full world (panel only) and with Monte Carlo sized
-    journeys (200,000 people); printed for the runtime notes."""
+    journeys (200,000 people); printed for the runtime notes (pytest -s shows it)."""
     t0 = time.perf_counter()
     simulate(CFG, SEED)
     panel_s = time.perf_counter() - t0
     t0 = time.perf_counter()
     simulate(CFG, SEED, Interventions(journeys=True, journey_people=200_000))
     journeys_s = time.perf_counter() - t0
-    with capsys.disabled():
-        print(f"\nfull world: panel {panel_s:.2f} s; with 200,000-person journeys {journeys_s:.2f} s")
+    print(f"\nfull world: panel {panel_s:.2f} s; with 200,000-person journeys {journeys_s:.2f} s")
     assert panel_s < 30 and journeys_s < 300

@@ -52,10 +52,15 @@ def test_crn_identical_without_intervention(world):
 
 
 def test_spend_follows_demand(world):
+    """Over time within each UF (UF means removed, so size does not count): brand search, billed by
+    the click on brand queries, and social, planned from last year's sales."""
     d = world.panel.merge(world.hidden, on=["uf", "week"], validate="1:1")
     fit = d[d.week < pd.Timestamp("2025-01-01")]
     assert fit.week.nunique() == 157
-    assert fit.spend_search_brand.corr(fit.base_demand) > 0.6
+    within = fit.set_index("uf")[["spend_search_brand", "spend_social", "base_demand"]]
+    within = within - within.groupby("uf").transform("mean")
+    assert within.spend_search_brand.corr(within.base_demand) > 0.6
+    assert within.spend_social.corr(within.base_demand) > 0.5
 
 
 def test_brand_queries_rise_with_tv(world):
@@ -116,7 +121,7 @@ def _adstock_hill_misfit(x: np.ndarray, y: np.ndarray, burn: int = 13) -> float:
 def _contribution(cfg: dict, channel: str, on: pd.DataFrame) -> pd.DataFrame:
     """Noiseless expected weekly orders the channel adds, by UF (uf x week)."""
     off = expected_orders(cfg, SEED, Interventions(channel_off={channel: ALL_WEEKS}))
-    return (on.orders - off.orders).to_numpy().reshape(27, 209)
+    return (on.orders - off.orders).to_numpy().reshape(on.uf.nunique(), -1)
 
 
 def test_aggregate_form_is_not_adstock_hill(world):
@@ -133,7 +138,7 @@ def test_aggregate_form_is_not_adstock_hill(world):
     control["brand_memory"]["driven_by"] = {}
     on_control = expected_orders(control, SEED)
     for channel, units in [("tv", "grp_tv"), ("social", "impr_social")]:
-        x = world.panel[units].to_numpy(float).reshape(27, 209)
+        x = world.panel[units].to_numpy(float).reshape(world.panel.uf.nunique(), -1)
         y_true = _contribution(CFG, channel, on)
         y_ctrl = _contribution(control, channel, on_control)
         true_misfit = np.mean([_adstock_hill_misfit(x[r], y_true[r]) for r in rows])

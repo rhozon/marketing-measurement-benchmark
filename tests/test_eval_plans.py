@@ -58,3 +58,34 @@ def test_plan_bounds_are_the_constraint_set():
         for side in ("lower", "upper"):
             e6 = {r["channel"]: r["value"] for r in recs if r["quantity"] == side}
             assert e6 == pytest.approx({c: b[side] for c, b in bounds.items()})
+
+
+def test_plans_and_truth_files_keep_their_format(tmp_path, monkeypatch):
+    """plans.json in, truth.json out, as the R optimizers write and read them. A stub stands for the
+    generator: each R$ of plan brings the seed's last digit in sales."""
+    class Stub:
+        def __init__(self, cfg, seed, iv):
+            self.k = seed % 10
+
+        def incremental(self, spend):
+            return self.k * sum(spend.values())
+
+        def spend_total(self, spend):
+            return sum(spend.values())
+
+    monkeypatch.setattr(ep, "PlanEvaluator", Stub)
+    doc = {"world": "a", "year": 2025, "plans": [_plan("current", 1.0), _plan("less brand", 0.8)]}
+    plans, out = tmp_path / "plans.json", tmp_path / "truth.json"
+    plans.write_text(json.dumps(doc), encoding="utf-8")
+    ep.main(["--world", "a", "--plans", str(plans), "--out", str(out), "--seed", "11", "--reps", "3"])
+    got = json.loads(out.read_text(encoding="utf-8"))
+    assert [list(r) for r in got] == [["plan", "incr_sales", "mcse", "spend_total"]] * 2
+    assert [r["plan"] for r in got] == ["current", "less brand"]
+    total = sum(doc["plans"][0]["spend"].values())
+    assert got[0]["spend_total"] == pytest.approx(total)
+    assert got[0]["incr_sales"] == pytest.approx(2 * total) and got[0]["mcse"] == pytest.approx(total / math.sqrt(3))
+    ep.main(["--world", "a", "--plans", str(plans), "--out", str(out)])
+    assert [r["mcse"] for r in json.loads(out.read_text(encoding="utf-8"))] == [0.0, 0.0]      # one world: exact
+    plans.write_text(json.dumps({**doc, "year": 2024}), encoding="utf-8")
+    with pytest.raises(ValueError, match="2025 only"):
+        ep.main(["--world", "a", "--plans", str(plans), "--out", str(out)])

@@ -147,7 +147,12 @@ test_that("counts are read from the file, not from its README", {
   expect_equal(cn$attributed_conversion_ids, length(unique(conv$conversion_id[conv$attribution == 1])))
   expect_equal(cn$conversions_without_click, 0)
   expect_equal(cn$impression_days, (max(d$timestamp) - min(d$timestamp)) / 86400)
-  expect_equal(cn$conversion_days, max(d$conversion_timestamp) / 86400)
+  expect_equal(cn$conversion_days, (max(d$conversion_timestamp) - min(d$timestamp)) / 86400)
+  # days are counted from the first impression, wherever the clock starts
+  late <- d
+  late$timestamp <- late$timestamp + 5 * 86400
+  late$conversion_timestamp <- ifelse(late$conversion == 1, late$conversion_timestamp + 5 * 86400, -1)
+  expect_equal(criteo_counts(fixture_con(late))$conversion_days, cn$conversion_days)
 })
 
 test_that("field checks: cpo on every row, the time since the last click read from the previous click", {
@@ -286,6 +291,14 @@ test_that("k counts people: a campaign below k users is suppressed whatever its 
   expect_equal(criteo_privacy_table(big, eps = Inf, n_draws = 1)$top_overlap, 19 / 20)
 })
 
+test_that("a campaign with exactly k converting users is kept, one with k - 1 is not", {
+  agg <- tibble::tibble(campaign = 1:4, n = c(49, 50, 51, 200), conversions = c(70, 55, 60, 220))
+  pr <- criteo_privacy_table(agg, k = 50, eps = Inf, n_draws = 1)
+  expect_equal(pr$campaigns_suppressed, 1)
+  expect_equal(pr$users_suppressed, 49)
+  expect_equal(pr$conversions_suppressed, 70)
+})
+
 test_that("privacy on the fixture: every campaign below k is suppressed without an error", {
   con <- fixture_con(criteo_fixture())
   pr <- criteo_privacy(con, k = 50, n_draws = 5)
@@ -294,7 +307,8 @@ test_that("privacy on the fixture: every campaign below k is suppressed without 
   expect_equal(pr$top_overlap, rep(0, 3))
   pr2 <- criteo_privacy(con, k = 2, n_draws = 5)
   expect_true(all(pr2$campaigns_suppressed < pr2$campaigns))
-  expect_true(all(c("max", "mean") %in% names(attr(pr2, "conversions_per_user"))))
+  # one conversion per converting user in the fixture, each in one campaign
+  expect_equal(attr(pr2, "conversions_per_user"), list(max = 1, mean = 1, journeys_in_several_campaigns = 0))
 })
 
 test_that("campaigns split 60/20/20, seeded, none in two parts", {
@@ -399,6 +413,8 @@ test_that("the two-parameter logistic fit gives glm.fit's coefficients, weights 
   expect_equal(criteo_calibration(stats::plogis(x), y, w, start = cal$coef)[1:2], cal[1:2], tolerance = 1e-8)
   expect_true(all(is.na(criteo_logistic(x, rep(0, n)))))  # one class: no finite answer
   expect_true(all(is.na(criteo_logistic(rep(1, n), y))))  # no spread: the slope is not identified
+  # an offset so large that the first Newton step is infinite: no halving lowers the deviance, so NA
+  expect_true(is.na(criteo_logistic(rep(800, 10), rep(0:1, 5), slope = FALSE)))
 })
 
 test_that("calibration slope and intercept read 1 and 0 on calibrated predictions", {
@@ -424,7 +440,10 @@ test_that("recalibration fits intercept and slope, or the intercept alone when p
   expect_match(r$fit, "intercept and slope")
   flat <- criteo_recalibrate(rep(0.1, 5e4), y)
   expect_equal(unname(flat$map), c(stats::qlogis(mean(y)) - stats::qlogis(0.1), 1), tolerance = 1e-6)
-  expect_match(flat$fit, "intercept alone")
+  expect_match(flat$fit, "intercept alone.*do not vary")
+  # predictions that separate the outcomes vary, but the two-parameter fit has no finite answer
+  sep <- criteo_recalibrate(rep(c(0.2, 0.8), each = 50), rep(0:1, each = 50))
+  expect_match(sep$fit, "intercept alone.*did not converge")
   expect_equal(criteo_apply_recalibration(0.1, flat$map), mean(y), tolerance = 1e-6)
   expect_equal(criteo_apply_recalibration(0.3, c(intercept = 0.2, slope = 2)), stats::plogis(0.2 + 2 * stats::qlogis(0.3)))
 })
@@ -439,6 +458,8 @@ test_that("the leak check keeps honest features and drops one rebuilt from the o
   bad <- criteo_leak_check(fixture_con(criteo_fixture(leak = "time_since_last_click")))
   expect_equal(bad$leaks, c(TRUE, FALSE))
   expect_match(bad$note[1], "conversion")
+  # the share is over the converting clicks that carry a value, and the note says so
+  expect_match(ok$note[1], "converting clicks where it is set")
   bad_cost <- criteo_leak_check(fixture_con(criteo_fixture(leak = "cost")))
   expect_equal(bad_cost$leaks, c(FALSE, TRUE))
 })

@@ -507,7 +507,6 @@ geo_with_iroas <- function(est, spend_changed) {
 
 DESIGN_SEED <- 20261216
 PRE_END <- as.Date("2024-01-01")
-MIN_SPEND <- 1000   # R$; less spend changed in a cell gives no iROAS (Global Constraints)
 
 # UFs out of both arms of any test whose window overlaps or follows a local
 # shock: the RS floods of May to August 2024 bring flood-period
@@ -545,14 +544,6 @@ check_pre_period <- function(panel) {
 stream_seed <- function(seed, stream) {
   code <- utf8ToInt(stream)
   as.integer((seed + 7919 * sum(code * seq_along(code))) %% .Machine$integer.max)
-}
-
-# Evaluate `expr` under `seed`, leaving the session's random stream as it was.
-with_seed <- function(seed, expr) {
-  old <- if (exists(".Random.seed", globalenv(), inherits = FALSE)) get(".Random.seed", globalenv()) else NULL
-  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old, globalenv()))
-  set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
-  expr
 }
 
 #' UF groups for the stratified draw: k-means (100 starts, seeded) on four

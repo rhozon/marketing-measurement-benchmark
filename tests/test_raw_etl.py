@@ -16,11 +16,13 @@ and its cleaned clicks are within max(30%, 5 clicks) of the clean value.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
 
 import duckdb
+import jinja2
 import numpy as np
 import pandas as pd
 import pyarrow as pa
@@ -30,7 +32,7 @@ import sqlglot
 import yaml
 from sqlglot.errors import ErrorLevel
 
-from mixraw.raw import RATE, SOURCES, load_world, normalize_name, write_raw
+from mixraw.raw import RATE, SOURCES, _add_bot_clicks, _hold_back_conversions, normalize_name, write_raw
 from mixsim.anchors import ROOT
 from mixsim.world import load_config, simulate
 
@@ -254,6 +256,22 @@ def test_write_raw_is_deterministic_and_keeps_hidden_state_out(built, tmp_path):
         assert h not in cols
 
 
+def test_defect_helpers_touch_only_their_own_rows():
+    """The bot spike never lands on an affiliate row or a row without clicks; the first batch of a
+    late row is lower than the true count, and rows with a broken tracking are never held back."""
+    n = 4000
+    m = pd.DataFrame({"source": np.resize(["search", "social", "display", "affiliate"], n),
+                      "clicks": np.resize([0, 10, 25, 40, 60], n), "conv_x": np.resize([0, 2, 3, 9, 20, 7, 5], n),
+                      "is_broken": np.arange(n) % 11 == 0})
+    hit = _add_bot_clicks(m, SEED, RATE)
+    assert hit.any() and not (hit & ((m.source == "affiliate") | (m.clicks == 0))).any()
+    assert (m.clicks_x[hit] > 5 * m.clicks[hit]).all() and (m.clicks_x[~hit] == m.clicks[~hit]).all()
+    late = _hold_back_conversions(m, SEED, RATE)
+    assert late.any() and not (late & (m.is_broken | (m.conv_x < 3))).any()
+    assert (m.conv_0[late] < m.conv_x[late]).all() and (m.conv_0[~late] == m.conv_x[~late]).all()
+    assert not _add_bot_clicks(m, SEED, 0.0).any() and not _hold_back_conversions(m, SEED, 0.0).any()
+
+
 # ---------------------------------------------------------------- one test per defect
 
 def test_fixes_duplicate_spend(built):
@@ -294,9 +312,18 @@ def test_reconcile_platform_vs_erp_flags_broken_tracking(built):
     broken = {(x.uf, x.date) for x in _cells(built["log"], "tracking_break").itertuples()}
     flagged = {(x.uf, x.week) for x in flags[flags.tracking_flag.fillna(False).astype(bool)].itertuples()}
     assert len(broken) == 6                                  # 2 UFs x 3 weeks
+    assert broken <= flagged
     # the first week of the world has no carry-in, so its platform conversions are low in the world
-    # itself and the check flags it in every UF; nothing else
-    assert all(w == pd.Timestamp("2022-01-03") for _, w in flagged - broken)
+    # itself and the check flags it; nothing else is flagged, and each such week is low in the world too
+    first = pd.Timestamp("2022-01-03")
+    assert {w for _, w in flagged - broken} <= {first}
+    recon = q(built, "select uf, week, ratio, ratio_ref from intermediate.int_recon_platform_erp")
+    recon = recon[pd.to_datetime(recon.week) == first].set_index("uf")
+    world0 = built["world"].observed().panel
+    world0 = world0[world0.week == first].set_index("uf")
+    true_ratio = world0.filter(like="platform_conv_").sum(axis=1) / world0.orders
+    for uf, _ in flagged - broken:
+        assert true_ratio[uf] < 0.5 * recon.ratio_ref[uf], uf
     mart = q(built, "select * from marts.mmm_geo_week where tracking_flag")
     per_channel = mart[[c for c in mart if c.startswith("platform_conv_") and c != "platform_conv_total"]]
     assert per_channel.isna().all().all()                    # not imputed, not left wrong
@@ -308,11 +335,10 @@ def test_reconcile_platform_vs_erp_flags_broken_tracking(built):
     assert len(j) == len(got) and (j.orders == j.o).all()   # the ERP did not move
 
 
-def test_careless_arm_misses_the_defects(built, capsys):
+def test_careless_arm_misses_the_defects(built):
     careful, careless = recovery(built, "careful"), recovery(built, "careless")
     table = pd.DataFrame({"careful": careful, "careless": careless})
-    with capsys.disabled():
-        print("\nrecovery by defect (share of injected rows restored)\n" + table.round(3).to_string())
+    print("\nrecovery by defect (share of injected rows restored)\n" + table.round(3).to_string())
     for k in ("duplicate_spend", "cents_vs_reais", "utc_shift"):
         assert careless[k] < 0.5 and careful[k] >= 0.95, k
     for k in ("messy_names", "tracking_break"):
@@ -374,25 +400,35 @@ def test_late_data_restatement_idempotent(built, tmp_path):
 
 # ---------------------------------------------------------------- classification seam
 
+def _label_gain(df: pd.DataFrame, col: str) -> float:
+    """How much better than always guessing the export's most common channel the values of `col`
+    guess the true channel, over the rows (0 to 1)."""
+    guess = df.groupby(col).true.agg(lambda t: t.value_counts().iloc[0]).sum() / len(df)
+    return float(guess - df.true.value_counts().iloc[0] / len(df))
+
+
 def test_no_export_column_reproduces_the_true_channel(built):
-    """Value level: an export column that is constant per campaign and takes few values must not
-    split the campaigns of one export the way channel_true does."""
+    """Value level, in the exports that hold more than one channel: no column with few values, constant
+    or not within a campaign, tells the channels apart. A planted label, exact or present in 80% of
+    the rows, is caught, so the check has power."""
     labels = dict(zip(built["world"].campaigns.campaign_id, built["world"].campaigns.channel_true))
-    checked = 0
+    checked = set()
     for src in SOURCES:
         df = pd.concat([pd.read_csv(f, dtype=str) for f in sorted((built["raw"] / src).glob("batch_*.csv"))])
         if "campaign_id" not in df:
             continue
         df["true"] = df.campaign_id.map(labels)
         assert df.true.notna().all()
+        if df.true.nunique() == 1:
+            continue                                          # the export itself says the channel
         for col in df.columns.difference(["campaign_id", "campaign_name", "true"]):
-            if df[col].nunique() > 4:
-                continue
-            per = df.groupby(col).true.nunique()
-            if df.true.nunique() > 1 and df.groupby("campaign_id")[col].nunique().max() == 1:
-                assert not (per == 1).all(), (src, col)       # value -> channel would be a function
-            checked += 1
-    assert checked > 5
+            if df[col].nunique() <= 30:
+                assert _label_gain(df, col) < 0.05, (src, col)
+                checked.add((src, col))
+        noisy = df.true.where(np.random.default_rng(0).random(len(df)) < 0.8, "other")
+        assert _label_gain(df.assign(planted=df.true), "planted") > 0.05
+        assert _label_gain(df.assign(planted=noisy), "planted") > 0.05
+    assert checked >= {(s, c) for s in ("search", "display") for c in ("state", "loaded_at")}
     for h in ("campaign_type", "ad_format"):
         assert not any(h in pd.read_csv(f, nrows=1).columns for f in built["raw"].glob("*/batch_0000.csv"))
     assert not any((built["raw"]).rglob("*oracle*")) and not (built["raw"] / "_truth").exists()
@@ -431,15 +467,28 @@ def test_full_refresh_is_the_default_and_regenerated_raw_is_rebuilt(built, tmp_p
     pd.testing.assert_frame_equal(q({"db": db}, sql), q({"db": tmp_path / "fresh.duckdb"}, sql))
 
 
-def test_design_uf_missing_from_the_panel_fails_the_build(built, tmp_path):
+def test_design_uf_missing_from_the_panel_fails_the_build(built, tmp_path, monkeypatch):
     """dbt relationships test: a design UF the panel lacks would be dropped silently by
-    the inner join of the experiments mart."""
+    the inner join of the experiments mart. The caller's MIX_DUCKDB survives the build, failed or not."""
+    monkeypatch.setenv("MIX_DUCKDB", "the caller's")
     design = tmp_path / "bad.yaml"
     design.write_text(yaml.safe_dump({"tests": [{
         "test_id": "TX", "channel": "social", "scale": 0.0, "start": "2022-03-07", "end": "2022-04-04",
         "ufs": ["SP"], "controls": ["RJ", "ZZ"], "exclude": [], "buffer": []}]}))
     with pytest.raises(RuntimeError, match="relationships"):
         build(**dict(built["kw"], duckdb=tmp_path / "b.duckdb", design=design), target_path=tmp_path / "t")
+    assert os.environ["MIX_DUCKDB"] == "the caller's"
+
+
+def test_schema_name_without_a_custom_schema_is_the_target_schema():
+    """A model without a schema of its own goes to the target's schema, never to one called None."""
+    src = (ROOT / "dbt" / "macros" / "generate_schema_name.sql").read_text(encoding="utf-8")
+    for careless, prefix in ((False, ""), (True, "careless_")):
+        env = jinja2.Environment()
+        env.globals.update(var=lambda name, default=None, c=careless: c, target={"schema": "main"})
+        macro = env.from_string(src).module.generate_schema_name
+        assert macro("marts", None).strip() == f"{prefix}marts"
+        assert macro(None, None).strip() == f"{prefix}main"
 
 
 # ---------------------------------------------------------------- invoice reconciliation
@@ -465,6 +514,19 @@ def test_invoice_reconciliation_flags_the_careless_build(built):
     assert set(r[r.flag].platform) == PLATFORMS              # duplicates (4 exports) and centavos (affiliate)
     aff = r[r.platform == "affiliate"]
     assert (aff.platform_spend / aff.billed_spend).between(95, 120).all()
+
+
+def test_platform_spend_in_a_month_the_invoice_lacks_fails_the_build(built, tmp_path):
+    """Spend a platform reports for a month finance never billed is a mismatch, not a row to skip."""
+    raw = tmp_path / "raw"
+    shutil.copytree(built["raw"], raw)
+    path = raw / "invoice" / "batch_0000.csv"
+    inv = pd.read_csv(path, dtype=str)
+    gone = (inv.platform == "social") & (inv.month == "2022-05-01")
+    assert gone.sum() == 1
+    inv[~gone].to_csv(path, index=False)
+    with pytest.raises(RuntimeError, match="reconcile_platform_spend_vs_invoice"):
+        build(**dict(built["kw"], raw=raw, duckdb=tmp_path / "i.duckdb"), target_path=tmp_path / "t")
 
 
 # ---------------------------------------------------------------- marts

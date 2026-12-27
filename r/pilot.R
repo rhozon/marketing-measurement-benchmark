@@ -3,7 +3,7 @@
 # Usage, after `python -X utf8 -m scripts.pilot_world --reps 20` in the repo root
 # and `Rscript placebo_check.R`:
 #   cd r && Rscript pilot.R [--bayes-reps N] [--root DIR] [--worlds DIR] [--sets K]
-#                           [--parallel-chains N]
+#                           [--parallel-chains N] [--run3 DIR]
 #
 # Fourth run, the last pilot run. As the third run,
 # except that M6's iROAS priors apply to the model's iROAS over each
@@ -182,6 +182,8 @@ run_rep <- function(r) {
                   plan_of("oracle", unlist(oracle$spend[1, ])))
     out$prior <- prior
     m6c <- m6$draws
+    # post_fit_window_iroas reads Stan's `iroas`, which for a channel in the brand queries equation
+    # (social) is the direct part only; the total is in iroas_cell (its cells) and mmm_iroas
     out$prior_fit <- tibble::tibble(
       channel = prior$channel, prior_mean = prior$mean, prior_sd = prior$sd,
       post_cell_mean = vapply(prior$channel, function(ch) mean(m6c[[sprintf("iroas_cell[%d]", match(ch, m6$channels))]]), 0),
@@ -393,6 +395,7 @@ result <- list(
     regret_M6_below_M3 = list(pass = crit4, fails_only_by_same_allocation = crit4_tie_only,
                               plans = regrets, M6_minus_M3 = regret_diff)
   ),
+  # the four criteria only; whether the fits converged is reported apart, in `convergence`
   gate_pass = crit1 && crit2 && crit3 && crit4 && !file.exists(stop_file),
   stop_rule = if (file.exists(stop_file)) jsonlite::read_json(stop_file) else NULL,
   convergence = list(M3 = not_converged("M3"), M6 = not_converged("M6"),

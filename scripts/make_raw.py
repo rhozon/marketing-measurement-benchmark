@@ -6,7 +6,8 @@ Usage (from the repo root):
 `--world` is a directory written by `World.write` (panel.parquet, campaigns.parquet,
 world.json). The exports go to `--out`, with the defect-free reference copy in
 `<out>/../_oracle/` (labels, oracle channel mapping, defect log) unless `--no-truth`. The
-defect log is printed as a count by defect and source.
+defect log is printed as a count by defect and source. With `--no-truth` those counts are all
+that is left of it: no file says which rows were spoiled (the same world and seed give it again).
 """
 from __future__ import annotations
 

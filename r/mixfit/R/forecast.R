@@ -85,7 +85,9 @@ forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
   b <- base_terms(p, weeks, origin = bm$origin, mid = bm$mid, holidays = bm$holidays)
   design <- list(trend = b$trend, fourier = b$fourier, holidays = b$holidays, promo = b$promo,
                  ctrl = lapply(seq_along(bm$controls), function(i) meta$design$ctrl[[i]][, last, drop = FALSE]))
-  set.seed(seed)
+  # brand queries' noise, then the sales noise, from one seeded stream; the caller's is left as it was
+  z <- with_seed(seed, list(bq = if (!is.null(meta$med)) matrix(stats::rnorm(n * U * h), n),
+                            sales = matrix(stats::rt(n * U * h, df = STUDENT_NU), n)))
   if (!is.null(meta$med)) {
     # brand queries from their equation: UF level + calendar + gamma x media curves + noise
     cal <- cbind(b$trend, b$fourier, b$holidays, b$promo)
@@ -94,7 +96,7 @@ forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
     bq <- matrix(col_of("bq_alpha", U), n)[, rep(seq_len(U), each = h), drop = FALSE] +
       season[, rep(seq_len(h), times = U), drop = FALSE]
     for (c in meta$med$channels) bq <- bq + dr[[sprintf("gamma[%d]", c)]] * hs[[c]]
-    bq <- bq + dr[["sigma_bq[1]"]] * matrix(stats::rnorm(n * U * h), n)
+    bq <- bq + dr[["sigma_bq[1]"]] * z$bq
     design$ctrl[[meta$med$p]] <- NULL
     lb <- log_base_draws_ctrl(fit, design, skip = meta$med$p) +
       dr[[sprintf("ctrl_coef[%d]", meta$med$p)]] * bq
@@ -103,7 +105,7 @@ forecast_plan <- function(fit, plan, panel, h = 52, n_draws = 1000, seed = 1) {
   }
   mu <- meta$y_scale * exp(lb) + direct
   size <- meta$size[rep(seq_len(U), each = h)]
-  noise <- meta$y_scale * dr$sigma * sweep(matrix(stats::rt(n * U * h, df = STUDENT_NU), n), 2, size, `*`)
+  noise <- meta$y_scale * dr$sigma * sweep(z$sales, 2, size, `*`)
   y <- (mu + noise) %*% kronecker(matrix(1, U, 1), diag(h))
   q <- function(pr) apply(y, 2, stats::quantile, pr, names = FALSE)
   tibble::tibble(week = weeks, model = "mmm", mean = colMeans(y), lo80 = q(0.10), hi80 = q(0.90),

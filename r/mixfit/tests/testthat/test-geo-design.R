@@ -147,3 +147,11 @@ test_that("test_placebo_iroas_na_when_spend_too_small", {
   expect_equal(placebo_iroas(pl[1:2, ], "tv", scale = 1.5), c(-5, NA))
   expect_equal(geo_null_sd(design_toy_panel(), "tv", 3, 4, placebos = pl), stats::sd(c(2.5, -2)))
 })
+
+test_that("treated UFs are allocated to strata by the written rule", {
+  # the rule scripts/mc_worlds.py applies too: one per stratum when n >= 3, then to the stratum
+  # furthest below its proportional share (ties: the larger stratum, then the lower group)
+  expect_equal(allocate_strata(c("1" = 9, "2" = 9, "3" = 8), 6), c("1" = 2, "2" = 2, "3" = 2))
+  expect_equal(allocate_strata(c("1" = 9, "2" = 9, "3" = 7), 10), c("1" = 4, "2" = 3, "3" = 3))
+  expect_error(allocate_strata(c("1" = 2, "2" = 1), 4), "more than")
+})

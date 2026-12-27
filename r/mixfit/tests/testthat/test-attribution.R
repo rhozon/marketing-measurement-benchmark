@@ -257,9 +257,8 @@ test_that("a coalition with no journeys takes the best rate among its subsets", 
   expect_equal(credit(est)[["social"]], 397 / 30)
 })
 
-test_that("test_channel_absent_gets_zero_credit", {
-  skip_if_no_cmdstan()
-  # video never appears in a path: credit 0 with a note, never NaN
+# 600 journeys over four channels: video, retarget and search_generic never appear in a path.
+absent_toy <- function() {
   set.seed(5)
   n <- 600
   pool <- c("tv", "social", "search_brand", "affiliate")
@@ -268,19 +267,30 @@ test_that("test_channel_absent_gets_zero_credit", {
   converted <- stats::runif(n) < ifelse(has_brand, 0.25, 0.08)
   ev <- ev_paths(paths, converted)
   ev$uf <- rep(c("SP", "RJ", "MG"), length.out = nrow(ev))[match(ev$person_id, unique(ev$person_id))]
-  j <- journey_touches(ev)
-  for (est in list(attr_markov(j, n_boot = 5),
-                   attr_shapley(j, n_boot = 5),
-                   attr_conversion(j, ratio = 3, chains = 2, iter = 400, draws = 100, seed = 2))) {
-    expect_equal(est$channel, ATTR_CHANNELS)
-    expect_false(anyNA(est$value))
-    expect_true(all(is.finite(est$value)))
-    for (ch in c("video", "retarget", "search_generic")) {
-      expect_identical(est$value[est$channel == ch], 0)
-      expect_match(est$note[est$channel == ch], "absent from every path")
-    }
-    expect_true(est$value[est$channel == "search_brand"] > 0)
+  journey_touches(ev)
+}
+
+# An absent channel has credit 0 with a note, never NaN.
+expect_absent_zero <- function(est) {
+  expect_equal(est$channel, ATTR_CHANNELS)
+  expect_false(anyNA(est$value))
+  expect_true(all(is.finite(est$value)))
+  for (ch in c("video", "retarget", "search_generic")) {
+    expect_identical(est$value[est$channel == ch], 0)
+    expect_match(est$note[est$channel == ch], "absent from every path")
   }
+  expect_true(est$value[est$channel == "search_brand"] > 0)
+}
+
+test_that("test_channel_absent_gets_zero_credit", {
+  j <- absent_toy()
+  expect_absent_zero(attr_markov(j, n_boot = 5))
+  expect_absent_zero(attr_shapley(j, n_boot = 5))
+})
+
+test_that("a channel absent from every path gets zero credit in the conversion model", {
+  skip_if_no_cmdstan()
+  expect_absent_zero(attr_conversion(absent_toy(), ratio = 3, chains = 2, iter = 400, draws = 100, seed = 2))
 })
 
 test_that("the conversion model reports its calibration slope and removal credit", {
@@ -446,4 +456,34 @@ test_that("scores compare credit shares and Spearman rank with E5", {
   expect_silent(sz <- attr_score(rbind(est, zero), truth))
   expect_true(is.na(sz$summary$spearman[sz$summary$method == "A6"]))
   expect_equal(nrow(sz$summary), 2)
+})
+
+test_that("scores refuse a truth with a channel twice", {
+  est <- tibble::tibble(method = "A1", estimand = "E5", channel = ATTR_CHANNELS, test_id = NA_character_,
+                        value = 1, lo = NA_real_, hi = NA_real_, note = "")
+  truth <- tibble::tibble(channel = c(ATTR_CHANNELS, "tv"), value = seq_len(8))
+  expect_error(attr_score(est, truth), "more than once")
+})
+
+test_that("expected journey totals: tv takes its neighbours' mean GRP, the rest scale by sampled people", {
+  weeks <- as.Date(c("2024-10-07", "2024-10-14"))
+  panel <- expand.grid(week = weeks, uf = c("AA", "BB", "CC"), stringsAsFactors = FALSE)
+  for (v in c("impr_video", "clicks_video", "impr_social", "clicks_social", "impr_retarget", "clicks_retarget",
+              "impr_search_generic", "clicks_search_generic", "impr_search_brand", "clicks_search_brand",
+              "clicks_affiliate", "platform_conv_affiliate", "visits", "orders")) panel[[v]] <- 1000
+  panel$grp_tv <- c(100, 0, 40, 40, 200, 0)          # AA 100 then 0, BB 40 and 40, CC 200 then 0
+  sample <- c(AA = 10, BB = 20, CC = 30)
+  pop <- data.frame(uf = c("AA", "BB", "CC"), pop = c(100, 400, 300))
+  adjacency <- data.frame(uf = c("AA", "BB", "CC"), neighbors = c("BB CC", "AA", ""))   # CC has no neighbour
+  e <- journey_expected(panel, sample, pop, adjacency, "2024-10-07", "2024-10-21", tv_audience = 0.5,
+                        tv_spillover = 0.2, holdout_share = 0.1)
+  get <- function(ch, m) e$expected[e$channel == ch & e$measure == m]
+  # effective GRP: AA 100 + 0.2 x (40 + 200) / 2 = 124, then 0.2 x (40 + 0) / 2 = 4;
+  # BB 40 + 0.2 x 100 = 60, then 40; CC 200, then 0
+  expect_equal(get("tv", "impressions"), 0.5 * (10 * 128 + 20 * 100 + 30 * 200) / 100)
+  # two weeks of 1,000 in each UF, scaled by the sampled share of its people: 1/10, 1/20 and 1/10
+  expect_equal(get("video", "impressions"), 2 * 1000 * (0.1 + 0.05 + 0.1))
+  # a week outside [from, to) does not count
+  one <- journey_expected(panel, sample, pop, adjacency, "2024-10-07", "2024-10-14", 0.5, 0.2, 0.1)
+  expect_equal(one$expected[one$channel == "video" & one$measure == "clicks"], 250)
 })

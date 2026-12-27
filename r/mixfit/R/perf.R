@@ -34,9 +34,10 @@
 #' with a finite interval: coverage = share with lo <= truth <= hi, width =
 #' mean(hi - lo), mcse_coverage = sqrt(coverage (1 - coverage) / n). Metrics
 #' without reps are NA, and so are both MCSEs on fewer than 2 reps
-#' (one rep's coverage is 0 or 1, and its formula MCSE of 0 would mean nothing). Returns tibble(method, estimand, channel, bias, rmse,
-#' coverage, width, mcse_bias, mcse_coverage, n_ok, n_failed), one row per
-#' method, estimand and channel in order of first appearance.
+#' (one rep's coverage is 0 or 1, and its formula MCSE of 0 would mean
+#' nothing). Returns tibble(method, estimand, channel, bias, rmse, coverage,
+#' width, mcse_bias, mcse_coverage, n_ok, n_failed), one row per method,
+#' estimand and channel in order of first appearance.
 perf <- function(est, truth, by = c("rep", "estimand", "channel")) {
   need <- c("method", by, "value", "lo", "hi", "failed")
   miss <- setdiff(need, names(est))

@@ -38,7 +38,7 @@ Estimands, all computed in the generator by switching things on and off with the
 - **MMM** (`r/_targets.R`, Stan through cmdstanr): M1 national log-log regression, M2 Robyn (an open-source MMM package), M3 national Bayesian MMM, M4 hierarchical by UF, M5 M4 plus the controls a causal graph asks for (brand queries as a mediator, the retail demand index) with affiliates on a prior only, M6 M5 with the 2024 geo tests as priors on its iROAS over each test's own cells. Prior and posterior predictive checks, LOO, simulation-based calibration (SBC). M5 is also fitted on marts without data cleaning and on marts whose campaign channels come from rules on names, text embeddings, the platform prior only, or embeddings checked by a simulated reviewer (perfect: it gives the true label to every campaign in its queue).
 - **Forecast and budget**: F1 weekly forecast of 2025 against ETS and seasonal naive; plans O1 (last-click rule), O2 (M5 mean), O3 (M6 mean), O4 (M6 20th percentile) and O5 (the oracle plan, E6), each run in the world for its true 2025 sales; the expected value of sample information (EVSI) of candidate 2025 geo tests, and four of them run in the world.
 - **Monte Carlo** (`scripts/mc_worlds.py`, `r/mc.R`, ADEMP after Morris et al. 2019): scenarios a (base), b (spend planned from the sales forecast), c (high collinearity), d (heavy tracking loss and privacy noise), e (response outside the models' shape), f (a 5-UF advertiser over 2 years); each rep a new world scored against its own truth, with its geo tests drawn again.
-- **Data engineering**: raw exports with field defects (duplicated spend, cents against reais, UTC against Brasilia time, broken tracking, bot clicks, messy campaign names, late restatements), dbt marts on DuckDB with reconciliation tests, a careless arm without the fixes, a weekly Airflow DAG and a runbook (`docs/runbook.md`).
+- **Data engineering**: raw exports with field defects (duplicated spend, cents against reais, UTC against Brasilia time, broken tracking, bot clicks, messy campaign names, late restatements) beside a clean finance invoice, with the defect-free copies and true labels kept apart in an `_oracle` folder; dbt marts on DuckDB with reconciliation tests, a careless arm without the fixes, a weekly Airflow DAG and a runbook (`docs/runbook.md`).
 
 Generator and truth are frozen under the git tag `world-v1` (`docs/adr/0003-truth-by-intervention-and-freeze.md`).
 
@@ -122,6 +122,8 @@ CI (`.github/workflows/ci.yml`) runs the non-slow Python suite, the dbt build on
 Code comments and some result notes cite an internal design document ("spec §N") and its decision log ("Rnn"); neither is included here. `ASSUMPTIONS.md` and `docs/adr/` hold the decisions that shape the results.
 
 In `results/mmm/meta.json` a method can have `failed` false beside `n_fits_failed` above 0: the first says the method returned a fit, the second counts its shape sets that broke the convergence rule (`docs/model-card.md`).
+
+In `results/classify/metrics.json`, the embeddings arm within platform has `n_from_prior` 0 because every campaign got a model prediction, yet those predictions are the same as the prior only arm's. The single token baselines there (74.3% with the prior as fallback) choose their tokens on the scoring set with the true labels, so they are upper bounds and do not compare with the rules' 73.4%.
 
 ## License
 

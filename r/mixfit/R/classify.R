@@ -69,21 +69,22 @@ classify_regex <- function(names) {
 
 #' A seeded sample stratified by label: `frac` of each label (at least one), as row indices.
 stratified_split <- function(labels, frac = 0.3, seed = 3108L) {
-  set.seed(seed)
-  idx <- unlist(lapply(split(seq_along(labels), labels), function(i) {
+  idx <- with_seed(seed, unlist(lapply(split(seq_along(labels), labels), function(i) {
     n <- max(1L, as.integer(round(frac * length(i))))
     i[sample.int(length(i), n)]
-  }), use.names = FALSE)
+  }), use.names = FALSE))
   sort(idx)
 }
 
-# multinom probabilities on all channels (zero for a channel the training rows lack).
-fit_multinom_probs <- function(x_train, y_train, x_new, decay) {
+# multinom probabilities on all channels (zero for a channel the training rows lack). A fit that
+# stops at `maxit` iterations warns.
+fit_multinom_probs <- function(x_train, y_train, x_new, decay, maxit = 500) {
   d <- data.frame(y = factor(y_train), x_train)
-  fit <- nnet::multinom(y ~ ., data = d, decay = decay, maxit = 500, MaxNWts = 1e6, trace = FALSE)
+  fit <- nnet::multinom(y ~ ., data = d, decay = decay, maxit = maxit, MaxNWts = 1e6, trace = FALSE)
+  if (fit$convergence != 0) warning("multinom (decay ", decay, ") did not converge in ", maxit, " iterations", call. = FALSE)
   p <- stats::predict(fit, newdata = data.frame(x_new), type = "probs")
-  if (is.null(dim(p))) {                        # two levels: a vector of P(second level)
-    p <- cbind(1 - p, p)
+  if (is.null(dim(p))) {                        # two levels: P(second level) by row; more levels: the one new row
+    p <- if (nlevels(d$y) == 2) cbind(1 - p, p) else matrix(p, nrow = 1)
     colnames(p) <- levels(d$y)
   }
   out <- matrix(0, nrow(x_new), length(CLASS_CHANNELS), dimnames = list(NULL, CLASS_CHANNELS))
@@ -105,9 +106,8 @@ classify_embed <- function(emb, labels_train, train_idx, k_grid = c(5, 10, 20, 3
   pc <- stats::prcomp(emb, center = TRUE, scale. = FALSE)$x
   k_grid <- k_grid[k_grid <= min(ncol(pc), length(train_idx) - 1)]
   y <- labels_train
-  set.seed(seed)
   fold <- integer(length(y))
-  for (i in split(seq_along(y), y)) fold[i] <- sample(rep_len(seq_len(folds), length(i)))
+  with_seed(seed, for (i in split(seq_along(y), y)) fold[i] <- sample(rep_len(seq_len(folds), length(i))))
   grid <- expand.grid(k = k_grid, decay = decay_grid)
   grid$cv_accuracy <- vapply(seq_len(nrow(grid)), function(g) {
     x <- pc[train_idx, seq_len(grid$k[g]), drop = FALSE]
@@ -196,6 +196,16 @@ review_agreement <- function(truth, pred, conf, threshold = 0.8) {
        agreement_after = mean(ifelse(queued, TRUE, ok)))
 }
 
+#' The two mappings of the embedding arm, one channel per campaign: `embed` is the prediction with
+#' the hand-labelled rows (`train`) at their label; `embed_reviewed` also gives the true label to
+#' every other row under the confidence threshold or without a confidence.
+embed_mappings <- function(truth, pred, conf, train, threshold = 0.8) {
+  labelled <- seq_along(truth) %in% train
+  embed <- ifelse(labelled, truth, pred)
+  queued <- !labelled & (is.na(conf) | conf < threshold)
+  list(embed = embed, embed_reviewed = ifelse(queued, truth, embed))
+}
+
 #' The best possible single-token rule: one token per channel, a campaign taking the channel
 #' whose token its name contains when exactly one of the tokens does (else no answer). Tokens
 #' are chosen with the truth, by coordinate ascent from several starts, so the accuracy is an
@@ -226,10 +236,9 @@ best_single_token <- function(names, truth, platform = NULL, min_docs = 3, resta
     out
   }
   acc <- function(tok) mean(!is.na(p <- predict_with(tok)) & p == truth)
-  set.seed(seed)
   chans <- CLASS_CHANNELS[CLASS_CHANNELS %in% truth]
   best <- NULL; best_acc <- -1
-  for (r in seq_len(restarts)) {
+  with_seed(seed, for (r in seq_len(restarts)) {
     tok <- stats::setNames(sample(pool, length(chans)), chans)
     cur <- acc(tok)
     repeat {
@@ -241,7 +250,7 @@ best_single_token <- function(names, truth, platform = NULL, min_docs = 3, resta
       if (!moved) break
     }
     if (cur > best_acc) { best <- tok; best_acc <- cur }
-  }
+  })
   pred <- predict_with(best)
   list(tokens = as.list(best), accuracy = best_acc, pred = pred)
 }

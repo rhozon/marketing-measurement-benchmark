@@ -76,13 +76,16 @@ for (s in settings) {
   g <- geo_series(panel, s$test)
   donors <- setdiff(unique(g$long$geo), "treated")
   if (!setequal(donors, unlist(s$test$controls))) stop(s$test$test_id, " ", s$buffer, ": donors differ from the yaml controls")
-  if ("RS" %in% c(donors, unlist(s$test$ufs)) && s$test$test_id != "T1") stop("RS in an arm of ", s$test$test_id)
+  shocked <- intersect(shock_exclusions(s$test$start, s$test$weeks), c(donors, unlist(s$test$ufs)))
+  if (length(shocked)) {
+    stop(paste(shocked, collapse = " "), " in an arm of ", s$test$test_id, ", which overlaps or follows a local shock")
+  }
 }
 BUFFER_NOTE <- c(none = "no buffer in the design (buffer_rule none): with and without the buffer coincide, run once",
                  with = "buffer UFs in neither arm (the design)",
                  without = "buffer UFs joined to the controls")
 MASK_NOTE <- c(none = "no earlier 2024 test: masked and unmasked coincide, run once",
-               masked = sprintf("pre-test weeks leave out every earlier 2024 test and %d washout weeks after it (ruling R65; main result)", WASHOUT),
+               masked = sprintf("pre-test weeks leave out every earlier 2024 test and %d washout weeks after it (main result)", WASHOUT),
                unmasked = "every week before the test is a pre-test week (sensitivity)")
 
 # ---- estimates, placebo p-values, conformal intervals and observed spend changed
@@ -116,6 +119,10 @@ for (key in names(settings)) {
   ci <- timed(geo_conformal(panel, s$test))
   log_step("%s conformal: [%.0f, %.0f]; %.0f s; spend changed %.0f", key, ci$value[1], ci$value[2], ci$seconds, changed)
   setting_rows <- geo_with_iroas(do.call(rbind, unname(setting_rows)), rep(changed, length(METHODS)))
+  if (!is.null(attr(ci$value, "note"))) {                  # no interval found: say why on every row
+    log_step("%s %s", key, attr(ci$value, "note"))
+    setting_rows$note <- paste0(ifelse(setting_rows$note == "", "", paste0(setting_rows$note, "; ")), attr(ci$value, "note"))
+  }
   setting_rows$conformal_lo <- ci$value[1]
   setting_rows$conformal_hi <- ci$value[2]
   rows[[key]] <- setting_rows
@@ -146,7 +153,7 @@ design_row <- function(id) {
        placebo_bias_sd = d$null_mean_iroas / d$null_sd_iroas)
 }
 d3 <- design_row("T3")
-R37_NOTE <- sprintf(paste0("ruling R37: T3's residual placebo bias is %+.2f iROAS (%.2f SD of the placebo estimates) ",
+R37_NOTE <- sprintf(paste0("T3's residual placebo bias is %+.2f iROAS (%.2f SD of the placebo estimates) ",
                            "and its power at the expected iROAS is %.3f: T3 is underpowered by design; the estimate ",
                            "is not corrected for the bias"), d3$placebo_bias_iroas, d3$placebo_bias_sd, d3$power_at_expected)
 for (f in c("power_at_expected", "mde_iroas", "placebo_bias_iroas", "placebo_sd_iroas", "placebo_bias_sd")) {

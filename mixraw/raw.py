@@ -82,8 +82,8 @@ LOG_COLUMNS = ["defect", "source", "channel", "uf", "date", "campaign_id", "deta
 
 def normalize_name(name: str) -> str:
     """Campaign name in its clean form: lower case, trimmed, utm prefix removed,
-    every run of other characters one underscore. The dbt macro `clean_name` does
-    the same."""
+    every run of other characters one underscore. The dbt macros `collapse_name` and
+    `finish_name` (dbt/macros/mix.sql) do the same."""
     s = re.sub(r"^utm[^a-z0-9]+campaign=", "", name.strip().lower())
     return re.sub(r"[^a-z0-9]+", "_", s).strip("_")
 
@@ -291,6 +291,86 @@ def _dup_rows(df: pd.DataFrame, take: np.ndarray) -> pd.DataFrame:
     return pd.concat([df, df[take]], ignore_index=True)
 
 
+# ---------------------------------------------------------------- the defects
+
+def _break_tracking(m: pd.DataFrame, panel: pd.DataFrame, seed: int) -> list[tuple[str, pd.Timestamp]]:
+    """Tracking break: in two UFs, three weeks each, the platform conversions fall to
+    `BREAK_KEEP`. Adds `week`, `is_broken` and `conv_x` to `m`; returns the broken UF-weeks."""
+    wk = np.sort(panel.week.unique())
+    rb = stream(seed, "raw/defect/tracking")
+    ufs = np.sort(panel.uf.unique())
+    broken = set()
+    for u in rb.choice(ufs, size=min(2, len(ufs)), replace=False):
+        lo, hi = (6, len(wk) - 9) if len(wk) >= 20 else (0, max(len(wk) - 3, 1))
+        s0 = int(rb.integers(lo, max(hi, lo + 1)))
+        broken |= {(str(u), pd.Timestamp(wk[s0 + k])) for k in range(3)}
+    m["week"] = m.date - pd.to_timedelta(m.date.dt.day_of_week, unit="D")
+    m["is_broken"] = [(u, w) in broken for u, w in zip(m.uf, m.week)]
+    m["conv_x"] = m.conversions.to_numpy()
+    sel = m.is_broken.to_numpy()
+    m.loc[sel, "conv_x"] = rb.binomial(m.conversions[sel].to_numpy(), BREAK_KEEP)
+    return sorted(broken)
+
+
+def _add_bot_clicks(m: pd.DataFrame, seed: int, rate: float) -> np.ndarray:
+    """Bot clicks: a click spike on search, social and display rows. Adds `clicks_x` to `m`;
+    returns the rows hit."""
+    rbot = stream(seed, "raw/defect/bot")
+    elig = m.source.isin(BOT_SOURCES).to_numpy() & (m.clicks.to_numpy() > 0)
+    hit = (rbot.random(len(m)) < rate) & elig
+    extra = np.ceil(m.clicks.to_numpy() * rbot.uniform(5, 30, len(m))).astype(np.int64) + rbot.integers(50, 400, len(m))
+    m["clicks_x"] = m.clicks.to_numpy() + np.where(hit, extra, 0)
+    return hit
+
+
+def _respell_names(df: pd.DataFrame, names: dict[str, str], rng: np.random.Generator, rate: float) -> np.ndarray:
+    """Messy names: adds `name_x`, the campaign's name, respelled on the rows hit; returns them."""
+    df["name_x"] = df.campaign_id.map(names)
+    hit = rng.random(len(df)) < rate
+    df.loc[hit, "name_x"] = [_mangle(n, rng) for n in df.name_x[hit]]
+    return hit
+
+
+def _hold_back_conversions(m: pd.DataFrame, seed: int, rate: float) -> np.ndarray:
+    """Late restatement: adds `conv_0`, the conversions of the first batch, low on the rows hit
+    (`conv_x` holds the corrected count); returns them."""
+    rl = stream(seed, "raw/defect/late")
+    elig = m.source.isin(DAILY).to_numpy() & ~m.is_broken.to_numpy() & (m.conv_x.to_numpy() >= 3)
+    rest = (rl.random(len(m)) < rate) & elig
+    u = rl.uniform(*PRELIM, len(m))
+    prelim = np.minimum(np.floor(m.conv_x.to_numpy() * u).astype(np.int64), m.conv_x.to_numpy() - 1)
+    m["conv_0"] = np.where(rest, prelim, m.conv_x.to_numpy())
+    return rest
+
+
+def _erp_batches(panel: pd.DataFrame, erp: dict, seed: int, rate: float,
+                 loaded: list[str]) -> tuple[list[pd.DataFrame], np.ndarray, np.ndarray]:
+    """The hourly ERP export: some UF-weeks with UTC timestamps, others first exported low and
+    restated in batch 1. Returns the batches and the two flags by UF-week."""
+    ru = stream(seed, "raw/defect/utc")
+    n = len(panel)
+    utc = ru.random(n) < rate
+    erest = stream(seed, "raw/defect/erp_late").random(n) < rate
+    wk0 = panel.week.to_numpy("datetime64[s]")
+    stamp = wk0[:, None] + (np.arange(168) * 3600).astype("timedelta64[s]")[None, :]
+    stamp = np.where(utc[:, None], stamp + np.timedelta64(3 * 3600, "s"), stamp)
+    text = np.char.add(np.datetime_as_string(stamp, unit="s"), np.where(utc[:, None], "Z", "-03:00"))
+    discount = np.repeat(panel.promo_depth.to_numpy(), 168)
+
+    def erp_frame(orders: np.ndarray, cents: np.ndarray, rows: np.ndarray, stamp_loaded: str) -> pd.DataFrame:
+        return pd.DataFrame({"ts": text[rows].ravel(), "state": np.repeat(panel.uf.to_numpy()[rows], 168),
+                             "orders": orders[rows].ravel(), "net_sales": _brl(cents[rows].ravel()),
+                             "discount_depth": discount.reshape(n, 168)[rows].ravel(), "loaded_at": stamp_loaded})
+
+    o_all, c_all = erp["orders"], erp["cents"]
+    o0 = np.where(erest[:, None], np.floor(o_all * stream(seed, "raw/defect/erp_prelim").uniform(*PRELIM_ERP, (n, 1))).astype(np.int64), o_all)
+    c0 = np.where(erest[:, None], np.rint(c_all * np.where(o_all > 0, o0 / np.maximum(o_all, 1), 1.0)).astype(np.int64), c_all)
+    erp_batches = [erp_frame(o0, c0, np.arange(n), loaded[0])]
+    if erest.any():
+        erp_batches.append(erp_frame(o_all, c_all, np.flatnonzero(erest), loaded[1]))
+    return erp_batches, utc, erest
+
+
 # ---------------------------------------------------------------- write_raw
 
 def write_raw(world: World, outdir: Path, seed: int, careful_truth: bool = False) -> pd.DataFrame:
@@ -332,55 +412,21 @@ def _write(world: World, outdir: Path, seed: int, careful_truth: bool, rate: flo
                           "detail": detail})
         logs.append(d[LOG_COLUMNS])
 
-    # ---- tracking break: two UFs, three weeks, platform conversions fall to 5%
-    wk = np.sort(panel.week.unique())
-    rb = stream(seed, "raw/defect/tracking")
-    ufs = np.sort(panel.uf.unique())
-    broken = set()
-    for u in rb.choice(ufs, size=min(2, len(ufs)), replace=False):
-        lo, hi = (6, len(wk) - 9) if len(wk) >= 20 else (0, max(len(wk) - 3, 1))
-        s0 = int(rb.integers(lo, max(hi, lo + 1)))
-        broken |= {(str(u), pd.Timestamp(wk[s0 + k])) for k in range(3)}
-    m["week"] = m.date - pd.to_timedelta(m.date.dt.day_of_week, unit="D")
-    m["is_broken"] = [(u, w) in broken for u, w in zip(m.uf, m.week)]
-    m["conv_x"] = m.conversions.to_numpy()
-    sel = m.is_broken.to_numpy()
-    m.loc[sel, "conv_x"] = rb.binomial(m.conversions[sel].to_numpy(), BREAK_KEEP)
+    broken = _break_tracking(m, panel, seed)
     logs.append(pd.DataFrame({"defect": "tracking_break", "source": "platforms", "channel": None,
-                              "uf": [u for u, _ in sorted(broken)], "date": [w for _, w in sorted(broken)],
+                              "uf": [u for u, _ in broken], "date": [w for _, w in broken],
                               "campaign_id": None, "detail": "platform conversions at 5%, ERP intact"})[LOG_COLUMNS])
+    log("bot_clicks", m[_add_bot_clicks(m, seed, rate)], detail="clicks inflated by bot traffic")
 
-    # ---- bot clicks
-    rbot = stream(seed, "raw/defect/bot")
-    elig = m.source.isin(BOT_SOURCES).to_numpy() & (m.clicks.to_numpy() > 0)
-    hit = (rbot.random(len(m)) < rate) & elig
-    extra = np.ceil(m.clicks.to_numpy() * rbot.uniform(5, 30, len(m))).astype(np.int64) + rbot.integers(50, 400, len(m))
-    m["clicks_x"] = m.clicks.to_numpy() + np.where(hit, extra, 0)
-    log("bot_clicks", m[hit], detail="clicks inflated by bot traffic")
-
-    # ---- messy names
     rn = stream(seed, "raw/defect/names")
-    m["name_x"] = m.campaign_id.map(names)
-    hit = rn.random(len(m)) < rate
-    m.loc[hit, "name_x"] = [_mangle(n, rn) for n in m.name_x[hit]]
-    tv["name_x"] = tv.campaign_id.map(names)
-    hit_tv = rn.random(len(tv)) < rate
-    tv.loc[hit_tv, "name_x"] = [_mangle(n, rn) for n in tv.name_x[hit_tv]]
+    hit, hit_tv = _respell_names(m, names, rn, rate), _respell_names(tv, names, rn, rate)
     log("messy_names", m[hit], detail="campaign name respelled")
     log("messy_names", tv[hit_tv].rename(columns={"week": "date"}).assign(source="tv_grp", channel="tv"),
         detail="campaign name respelled")
-
-    # ---- cents vs reais: the affiliate export, whole
+    # the affiliate export, whole
     log("cents_vs_reais", m[m.source == "affiliate"], detail="commission in centavos")
-
-    # ---- late restatement: conversions first exported low
-    rl = stream(seed, "raw/defect/late")
-    elig = m.source.isin(DAILY).to_numpy() & ~m.is_broken.to_numpy() & (m.conv_x.to_numpy() >= 3)
-    rest = (rl.random(len(m)) < rate) & elig
-    u = rl.uniform(*PRELIM, len(m))
-    prelim = np.minimum(np.floor(m.conv_x.to_numpy() * u).astype(np.int64), m.conv_x.to_numpy() - 1)
-    m["conv_0"] = np.where(rest, prelim, m.conv_x.to_numpy())
-    log("late_restatement", m[rest], detail="conversions restated upward in batch 1")
+    log("late_restatement", m[_hold_back_conversions(m, seed, rate)],
+        detail="conversions restated upward in batch 1")
 
     # ---- the media exports
     exports: dict[str, list[pd.DataFrame]] = {}
@@ -405,29 +451,7 @@ def _write(world: World, outdir: Path, seed: int, careful_truth: bool, rate: flo
         detail="row exported twice")
     exports["tv_grp"] = [_dup_rows(tvx, take)]
 
-    # ---- erp: hourly, UTC for some UF-weeks, restated for others
-    ru = stream(seed, "raw/defect/utc")
-    n = len(panel)
-    utc = ru.random(n) < rate
-    erest = stream(seed, "raw/defect/erp_late").random(n) < rate
-    wk0 = panel.week.to_numpy("datetime64[s]")
-    stamp = wk0[:, None] + (np.arange(168) * 3600).astype("timedelta64[s]")[None, :]
-    stamp = np.where(utc[:, None], stamp + np.timedelta64(3 * 3600, "s"), stamp)
-    text = np.char.add(np.datetime_as_string(stamp, unit="s"), np.where(utc[:, None], "Z", "-03:00"))
-    discount = np.repeat(panel.promo_depth.to_numpy(), 168)
-
-    def erp_frame(orders: np.ndarray, cents: np.ndarray, rows: np.ndarray, stamp_loaded: str) -> pd.DataFrame:
-        return pd.DataFrame({"ts": text[rows].ravel(), "state": np.repeat(panel.uf.to_numpy()[rows], 168),
-                             "orders": orders[rows].ravel(), "net_sales": _brl(cents[rows].ravel()),
-                             "discount_depth": discount.reshape(n, 168)[rows].ravel(), "loaded_at": stamp_loaded})
-
-    o_all, c_all = erp["orders"], erp["cents"]
-    o0 = np.where(erest[:, None], np.floor(o_all * stream(seed, "raw/defect/erp_prelim").uniform(*PRELIM_ERP, (n, 1))).astype(np.int64), o_all)
-    c0 = np.where(erest[:, None], np.rint(c_all * np.where(o_all > 0, o0 / np.maximum(o_all, 1), 1.0)).astype(np.int64), c_all)
-    erp_batches = [erp_frame(o0, c0, np.arange(n), loaded[0])]
-    if erest.any():
-        erp_batches.append(erp_frame(o_all, c_all, np.flatnonzero(erest), loaded[1]))
-    exports["erp_sales"] = erp_batches
+    exports["erp_sales"], utc, erest = _erp_batches(panel, erp, seed, rate, loaded)
 
     def block_days(flag: np.ndarray) -> pd.DataFrame:
         idx = np.flatnonzero(flag)

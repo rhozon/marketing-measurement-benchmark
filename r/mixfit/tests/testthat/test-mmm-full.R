@@ -352,8 +352,10 @@ test_that("test_sbc_ranks_uniform", {
 test_that("test_robyn_selects_the_same_model_twice", {
   skip_if_not(Sys.getenv("MIX_SLOW") == "1", "slow: set MIX_SLOW=1")
   skip_if_not_installed("Robyn")
-  py <- file.path(Sys.getenv("USERPROFILE"), "venvs", "mix312")
-  skip_if_not(dir.exists(py), "no Python environment with nevergrad")
+  # the environment of MIX_PYTHON (its bin or Scripts folder's parent), else the study laptop's
+  py <- Sys.getenv("MIX_PYTHON", file.path(Sys.getenv("USERPROFILE"), "venvs", "mix312", "Scripts", "python.exe"))
+  skip_if_not(file.exists(py), "no Python environment with nevergrad (set MIX_PYTHON to its interpreter)")
+  py <- dirname(dirname(py))
   panel <- fake_panel(n_weeks = 156)
   panel$promo_depth <- 0.1 * (as.integer(panel$week - min(panel$week)) %/% 7 %% 6 == 0)   # Robyn refuses a constant
   run <- function() {

@@ -85,14 +85,41 @@
       "model_incr_hi": 716673203.072169
     }
   ],
-  "e6_incr_sales": [641991593.535802, 580341526.773704],
+  "e6_incr_sales": {
+    "oracle": 641991593.535802,
+    "current": 580341526.773704
+  },
   "note": "regret against O5, the E6 oracle plan, evaluated on E6's reps and base (T1 to T3) with common random numbers; spend_total is realised 2025 spend (R26, R42); incremental margin = margin_rate x (incremental sales - the current plan's) - (realised spend - the current plan's) (R71); model_incr: M6's posterior of each plan's incremental sales over its reference year",
   "roas_lc": {
-    "roas": [0, 0.0691597556958593, 0.324514842145666, 8.49188099887823, 18.0831097887319, 79.4574202105057, 15.6450620365917],
-    "conversions": [0, 3, 14, 195, 629, 1706, 625],
+    "roas": {
+      "tv": 0,
+      "video": 0.0691597556958593,
+      "social": 0.324514842145666,
+      "retarget": 8.49188099887823,
+      "search_generic": 18.0831097887319,
+      "search_brand": 79.4574202105057,
+      "affiliate": 15.6450620365917
+    },
+    "conversions": {
+      "tv": 0,
+      "video": 3,
+      "social": 14,
+      "retarget": 195,
+      "search_generic": 629,
+      "search_brand": 1706,
+      "affiliate": 625
+    },
     "unattributed": 3695,
     "q4_sales": 1021622349.45,
-    "q4_spend": [15113346.41, 6453438, 6418252.65, 3416284.65, 5174886.92, 3194242.65, 5943278.28],
+    "q4_spend": {
+      "tv": 15113346.41,
+      "video": 6453438,
+      "social": 6418252.65,
+      "retarget": 3416284.65,
+      "search_generic": 5174886.92,
+      "search_brand": 3194242.65,
+      "affiliate": 5943278.28
+    },
     "weeks": ["2024-09-30", "2024-12-30"]
   },
   "k_M5": {

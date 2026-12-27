@@ -21,7 +21,7 @@ The generator's true channel effects are calibrated to land in the bands below. 
 - The estimates come mostly from offline media, so using the band for search, social, display and affiliates extrapolates beyond the meta-analysis.
 - The simulated retailer sells durables (home goods and appliances), a category the paper finds more responsive than average.
 
-**Two channels are outside the band.** TV's short-term part follows target 2, and brand search follows target 3. The reason is arithmetic: with media near 4% of sales, a channel's iROAS is about its elasticity times sales over its spend, so the 0.02 floor implies a high marginal ROAS for a channel with a small spend share. For brand search (R$ 9.6 mi of R$ 3.0 bi in 2024) the floor would mean about 0.02 x 3,000 / 9.6 = 6, which contradicts the near-zero iROAS of target 3.
+**Two channels are outside the band.** TV's short-term part follows target 2, and brand search follows target 3. The reason is arithmetic: a channel's marginal ROAS is about its elasticity times sales over its spend, and with diminishing returns its iROAS is at least that. With media near 4% of sales, the 0.02 floor implies a high marginal ROAS for a channel with a small spend share. For brand search (R$ 9.6 mi of R$ 3.0 bi in 2024) the floor would mean a marginal ROAS of about 0.02 x 3,000 / 9.6 = 6, and an iROAS no lower, which contradicts the near-zero iROAS of target 3.
 
 **Supported wording.** Short-term elasticities between 0.02 and 0.15 for each channel except TV and brand search, a band we chose around the meta-analytic median (0.05) and mean (0.12) of Sethuraman et al. (2011). TV's short-term part follows target 2 and brand search follows target 3. Applying the band to digital channels goes beyond the media in that meta-analysis.
 
@@ -67,6 +67,17 @@ Exact API URLs are in `public/SOURCES.md`.
 - **RS flood (April to May 2024):** the real RS series for 2759 rises by a factor above 1.3 from April to June 2024. The generator keeps it as a real shock and it is not removed from the data; estimators must not mistake it for media effect.
 - **Calendar:** public holiday dates (`configs/calendar.yaml`). Weights are the relative size of each event's demand effect and are scaled by the generator.
 - **Adjacency:** IBGE state borders typed by hand (`public/uf_adjacency.csv`) and checked for symmetry in `tests/test_anchors.py`. Used for the TV spillover.
+
+## Reading the world's settings
+
+`configs/world.yaml` is frozen with world-v1, so these points about it are written here.
+
+- **TV reach.** TV is priced per GRP per inhabitant, and 100 GRP is one exposure per person; the response applies to the 90% of inhabitants who are the TV audience. The exposure of a viewer is therefore not raised by the 10% who never watch.
+- **Social is close to the models' form.** The departures from geometric adstock and Hill saturation sit mostly in TV and video (longer gamma memory, brand memory, and for TV the spillover). Social only has a short gamma memory.
+- **Scenario c, brand search.** Campaign bursts keep each channel's yearly mean spend or touches, except for brand search: its ad cannot show on more than every brand query, so the strongest bursts are cut and its yearly mean ends lower.
+- **Scenario d, tracking loss.** The untracked share reaches 0.80 only in the last week of 2024. It rises in a straight line from 0.25 at the start of 2022, so its 2024 average is lower.
+- **Scenario f, five UFs.** The world still runs on 27 UFs, so TV bought in neighbouring UFs outside the five spills into them unseen. The observed weeks end in 2024, so this scenario has no held-out 2025.
+- **`tau_weeks` without effect.** Retargeting, generic search and affiliates have `max_lag: 0`: their effect stays in the week, and their `tau_weeks` changes nothing.
 
 ## Choices made during the study
 
